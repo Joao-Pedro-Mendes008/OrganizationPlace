@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Modern Web Guidance: Viewport-wide color-scheme, accessible scrollbars, focus rings & skip links */
+:root {
+  color-scheme: light dark;
+  --scrollbar-track-light: #f6f8fa;
+  --scrollbar-thumb-light: #8c959f;
+  --scrollbar-track-dark: #0d1117;
+  --scrollbar-thumb-dark: #484f58;
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+  --app-font-scale: 1;
+  --app-line-height: 1.55;
+  accent-color: #2f81f7;
+}
+
+html.dark {
+  color-scheme: dark;
+  --scrollbar-track: var(--scrollbar-track-dark);
+  --scrollbar-thumb: var(--scrollbar-thumb-dark);
+}
+
+html {
+  font-size: calc(16px * var(--app-font-scale));
+  line-height: var(--app-line-height);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* Legacy scrollbar fallback guarded per Modern Web Guidance */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 5px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+/* Visually hidden skip link that becomes visible on keyboard focus */
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 9999;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.375rem;
+  background-color: #2f81f7;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* High-contrast >=3:1 focus indicator for keyboard users */
+:where(a, button, input, select, textarea, [role="button"], [tabindex="0"]):focus-visible {
+  outline: 2px solid #2f81f7 !important;
+  outline-offset: 2px !important;
+}
+
+html.a11y-high-contrast.dark {
+  --high-contrast-border: #8b949e;
+}
+
+html.a11y-high-contrast :where(button, input, .hc-surface) {
+  border-width: 1.5px !important;
+}
+
+/* Long code/lesson sections render lazily offscreen on older devices */
+.lesson-card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html.a11y-reduced-motion *,
+html.a11y-reduced-motion *::before,
+html.a11y-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}

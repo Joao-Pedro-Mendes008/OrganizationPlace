@@ -1,0 +1,36 @@
+server:
+  port: ${PORT:8080}
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,text/plain,text/html,application/javascript,text/css
+  tomcat:
+    threads:
+      max: 15
+      min-spare: 2
+    max-connections: 250
+    accept-count: 50
+
+spring:
+  application:
+    name: organizationplace-backend
+  main:
+    lazy-initialization: true
+    banner-mode: off
+  jmx:
+    enabled: false
+  jackson:
+    default-property-inclusion: non_null
+
+app:
+  security:
+    jwt-secret: ${JWT_SECRET:OrgPlace_Prod_Default_ChangeMe_256Bit_Secret_Key_998877665544332211!}
+    pii-pepper: ${PII_PEPPER:OrgPlace_PII_BlindIndex_Pepper_Secret_2026_Secure!}
+    pii-aes-key: ${PII_AES_KEY:0123456789abcdef0123456789abcdef}
+    access-token-minutes: 15
+    refresh-token-days: 7
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:8081,http://localhost:19006,http://localhost:3000,https://*.vercel.app}
+  firebase:
+    project-id: ${FIREBASE_PROJECT_ID:organization-place-2026}
+    api-key: ${FIREBASE_API_KEY:}
+    sync-enabled: ${FIREBASE_SYNC_ENABLED:false}

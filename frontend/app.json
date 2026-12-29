@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "OrganizationPlace",
+    "slug": "organization-place",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios", "android", "web"]
+  }
+}

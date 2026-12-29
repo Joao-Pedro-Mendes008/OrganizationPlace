@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  computeLevelInfo,
+  createInitialProgressState,
+  applyActivityCompletion,
+  purchaseCustomization,
+  equipCustomization,
+} from '../utils/gamification.ts';
+import { TRACKS, searchCurriculum } from '../data/curriculum.ts';
+import { SHOP_CATALOG } from '../data/shopCatalog.ts';
+
+test('idempotent EXP engine awards EXP once and refuses duplicate EXP farming', () => {
+  const initial = createInitialProgressState();
+  const afterFirst = applyActivityCompletion(initial, 'lesson:java-1', 120);
+  assert.equal(afterFirst.awarded, true);
+  assert.equal(afterFirst.state.totalExp, initial.totalExp + 120);
+  assert.equal(afterFirst.state.availableExp, initial.availableExp + 120);
+
+  const afterDuplicate = applyActivityCompletion(afterFirst.state, 'lesson:java-1', 120);
+  assert.equal(afterDuplicate.awarded, false);
+  assert.equal(afterDuplicate.state.totalExp, afterFirst.state.totalExp);
+  assert.equal(afterDuplicate.state.availableExp, afterFirst.state.availableExp);
+});
+
+test('profile customization store enforces balance checks, prevents double purchase, and equips unlocked items', () => {
+  let state = createInitialProgressState();
+  state = applyActivityCompletion(state, 'lesson:1', 200).state;
+  state = applyActivityCompletion(state, 'challenge:1', 250).state;
+
+  const targetItem = SHOP_CATALOG.find((i) => i.costExp <= 300 && i.costExp > 0)!;
+  assert.ok(targetItem);
+
+  const bought = purchaseCustomization(state, targetItem);
+  assert.equal(bought.ok, true);
+  assert.equal(bought.state.availableExp, state.availableExp - targetItem.costExp);
+  assert.equal(bought.state.totalExp, state.totalExp, 'Purchasing spends availableExp but preserves totalExp level');
+
+  const doubleBuy = purchaseCustomization(bought.state, targetItem);
+  assert.equal(doubleBuy.ok, false);
+
+  const equipped = equipCustomization(bought.state, targetItem);
+  assert.ok(equipped.ownedShopItems.includes(targetItem.id));
+
+  const levelInfo = computeLevelInfo(equipped.totalExp);
+  assert.ok(levelInfo.level >= 1);
+});
+
+test('curriculum covers all 5 mandatory tracks and deep-dive topics (Security, ETL, WebSockets, Parallelism, MySQL, GitHub)', () => {
+  const trackIds = TRACKS.map((t) => t.id);
+  assert.deepEqual(trackIds, [
+    'java-backend',
+    'python-backend',
+    'js-backend',
+    'databases-mysql',
+    'github-workflow',
+  ]);
+
+  for (const track of TRACKS) {
+    assert.ok(track.lessons.length >= 3, `Track ${track.id} must have at least 3 deep lessons`);
+    for (const lesson of track.lessons) {
+      assert.ok(lesson.codeExamples.length >= 1, `Lesson ${lesson.id} must include real production code`);
+      assert.ok(lesson.officialDocs.length >= 1, `Lesson ${lesson.id} must cite official documentation`);
+      assert.ok(lesson.challenge.options.length >= 3, `Lesson ${lesson.id} must have an interactive challenge`);
+    }
+  }
+
+  assert.ok(searchCurriculum('ETL').length >= 1, 'Must explain ETL with examples');
+  assert.ok(searchCurriculum('WebSockets').length >= 1, 'Must explain WebSockets with examples');
+  assert.ok(searchCurriculum('Paralelismo').length >= 1, 'Must explain Parallelism with examples');
+  assert.ok(searchCurriculum('MySQL').length >= 1, 'Must cover MySQL deeply');
+  assert.ok(searchCurriculum('BCrypt').length >= 1, 'Must cover BCrypt & backend security');
+});

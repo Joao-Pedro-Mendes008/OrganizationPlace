@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Modern Web Guidance: Declare light/dark schemes early to prevent FOUC -->
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="OrganizationPlace — Plataforma de estudos e arquitetura Backend inspirada no GitHub: Java, Python, JavaScript, MySQL, Segurança, ETL, WebSockets e Chat E2EE."
+    />
+    <title>OrganizationPlace | Engenharia Backend, Segurança & Dados</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('orgplace_theme');
+          var isDark =
+            saved === 'dark' ||
+            (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches) ||
+            saved === null;
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#ffffff] text-[#1f2328] dark:bg-[#0d1117] dark:text-[#e6edf3] antialiased selection:bg-[#2f81f7]/30">
+    <a href="#main-study-content" class="skip-link">Pular para o conteúdo principal</a>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

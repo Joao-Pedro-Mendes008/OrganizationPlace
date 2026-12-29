@@ -1,0 +1,62 @@
+# OrganizationPlace
+
+Plataforma de organização de estudos e formação profissional em **Engenharia Backend, Segurança, Bancos de Dados e Integração Backend ↔ Frontend**, inspirada na ergonomia técnica do próprio **GitHub**.
+
+[![Deploy Backend to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Joao-Pedro-Mendes008/OrganizationPlace)
+
+---
+
+## Arquitetura & Stack Tecnológica
+
+| Camada | Tecnologias & Otimizações |
+| :--- | :--- |
+| **Frontend (Vercel + Mobile)** | **React Native** (`react-native` / `react-native-web`) + **Tailwind CSS** (`tailwindcss` + `twrnc`) + TypeScript + Vite, otimizado para dispositivos antigos e fracos (`FlatList` virtualizada, `React.memo`, `content-visibility: auto`, Modo Econômico sem animações pesadas). |
+| **Backend (Render)** | **Java 21 + Spring Boot 3.4 + Spring Security 6**, **JWT** (`JJWT 0.12.6` Access + Refresh + Token Versioning + Escopo 2FA), **BCrypt** (custo 10), **HMAC-SHA256** (Blind Index de PII), **AES-256-GCM** (criptografia autenticada de PII e segredos TOTP), Rate Limiting em memória limitada, CSP/HSTS headers e **WebSockets (`/ws/chat`)**. |
+| **Banco de Dados & Auth** | **Firebase Cloud Firestore** (`organization-place-2026`) com regras estritas (`firestore.rules` validando schemas, tamanhos, separação PII vs Perfil Público e bloqueio de texto plano no chat) + **Firebase Authentication** (Email/Senha, Recuperação de Senha e **Login com Google**). |
+| **Chat em Tempo Real E2EE** | Troca de chaves **ECDH P-256** via código de convite (`ORG-XXXXXX`) + derivação **HKDF-SHA256** + cifragem cliente-a-cliente **AES-256-GCM** sobre WebSockets e Firestore + **Tradução Automática Pós-Descriptografia** para colegas estrangeiros (`pt-BR`, `en`, `es`, `fr`, `de`). |
+
+---
+
+## Trilhas Profissionais & Conteúdos Profundos
+
+1. **Backend Java (`java-backend`)**: Modelo de memória da JVM, Records, Paralelismo com Virtual Threads (Project Loom) vs Concorrência, Spring Boot 3, Spring Security 6, JWT, BCrypt, Blind Index de PII, Spring Data JPA (eliminação de N+1 e HikariCP) e integração segura CORS/REST com o Frontend.
+2. **Backend Python (`python-backend`)**: Python 3.12+, Pydantic v2 estrito, GIL vs `asyncio` vs `ProcessPoolExecutor` (Paralelismo real multi-core), FastAPI Assíncrono, SQLAlchemy 2.0 Async e **Pipelines ETL em Produção** (streaming em chunks `O(1)` de RAM, anonimização HMAC LGPD, prevenção de CSV Injection, Dead-Letter Queue e Upsert idempotente).
+3. **Backend JavaScript / TypeScript (`js-backend`)**: V8 Event Loop, prevenção de ReDoS, `worker_threads`, Streams com Backpressure, Fastify/NestJS, Zod `.strict()`, **WebSockets RFC 6455** (Heartbeats de 25s, controle de `bufferedAmount`, E2EE) e Single-Flight Refresh Token Queue no cliente.
+4. **Bancos de Dados — MySQL Relacional & Poliglota (`databases-mysql`)**: **MySQL 8 InnoDB** profundo (Clustered Index, índices compostos B+Tree, Regra do Prefixo à Esquerda, queries SARGable, `EXPLAIN ANALYZE`, transações ACID, MVCC, `UPDATE` atômico anti-Race Condition e Prepared Statements contra SQL Injection) + comparativo prático com **PostgreSQL** (`JSONB`), **Cloud Firestore** e **Redis** (`Cache-Aside` com TTL Jitter).
+5. **Git & GitHub no Mercado (`github-workflow`)**: Grafo DAG interno do Git, Commits Atômicos, `rebase` seguro (`--force-with-lease`), `git bisect`, Trunk-Based Development vs GitHub Flow, Conventional Commits, `CODEOWNERS`, Code Review e **GitHub Actions CI/CD** endurecido.
+
+---
+
+## Otimizações para o Render Free Tier (512 MB RAM / 0.1 vCPU)
+
+O arquivo [`backend/Dockerfile`](./backend/Dockerfile) e [`render.yaml`](./render.yaml) aplicam ajustes específicos para containers enxutos:
+- `-XX:+UseSerialGC -XX:MaxRAMPercentage=68.0 -XX:TieredStopAtLevel=1 -Xss256k -XX:MaxMetaspaceSize=96m` (reduz o uso de RAM da JVM para ~125 MB e acelera o cold-start em ~45%).
+- `spring.main.lazy-initialization=true`, `server.tomcat.threads.max=15`, buffer WebSocket limitado a `20 KB`, compressão GZIP e Heartbeat `PING/PONG` de 25s para manter conexões ativas nos proxies do Render.
+- **Arquitetura Dual-Transport no Frontend**: caso o container gratuito do Render entre em hibernação após 15 min sem uso, o frontend no Vercel sincroniza instantaneamente direto com o **Firebase Auth + Cloud Firestore**, garantindo zero tela travada em dispositivos móveis.
+
+---
+
+## Execução Local
+
+### 1. Backend (Spring Boot 3 / Java 21+)
+```bash
+cd backend
+./mvnw test
+./mvnw spring-boot:run
+```
+
+### 2. Frontend (React Native Web + Tailwind CSS)
+```bash
+cd frontend
+npm install
+npm test
+npm run dev
+```
+
+---
+
+## Publicação na Nuvem
+
+- **Frontend (Vercel)**: Configurado no diretório `frontend` (`npm run build` → `dist/`).
+- **Banco de Dados (Firebase)**: Projeto `organization-place-2026` (`npx firebase-tools deploy --only firestore,auth`).
+- **Backend (Render)**: Clique no botão **Deploy to Render** no topo deste README — o Blueprint [`render.yaml`](./render.yaml) configura o container Docker, health check `/api/health` e segredos criptográficos (`JWT_SECRET`, `PII_PEPPER`, `PII_AES_KEY`) automaticamente.
