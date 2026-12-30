@@ -1,3 +1,5 @@
+import { extraExperiment } from './javaExperiments.ts';
+import { addReading } from "./javaReference.ts";
 import type { Lesson } from '../../types/domain.ts';
 import { javaIntroductions } from './javaIntroductions.ts';
 
@@ -1387,11 +1389,14 @@ export function addJavaGuide(lesson: Lesson) {
   lesson.deepDiveSections.unshift({
     heading: guide.heading, content: guide.concept, keyTakeaways: [guide.application],
   }, guide.tools);
+  addReading(lesson);
   for (const example of lesson.codeExamples) {
     const detail = guide.examples[example.id];
     example.explanationSteps = detail.steps;
     example.usage = detail.usage;
   }
+  const experiment = extraExperiment(lesson.id);
+  if (experiment) lesson.codeExamples.push(experiment);
   if (guide.exercise) {
     const [prompt, solution] = guide.exercise;
     lesson.practice = { prompt, solution };

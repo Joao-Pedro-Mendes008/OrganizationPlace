@@ -352,6 +352,65 @@ service cloud.firestore {
       }
     }
 
+    match /projects/{pid} {
+      function current() {
+        return getAfter(/databases/$(database)/documents/projects/$(pid)).data;
+      }
+      function joining() {
+        let old = resource.data;
+        let next = request.resource.data;
+        let uid = request.auth.uid;
+        let ticket = get(/databases/$(database)/documents/projectInvites/$(pid + '_' + uid)).data;
+        return ticket.uid == uid && ticket.project == pid &&
+          next.diff(old).affectedKeys().hasOnly(['members','names']) &&
+          !(uid in old.members) && next.members == old.members.concat([uid]) &&
+          next.names.diff(old.names).affectedKeys().hasOnly([uid]) &&
+          next.names[uid] == ticket.recipient;
+      }
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow create: if isAuthenticated() && pid.matches('[a-zA-Z0-9-]{20,40}') &&
+        request.resource.data.keys().hasOnly(['owner','members','names','title']) &&
+        request.resource.data.owner == request.auth.uid &&
+        request.resource.data.members == [request.auth.uid] &&
+        request.resource.data.names.keys().hasOnly([request.auth.uid]) &&
+        request.resource.data.names[request.auth.uid] is string &&
+        request.resource.data.names[request.auth.uid].size() <= 120 &&
+        request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 80;
+      allow update: if isAuthenticated() && joining();
+      match /tasks/{tid} {
+        function member() {
+          return isAuthenticated() && request.auth.uid in current().members;
+        }
+        function validTask() {
+          let t = request.resource.data;
+          return t.keys().hasOnly(['title','notes','stage','start','end','assignee','revision']) &&
+            t.title is string && t.title.size() > 0 && t.title.size() <= 100 &&
+            t.notes is string && t.notes.size() <= 3000 &&
+            t.stage in ['todo','doing','done'] &&
+            t.start is string && t.start.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') &&
+            t.end is string && t.end.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && t.start <= t.end &&
+            (t.assignee == '' || t.assignee in current().members) && t.revision is int;
+        }
+        allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/projects/$(pid)).data.members;
+        allow delete: if member();
+        allow create: if member() && validTask() && request.resource.data.revision == 1;
+        allow update: if member() && validTask() && request.resource.data.revision == resource.data.revision + 1;
+      }
+    }
+    match /projectInvites/{iid} {
+      function validInvite() {
+        let i = request.resource.data;
+        let p = get(/databases/$(database)/documents/projects/$(i.project)).data;
+        return i.keys().hasOnly(['project','uid','title','sender','recipient']) &&
+          i.project.matches('[a-zA-Z0-9-]{20,40}') && iid == i.project + '_' + i.uid &&
+          p.owner == request.auth.uid && !(i.uid in p.members) &&
+          i.title == p.title && i.sender == p.names[p.owner] &&
+          i.recipient is string && i.recipient.size() <= 120;
+      }
+      allow read, delete: if isAuthenticated() && resource.data.uid == request.auth.uid;
+      allow create, update: if isAuthenticated() && validInvite();
+    }
+
     // Default deny catch-all
     match /{document=**} {
       allow read, write: if false;

@@ -75,6 +75,7 @@ export function TrackLessonView({
   const [mobileSyllabusOpen, setMobileSyllabusOpen] = useState(false);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const scrollRef = React.useRef<ScrollView>(null);
+  const [showReview, setShowReview] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
   const [submittedChallenge, setSubmittedChallenge] = useState(false);
@@ -86,6 +87,7 @@ export function TrackLessonView({
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
     setShowHint(false);
+    setShowReview(false);
     setShowSolution(false);
     setSelectedOptionId(null);
     setSubmittedChallenge(false);
@@ -419,6 +421,20 @@ export function TrackLessonView({
             ))}
 
             {activeLesson.httpWalkthrough && <HttpWalkthrough key={activeLesson.id} />}
+
+            {activeLesson.review && (
+              <View style={{ backgroundColor: palette.inset, borderRadius: 8, padding: 16, gap: 10 }}>
+                <Text style={{ color: palette.accent, fontSize: 13, fontWeight: '600' }}>Teste seu entendimento</Text>
+                <Text selectable style={bodyStyle}>{activeLesson.review.question}</Text>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: showReview }}
+                  onPress={() => setShowReview(value => !value)} style={{ alignSelf: 'flex-start', paddingVertical: 8 }}>
+                  <Text style={{ color: palette.accent, textDecorationLine: 'underline', fontWeight: '600' }}>
+                    {showReview ? 'Ocultar resposta' : 'Ver resposta comentada'}
+                  </Text>
+                </Pressable>
+                {showReview && <Text selectable style={bodyStyle}>{activeLesson.review.answer}</Text>}
+              </View>
+            )}
 
             {/* Production Code Examples */}
             <View style={{ gap: 8, minWidth: 0 }}>

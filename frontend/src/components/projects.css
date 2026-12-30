@@ -1,0 +1,149 @@
+.projects {
+  flex: 1;
+  min-height: 0;
+  padding: 20px;
+  overflow: auto;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/1.55 'Montserrat Variable',
+    Montserrat,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.projects :is(header, .row) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.projects header {
+  justify-content: space-between;
+}
+.projects h1 {
+  font-size: 26px;
+  letter-spacing: -0.7px;
+  font-weight: 600;
+  margin: 0;
+}
+.projects h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+.projects p,
+.projects small {
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+.projects small {
+  display: block;
+  font-size: 12px;
+  margin: 0;
+}
+.projects :is(button, select, input, textarea) {
+  font: inherit;
+  color: inherit;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  background: var(--surface);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.projects :is(button, select) {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.projects button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.projects button svg {
+  width: 16px;
+  height: 16px;
+}
+.projects button.primary {
+  background: var(--accent);
+  color: var(--bg);
+}
+.projects button:hover,
+.projects select:hover {
+  border-color: var(--accent);
+}
+.projects button[aria-pressed='true'] {
+  background: var(--elevated);
+  color: var(--accent);
+}
+.projects .lanes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.projects section {
+  background: var(--inset);
+  border-radius: 9px;
+  padding: 16px;
+  min-width: 0;
+}
+.projects article {
+  display: grid;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+  cursor: grab;
+  grid-template-columns: minmax(0, 1fr);
+}
+.projects .task-name {
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 15px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 0;
+  border: 0;
+}
+.projects .task-name:hover {
+  color: var(--accent);
+}
+.projects article select {
+  justify-self: start;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+.projects label {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 145px;
+  margin-bottom: 14px;
+}
+.projects textarea {
+  min-height: 86px;
+  resize: vertical;
+}
+.projects .late,
+.projects [role='alert'] {
+  color: var(--danger);
+}
+@media (min-width: 1000px) {
+  .projects .timeline article {
+    grid-template-columns: minmax(0, 1fr) auto minmax(90px, 16%) auto;
+    align-items: center;
+  }
+}
+@media (max-width: 920px) {
+  .projects .lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .projects {
+    padding: 14px;
+  }
+}

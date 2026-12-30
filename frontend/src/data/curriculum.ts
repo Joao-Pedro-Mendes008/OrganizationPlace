@@ -41,6 +41,7 @@ export function searchCurriculum(rawQuery: string): SearchHit[] {
           lesson.introduction?.question,
           lesson.introduction?.definition,
           lesson.introduction?.example,
+          lesson.review?.question, lesson.review?.answer,
           ...lesson.deepDiveSections.map(
             (s) => `${s.heading} ${s.content} ${s.keyTakeaways.join(' ')}`
           ),

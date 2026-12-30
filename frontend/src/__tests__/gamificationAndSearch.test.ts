@@ -143,6 +143,9 @@ test('Java preserves progression, challenge identity, rewards and searchable pra
 test('Each Java lesson introduces its subject with a searchable definition and example', () => {
   const lessons = TRACKS.find(track => track.id === 'java-backend')!.lessons;
   for (const lesson of lessons) {
+    assert.ok(lesson.review, lesson.id);
+    assert.ok(lesson.review.question.trim() && lesson.review.answer.trim(), lesson.id);
+    assert.ok(searchCurriculum(lesson.review.question).some(hit => hit.lessonId === lesson.id));
     const intro = lesson.introduction;
     assert.ok(intro, lesson.id);
     assert.ok(intro.question.endsWith('?'), lesson.id);
@@ -169,7 +172,7 @@ test('Java introduces tools before using them and indexes practical guidance', (
     assert.equal(lessons[index + 1]?.id, next);
   }
   const examples = lessons.flatMap(lesson => lesson.codeExamples);
-  assert.equal(examples.length, 95);
+  assert.equal(examples.length, 105);
   assert.equal(new Set(examples.map(example => example.usage)).size, examples.length);
   assert.ok(searchCurriculum('uma senha, preserve').some(hit => hit.lessonId === 'java-ler-chamadas'));
   assert.ok(searchCurriculum('um recibo simples').some(hit => hit.lessonId === 'java-primeiro-programa'));

@@ -7,6 +7,7 @@ import {
   GitBranch,
   LayoutDashboard,
   MessageSquare,
+  Columns3,
   PanelLeftClose,
   PanelLeftOpen,
   Terminal,
@@ -19,6 +20,7 @@ import { useStudy } from '../context/StudyContext';
 export type ActiveRoute =
   | { kind: 'dashboard' }
   | { kind: 'track'; trackId: TrackId; lessonId?: string }
+  | { kind: 'projects' }
   | { kind: 'chat' };
 
 interface CollapsibleLeftDrawerProps {
@@ -269,6 +271,15 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
               />
             }
             onPress={() => handleSelect({ kind: 'chat' })}
+          />
+          <DrawerNavButton
+            expanded={expanded}
+            active={activeRoute.kind === 'projects'}
+            label="Projetos"
+            badgeText={undefined}
+            palette={palette}
+            icon={<Columns3 size={19} color={activeRoute.kind === 'projects' ? palette.success : palette.muted} />}
+            onPress={() => handleSelect({ kind: 'projects' })}
           />
         </ScrollView>
       </View>

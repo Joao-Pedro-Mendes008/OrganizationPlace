@@ -7,6 +7,7 @@ import { CollapsibleLeftDrawer, type ActiveRoute } from './components/Collapsibl
 import { HeaderBar } from './components/HeaderBar';
 import { DashboardView } from './components/DashboardView';
 import { TrackLessonView } from './components/TrackLessonView';
+import { ProjectsView } from './components/ProjectsView';
 import { E2eeChatView } from './components/E2eeChatView';
 import { ProfileShopModal } from './components/ProfileShopModal';
 import { AuthModal } from './components/AuthModal';
@@ -30,6 +31,8 @@ function AppShell() {
     if (typeof document === 'undefined') return;
     if (activeRoute.kind === 'dashboard') {
       document.title = 'Meus estudos | OrganizationPlace';
+    } else if (activeRoute.kind === 'projects') {
+      document.title = 'Projetos | OrganizationPlace';
     } else if (activeRoute.kind === 'chat') {
       document.title = 'Conversas | OrganizationPlace';
     } else {
@@ -90,6 +93,8 @@ function AppShell() {
               onOpenChat={() => setActiveRoute({ kind: 'chat' })}
               onOpenAuth={() => setAuthVisible(true)}
             />
+          ) : activeRoute.kind === 'projects' ? (
+            <ProjectsView key={user?.userId} onLogin={() => setAuthVisible(true)} />
           ) : activeRoute.kind === 'chat' ? (
             <E2eeChatView key={user?.userId} onOpenAuth={() => setAuthVisible(true)} />
           ) : (
