@@ -19,6 +19,7 @@ export interface CodeExample {
   language: 'java' | 'python' | 'typescript' | 'sql' | 'yaml' | 'bash' | 'xml' | 'tsx' | 'properties';
   description: string;
   code: string;
+  requiresProject?: boolean;
   hideSolution?: boolean;
   expectedOutput?: string;
   securityTip?: string;
@@ -141,6 +142,7 @@ export interface EncryptedChatFrame {
 }
 
 export interface ChatRoom {
+  peerUid?: string;
   roomId: string;
   name: string;
   peerName: string;

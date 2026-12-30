@@ -23,7 +23,7 @@ Plataforma de organização de estudos e formação profissional em **Engenharia
 
 ## Trilhas Profissionais & Conteúdos Profundos
 
-1. **Backend Java (`java-backend`)** reúne 40 aulas em quatro módulos, do primeiro programa com JDK 21 até uma API com Spring Boot, JPA, H2 e MockMvc. O quarto módulo conecta um app React Native à API com Expo Web, simula mensagens HTTP e termina com um desafio de CRUD persistente. Inclui exercícios com solução, diário de estudos no terminal, segurança, concorrência e diagnóstico da JVM. Para validar os programas independentes, execute `node scripts/check-java-examples.mjs` em `frontend` com Node 24 e JDK 21.
+1. **Backend Java (`java-backend`)** reúne 43 aulas em cinco módulos, do primeiro programa com JDK 21 até uma API com Spring Boot, JPA, H2 e MockMvc. O quarto módulo ensina WebSockets com Spring Boot e o cliente do JDK 21. O quinto módulo conecta um app React Native à API com Expo Web, simula mensagens HTTP e termina com um desafio de CRUD persistente. Inclui exercícios com solução, diário de estudos no terminal, segurança, concorrência e diagnóstico da JVM. Para validar os programas independentes, execute `node scripts/check-java-examples.mjs` em `frontend` com Node 24 e JDK 21.
 2. **Backend Python (`python-backend`)**: Python 3.12+, Pydantic v2 estrito, GIL vs `asyncio` vs `ProcessPoolExecutor` (Paralelismo real multi-core), FastAPI Assíncrono, SQLAlchemy 2.0 Async e **Pipelines ETL em Produção** (streaming em chunks `O(1)` de RAM, anonimização HMAC LGPD, prevenção de CSV Injection, Dead-Letter Queue e Upsert idempotente).
 3. **Backend JavaScript / TypeScript (`js-backend`)**: V8 Event Loop, prevenção de ReDoS, `worker_threads`, Streams com Backpressure, Fastify/NestJS, Zod `.strict()`, **WebSockets RFC 6455** (Heartbeats de 25s, controle de `bufferedAmount`, E2EE) e Single-Flight Refresh Token Queue no cliente.
 4. **Bancos de Dados — MySQL Relacional & Poliglota (`databases-mysql`)**: **MySQL 8 InnoDB** profundo (Clustered Index, índices compostos B+Tree, Regra do Prefixo à Esquerda, queries SARGable, `EXPLAIN ANALYZE`, transações ACID, MVCC, `UPDATE` atômico anti-Race Condition e Prepared Statements contra SQL Injection) + comparativo prático com **PostgreSQL** (`JSONB`), **Cloud Firestore** e **Redis** (`Cache-Aside` com TTL Jitter).
@@ -64,3 +64,11 @@ npm run dev
 - **Frontend (Vercel)**: Configurado no diretório `frontend` (`npm run build` → `dist/`).
 - **Banco de Dados (Firebase)**: Projeto `organization-place-2026` (`npx firebase-tools deploy --only firestore,auth`).
 - **Backend (Render)**: Clique no botão **Deploy to Render** no topo deste README — o Blueprint [`render.yaml`](./render.yaml) configura o container Docker, health check `/api/health` e segredos criptográficos (`JWT_SECRET`, `PII_PEPPER`, `PII_AES_KEY`) automaticamente.
+
+### Foto e nametag
+
+Em Meu perfil, o usuário pode escolher uma imagem JPG, PNG ou WebP de até 5 MB. O navegador envia uma miniatura JPEG quadrada de 240 px. A nametag pública tem de 3 a 20 caracteres e pode se repetir entre usuários. O código de convite continua a identificar a conta.
+
+As regras de `identities/{uid}` usam a hora do servidor para exigir 14 dias entre mudanças da nametag. A troca da foto preserva esse prazo. Na raiz do repositório, publique as regras com `npx firebase-tools deploy --only firestore:rules --project organization-place-2026`. Esse passo é independente do deploy do site. Se o acesso à coleção estiver indisponível, o editor indica que as mudanças ficam no navegador.
+
+Para testar as regras localmente com Java 21 e Node 24, inicie o emulador com `npx firebase-tools emulators:start --only firestore --project demo-organizationplace`. Em `frontend`, use `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm test`, ajustando a porta ao endereço informado pelo emulador.

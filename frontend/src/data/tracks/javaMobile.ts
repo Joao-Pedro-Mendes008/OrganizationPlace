@@ -168,8 +168,8 @@ function lesson(data: MobileLesson): Lesson {
 }
 
 export const mobileModule: TrackModule = {
-  id: 'java-mod-4', level: 'Avançado', order: 4,
-  title: 'Módulo 4: React Native, integração e desafio de backend',
+  id: 'java-mod-4', level: 'Avançado', order: 5,
+  title: 'Módulo 5: React Native, integração e desafio de backend',
   description: 'Do toque no botão ao banco de dados e de volta à tela. Conclua com uma API Java completa para o diário.',
   lessons: [
     lesson({

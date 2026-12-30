@@ -276,6 +276,29 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Separate from study sync so a progress update cannot reset a nametag.
+    match /identities/{userId} {
+      function validIdentity() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['avatar', 'tag', 'changedAt']) &&
+          data.keys().hasAll(['avatar', 'tag', 'changedAt']) &&
+          data.avatar is string && data.avatar.size() <= 65536 &&
+          (data.avatar == '' || data.avatar.matches('^data:image/jpeg;base64,[a-zA-Z0-9+/]+=*$')) &&
+          ((data.tag == '' && data.changedAt == null) ||
+            (data.tag is string && data.tag.matches('^[a-z0-9_]{3,20}$') && data.changedAt is timestamp));
+      }
+      allow get: if isAuthenticated();
+      allow create: if isOwner(userId) && validIdentity() &&
+        (request.resource.data.tag == '' || request.resource.data.changedAt == request.time);
+      allow update: if isOwner(userId) && validIdentity() &&
+        (areImmutableFieldsUnchanged(['tag', 'changedAt']) ||
+          (request.resource.data.tag != resource.data.tag &&
+           request.resource.data.changedAt == request.time &&
+           (resource.data.changedAt == null ||
+            request.time >= resource.data.changedAt + duration.value(14, 'd'))));
+      allow list, delete: if false;
+    }
+
     match /publicProfiles/{userId} {
       allow read: if isAuthenticated();
       allow create: if isOwner(userId) && isValidPublicProfile(request.resource.data, userId);

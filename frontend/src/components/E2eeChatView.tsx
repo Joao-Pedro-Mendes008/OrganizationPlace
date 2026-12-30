@@ -1,3 +1,4 @@
+import { useIdentity } from '../context/useIdentity';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import {
@@ -35,9 +36,20 @@ interface DecryptedChatMessage {
   showOriginal: boolean;
 }
 
+function Contact({ room }: { room: ChatRoom }) {
+  const { palette } = useThemeAndA11y();
+  const { tag, avatar } = useIdentity(room.peerUid);
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+    {avatar && <img src={avatar} alt="" width="28" height="28" style={{ borderRadius: '50%' }} />}
+    <Text numberOfLines={1} style={{ flex: 1, color: palette.text, fontSize: 13, fontWeight: '600' }}>
+      {tag ? '@' + tag : room.roomId.startsWith('sandbox_') ? 'Sarah · Demonstração' : room.peerName}
+    </Text>
+  </View>;
+}
+
 export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
   const { palette } = useThemeAndA11y();
-  const { user, firebaseUid, identityKeys, chatInviteCode: myInviteCode } = useAuth();
+  const { user, firebaseUid, identityKeys, identity, chatInviteCode: myInviteCode } = useAuth();
   const { width } = useWindowDimensions();
   const isWide = width >= 900;
 
@@ -265,7 +277,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
       if (!key) throw new Error('Missing key');
 
       const myId = firebaseUid || user?.userId || 'usr_local_dev';
-      const myName = user?.fullName || 'Você';
+      const myName = identity.tag && !identity.local ? '@' + identity.tag : user?.fullName || 'Você';
 
       const encryptedFrame = await encryptMessageE2ee({
         roomKey: key,
@@ -512,9 +524,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                     borderColor: selected ? palette.accent : palette.border,
                   }}
                 >
-                  <Text style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>
-                    {room.roomId.startsWith('sandbox_') ? 'Sarah · Demonstração' : room.peerName}
-                  </Text>
+                  <Contact room={room} />
                   <Text style={{ color: palette.muted, fontSize: 11, marginTop: 2 }}>
                     Idioma: {room.peerLang}
                   </Text>
@@ -560,9 +570,8 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                 </Pressable>
               ) : null}
               <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ color: palette.text, fontSize: 14.5, fontWeight: '600' }}>
-                  {activeRoom ? activeRoom.name : 'Nenhuma sala selecionada'}
-                </Text>
+                {activeRoom ? <Contact room={activeRoom} /> :
+                  <Text style={{ color: palette.text }}>Nenhuma sala selecionada</Text>}
                 <Text numberOfLines={1} style={{ color: palette.muted, fontSize: 11.5 }}>
                   {activeRoom?.roomId.startsWith('sandbox_') ? 'Demonstração' : 'Criptografia de ponta a ponta'}
                 </Text>

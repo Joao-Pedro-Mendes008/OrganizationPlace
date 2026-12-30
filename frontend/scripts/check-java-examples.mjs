@@ -8,7 +8,7 @@ import { javaTrack } from '../src/data/tracks/javaTrack.ts';
 const dir = mkdtempSync(join(tmpdir(), 'java-track-'));
 try {
   const labs = javaTrack.lessons.flatMap(lesson => lesson.codeExamples)
-    .filter(example => example.language === 'java' && example.expectedOutput !== undefined);
+    .filter(example => example.language === 'java' && !example.requiresProject && example.expectedOutput !== undefined);
   assert.ok(labs.length > 0);
   for (const example of labs) {
     writeFileSync(join(dir, 'Main.java'), example.code);

@@ -1,3 +1,4 @@
+import { socketPrimers } from './tracks/javaWebSockets.ts';
 import { mobilePrimers } from './tracks/javaMobile.ts';
 import { javaPrimers } from './tracks/javaLabs.ts';
 import { javaProject, projectPrimer } from './tracks/javaProject.ts';
@@ -18,6 +19,7 @@ export const PRIMERS: Record<string, LessonPrimer> = {
   // ---------- JAVA ----------
   ...javaPrimers,
   ...mobilePrimers,
+  ...socketPrimers,
   [javaProject.id]: projectPrimer,
   'java-01-sintaxe-tipos-memoria': p(
     'Pense em variáveis como caixas etiquetadas. Primitivos são caixas que guardam o valor dentro; objetos são caixas que guardam só o endereço de onde o valor mora.',

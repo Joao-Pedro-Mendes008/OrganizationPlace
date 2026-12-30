@@ -1,3 +1,4 @@
+import { useIdentity } from './useIdentity';
 import { AccountError } from '../utils/accountError';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
@@ -40,6 +41,7 @@ interface PendingTwoFactorChallenge {
 }
 
 interface AuthContextValue {
+  identity: ReturnType<typeof useIdentity>;
   user: UserProfile | null;
   chatInviteCode: string | null;
   firebaseUid: string | null;
@@ -625,10 +627,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ? published?.uid === firebaseUid ? published.code : null
     : loadSpringTokensFromStorage().accessToken ? user?.inviteCode ?? null : null;
 
+  const identity = useIdentity(user?.userId, true);
   const value = useMemo(
     () => ({
       user,
       firebaseUid,
+      identity,
       chatInviteCode,
       identityKeys,
       pendingTwoFactor,
@@ -648,6 +652,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [
       user,
       firebaseUid,
+      identity,
       chatInviteCode,
       identityKeys,
       pendingTwoFactor,

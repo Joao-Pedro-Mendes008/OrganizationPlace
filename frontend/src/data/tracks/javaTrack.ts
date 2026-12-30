@@ -1,3 +1,4 @@
+import { socketModule } from './javaWebSockets.ts';
 import { mobileModule } from './javaMobile.ts';
 import { firstSteps, objects, dataStructures, functional, applications, engineering, advanced } from './javaLabs.ts';
 import { javaProject } from './javaProject.ts';
@@ -912,6 +913,7 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]`,
       javaProject,
     ],
   },
+  socketModule,
   mobileModule,
 ];
 
@@ -923,7 +925,7 @@ export const javaTrack: Track = {
   shortName: 'Java',
   title: 'Backend Java & Spring Security',
   subtitle:
-    'Do primeiro programa em Java 21 a uma API com Spring Boot integrada a um aplicativo React Native, passando por POO, arquivos, Streams, JDBC, segurança e concorrência.',
+    'Do primeiro programa em Java 21 a uma API com Spring Boot integrada a um aplicativo React Native, passando por POO, arquivos, Streams, JDBC, segurança, concorrência e WebSockets.',
   accentColor: '#d29922',
   badgeLabel: `${modules.length} Módulos • ${lessons.length} Aulas`,
   iconKey: 'java',

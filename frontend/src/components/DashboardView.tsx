@@ -28,7 +28,8 @@ const topics: Record<TrackId, string> = {
 const shortcuts = [
   ['java-spring-security-jwt-pii', 'Autenticação com Java'],
   ['python-etl-data-security', 'Pipelines de dados'],
-  ['js-websockets-e2ee-realtime', 'WebSockets'],
+  ['java-ws-servidor', 'WebSockets em Java'],
+  ['js-websockets-e2ee-realtime', 'WebSockets em Node.js'],
   ['java-foundations-parallelism', 'Concorrência em Java'],
   ['mysql-innodb-indexes-explain', 'Índices no MySQL'],
   ['github-prs-codereview-market', 'Revisão de código'],

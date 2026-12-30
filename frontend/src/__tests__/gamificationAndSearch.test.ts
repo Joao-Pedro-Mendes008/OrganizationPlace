@@ -72,7 +72,7 @@ test('curriculum covers all 5 mandatory tracks and deep-dive topics (Security, E
 
   for (const track of TRACKS) {
     const levels = ['Iniciante', 'Intermediário', 'Avançado'];
-    if (track.id === 'java-backend') levels.push('Avançado');
+    if (track.id === 'java-backend') levels.push('Avançado', 'Avançado');
     assert.deepEqual(
       track.modules.map((m) => m.level),
       levels,
@@ -91,7 +91,8 @@ test('curriculum covers all 5 mandatory tracks and deep-dive topics (Security, E
   }
 
   assert.ok(searchCurriculum('ETL').length >= 1, 'Must explain ETL with examples');
-  assert.ok(searchCurriculum('WebSockets').length >= 1, 'Must explain WebSockets with examples');
+  const ws = searchCurriculum('WebSockets').filter(hit => hit.trackId === 'java-backend');
+  assert.deepEqual(ws.map(hit => hit.lessonId), ['java-ws-servidor', 'java-ws-cliente', 'java-ws-confiabilidade']);
   assert.ok(searchCurriculum('Paralelismo').length >= 1, 'Must explain Parallelism with examples');
   assert.ok(searchCurriculum('MySQL').length >= 1, 'Must cover MySQL deeply');
   assert.ok(searchCurriculum('BCrypt').length >= 1, 'Must cover BCrypt & backend security');
@@ -110,7 +111,7 @@ test('keyed HMAC-SHA256 PII blind index differs across UIDs (anti-rainbow-table)
 
 test('Java preserves progression, challenge identity, rewards and searchable practice', () => {
   const java = TRACKS.find(track => track.id === 'java-backend')!;
-  assert.equal(java.lessons.length, 40);
+  assert.equal(java.lessons.length, 43);
   assert.equal(java.lessons[0].id, 'java-primeiro-programa');
   assert.equal(java.lessons.at(-1)?.id, 'java-desafio-backend');
   const activities = new Set<string>();
@@ -175,7 +176,7 @@ test('weekly progress rolls forward before crediting a new activity', () => {
 test('each Java lab includes two runnable examples with explanations and expected output', () => {
   const java = TRACKS.find(track => track.id === 'java-backend')!;
   const labs = java.lessons.filter(lesson => lesson.practice && lesson.moduleId !== 'java-mod-4');
-  assert.equal(labs.length, 23);
+  assert.equal(labs.length, 26);
   for (const lab of labs) {
     const runnable = lab.codeExamples.filter(example =>
       example.language === 'java' && example.code.includes('public static void main') &&

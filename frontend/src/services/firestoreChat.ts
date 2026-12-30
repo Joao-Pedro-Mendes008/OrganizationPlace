@@ -86,7 +86,7 @@ export async function acceptInviteViaFirestore(
     }
   }
   return {
-    roomId, name, peerName: peer.displayName, peerInviteCode: code,
+    roomId, name, peerUid: peer.ownerUid, peerName: peer.displayName, peerInviteCode: code,
     peerPublicKeyJwk: peer.publicKeyJwk, peerKeyFingerprint: peer.keyFingerprint,
     peerLang: peer.preferredLang, createdAt: new Date().toISOString(),
   };
@@ -100,7 +100,7 @@ export function subscribeUserRooms(
       const data = room.data();
       const peer = (data.memberIds as string[]).find(id => id !== uid)!;
       return {
-        roomId: room.id, name: data.name, peerName: data.memberNames[peer],
+        roomId: room.id, peerUid: peer, name: data.name, peerName: data.memberNames[peer],
         peerInviteCode: '', peerPublicKeyJwk: data.memberPublicKeys[peer],
         peerKeyFingerprint: '', peerLang: data.memberLanguages[peer],
         createdAt: data.createdAt?.toDate()?.toISOString() ?? new Date().toISOString(),

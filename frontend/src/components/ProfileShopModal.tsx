@@ -1,3 +1,4 @@
+import { IdentityEditor } from './IdentityEditor';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Award, Check, Lock, Sparkles, X } from 'lucide-react';
@@ -26,7 +27,7 @@ const CATEGORIES: { id: 'all' | ShopCategory; label: string }[] = [
 export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopModalProps) {
   const { palette } = useThemeAndA11y();
   const { progress, buyShopItem, equipShopItem } = useStudy();
-  const { user, chatInviteCode } = useAuth();
+  const { user, chatInviteCode, identity } = useAuth();
   const [filter, setFilter] = useState<'all' | ShopCategory>('all');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -142,15 +143,17 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                     justifyContent: 'center',
                   }}
                 >
+                  {identity.avatar ? <img src={identity.avatar} alt="Foto de perfil" width="48" height="48" style={{ borderRadius: '50%' }} /> :
                   <Text style={{ color: palette.text, fontSize: 18, fontWeight: '600' }}>
                     {(user?.fullName || 'OP').slice(0, 2).toUpperCase()}
-                  </Text>
+                  </Text>}
                 </View>
 
                 <View>
                   <Text style={{ color: palette.text, fontSize: 16, fontWeight: '600' }}>
                     {user ? user.fullName : 'Visitante'}
                   </Text>
+                  {identity.tag && <Text style={{ color: palette.muted, fontSize: 13 }}>@{identity.tag}</Text>}
                   <Text style={{ color: palette.accent, fontSize: 12.5, fontWeight: '600' }}>
                     {titleItem?.previewToken} • Nível {levelInfo.level}
                   </Text>
@@ -191,6 +194,8 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
               </View>
             </View>
           </View>
+
+          {user && identity.ready && <IdentityEditor key={user.userId} />}
 
           {errorMsg ? (
             <View

@@ -23,7 +23,7 @@ export const HeaderBar = React.memo(function HeaderBar({
   onOpenSettings,
 }: HeaderBarProps) {
   const { palette } = useThemeAndA11y();
-  const { user } = useAuth();
+  const { user, identity } = useAuth();
   const { progress } = useStudy();
   const { width } = useWindowDimensions();
   const isCompact = width < 768;
@@ -226,10 +226,11 @@ export const HeaderBar = React.memo(function HeaderBar({
           <>
             <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: frameItem?.previewToken || palette.border,
               backgroundColor: palette.elevated, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: palette.text, fontSize: 12, fontWeight: '600' }}>{initials}</Text>
+              {identity.avatar ? <img src={identity.avatar} alt="" width="28" height="28" style={{ borderRadius: '50%' }} /> :
+                <Text style={{ color: palette.text, fontSize: 12, fontWeight: '600' }}>{initials}</Text>}
             </View>
             {!isCompact && <View>
-              <Text numberOfLines={1} style={{ color: palette.text, fontSize: 13, fontWeight: '600', maxWidth: 170 }}>{user.fullName}</Text>
+              <Text numberOfLines={1} style={{ color: palette.text, fontSize: 13, fontWeight: '600', maxWidth: 170 }}>{identity.tag ? '@' + identity.tag : user.fullName}</Text>
               <Text style={{ color: palette.muted, fontSize: 11 }}>{titleItem?.previewToken} · Nível {levelInfo.level}</Text>
             </View>}
             {!isCompact && renderBadgeIcon()}
