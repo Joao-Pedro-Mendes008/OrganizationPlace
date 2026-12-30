@@ -1,18 +1,15 @@
-import { collection, onSnapshot, orderBy, query, limitToLast } from 'firebase/firestore';
-import { firestoreDb } from '../config/firebase';
 import type { EncryptedChatFrame, SupportedLanguage } from '../types/domain';
 import { SPRING_API_BASE_URL, loadSpringTokensFromStorage } from './apiClient';
 
 type FrameListener = (frame: EncryptedChatFrame) => void;
 
-export class DualE2eeChatTransport {
+export class E2eeChatSocket {
   private ws: WebSocket | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectAttempt = 0;
   private closedManually = false;
   private seenMessageIds = new Set<string>();
-  private firestoreUnsub: (() => void) | null = null;
   private onFrame: FrameListener;
 
   constructor(onFrame: FrameListener) {
@@ -69,46 +66,6 @@ export class DualE2eeChatTransport {
     }
   }
 
-  subscribeFirestoreRoom(roomId: string) {
-    if (this.firestoreUnsub) {
-      this.firestoreUnsub();
-      this.firestoreUnsub = null;
-    }
-    if (!roomId || roomId.startsWith('sandbox_')) return;
-
-    try {
-      const q = query(
-        collection(firestoreDb, 'rooms', roomId, 'messages'),
-        orderBy('sentAt', 'asc'),
-        limitToLast(100)
-      );
-      this.firestoreUnsub = onSnapshot(
-        q,
-        (snapshot) => {
-          snapshot.docChanges().forEach((change) => {
-            if (change.type !== 'removed' && !change.doc.metadata.hasPendingWrites) {
-              const d = change.doc.data();
-              if (d.ciphertext && d.iv) {
-                this.deliverOnce({
-                  messageId: d.messageId || change.doc.id,
-                  roomId: d.roomId || roomId,
-                  senderId: d.senderId,
-                  senderName: d.senderName || 'Colega',
-                  ciphertext: d.ciphertext,
-                  iv: d.iv,
-                  keyFingerprint: d.keyFingerprint || '',
-                  sourceLang: (d.sourceLang as SupportedLanguage) || 'pt-BR',
-                  sentAt: d.sentAt?.toDate()?.toISOString() ?? new Date().toISOString(),
-                });
-              }
-            }
-          });
-        },
-        () => {}
-      );
-    } catch {}
-  }
-
   sendEncryptedOverSocket(frame: EncryptedChatFrame): boolean {
     this.seenMessageIds.add(frame.messageId);
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
@@ -158,7 +115,6 @@ export class DualE2eeChatTransport {
     this.closedManually = true;
     this.stopHeartbeat();
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-    if (this.firestoreUnsub) this.firestoreUnsub();
     if (this.ws) {
       try {
         this.ws.close();

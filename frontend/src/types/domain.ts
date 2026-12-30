@@ -145,6 +145,7 @@ export interface EncryptedChatFrame {
 }
 
 export interface ChatRoom {
+  ownPublicKeyJwk?: string;
   peerUid?: string;
   roomId: string;
   name: string;

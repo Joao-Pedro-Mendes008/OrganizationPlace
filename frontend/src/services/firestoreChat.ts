@@ -1,5 +1,5 @@
 import {
-  collection, doc, getDoc, getDocsFromServer, onSnapshot, query, runTransaction,
+  collection, doc, FieldPath, limitToLast, orderBy, getDoc, getDocsFromServer, onSnapshot, query, runTransaction,
   serverTimestamp, setDoc, updateDoc, where, type Firestore,
 } from 'firebase/firestore';
 import type { ChatRoom, EncryptedChatFrame, UserProfile } from '../types/domain.ts';
@@ -30,6 +30,14 @@ export async function publishInvite(db: Firestore, uid: string, profile: UserPro
       preferredLang: profile.preferredLang, createdAt: invite.data()?.createdAt ?? serverTimestamp(),
     });
   });
+  // A new browser may have published a new invitation key while existing rooms
+  // still point to the old device. Never overwrite the other member's key.
+  const rooms = await getDocsFromServer(memberRooms(db, uid));
+  await Promise.all(rooms.docs.map(room => {
+    if (room.data().memberPublicKeys[uid] !== profile.publicKeyJwk) {
+      return updateDoc(room.ref, new FieldPath('memberPublicKeys', uid), profile.publicKeyJwk);
+    }
+  }));
   return code;
 }
 
@@ -86,7 +94,7 @@ export async function acceptInviteViaFirestore(
     }
   }
   return {
-    roomId, name, peerUid: peer.ownerUid, peerName: peer.displayName, peerInviteCode: code,
+    roomId, name, ownPublicKeyJwk: profile.publicKeyJwk, peerUid: peer.ownerUid, peerName: peer.displayName, peerInviteCode: code,
     peerPublicKeyJwk: peer.publicKeyJwk, peerKeyFingerprint: peer.keyFingerprint,
     peerLang: peer.preferredLang, createdAt: new Date().toISOString(),
   };
@@ -100,7 +108,7 @@ export function subscribeUserRooms(
       const data = room.data();
       const peer = (data.memberIds as string[]).find(id => id !== uid)!;
       return {
-        roomId: room.id, peerUid: peer, name: data.name, peerName: data.memberNames[peer],
+        roomId: room.id, ownPublicKeyJwk: data.memberPublicKeys[uid], peerUid: peer, name: data.name, peerName: data.memberNames[peer],
         peerInviteCode: '', peerPublicKeyJwk: data.memberPublicKeys[peer],
         peerKeyFingerprint: '', peerLang: data.memberLanguages[peer],
         createdAt: data.createdAt?.toDate()?.toISOString() ?? new Date().toISOString(),
@@ -109,12 +117,45 @@ export function subscribeUserRooms(
   }, onError);
 }
 
-export async function publishEncryptedFrameToFirestore(db: Firestore, uid: string, frame: EncryptedChatFrame) {
-  const ref = doc(db, 'rooms', frame.roomId, 'messages', frame.messageId);
-  await setDoc(ref, {
-    messageId: frame.messageId, roomId: frame.roomId, senderId: uid,
-    senderName: frame.senderName.slice(0, 120), ciphertext: frame.ciphertext,
-    iv: frame.iv, keyFingerprint: frame.keyFingerprint, sourceLang: frame.sourceLang,
-    sentAt: serverTimestamp(),
+export function subscribeRoomMessages(
+  db: Firestore, roomId: string, receive: (frame: EncryptedChatFrame) => void, onError: () => void,
+) {
+  const messages = query(collection(db, 'rooms', roomId, 'messages'), orderBy('sentAt'), limitToLast(100));
+  return onSnapshot(messages, { includeMetadataChanges: true }, snapshot => {
+    for (const change of snapshot.docChanges({ includeMetadataChanges: true })) {
+      if (change.type === 'removed' || change.doc.metadata.hasPendingWrites) continue;
+      const data = change.doc.data();
+      if (data.roomId !== roomId || !data.ciphertext || !data.iv) continue;
+      receive({
+        messageId: change.doc.id, roomId, senderId: data.senderId,
+        senderName: data.senderName || 'Colega', ciphertext: data.ciphertext, iv: data.iv,
+        keyFingerprint: data.keyFingerprint, sourceLang: data.sourceLang,
+        sentAt: data.sentAt?.toDate()?.toISOString() ?? new Date().toISOString(),
+      });
+    }
+  }, onError);
+}
+
+export class ChatKeyChangedError extends Error {}
+
+export async function publishEncryptedFrameToFirestore(
+  db: Firestore, uid: string, frame: EncryptedChatFrame,
+  keys: { own: string; peer: string; peerUid: string },
+) {
+  const room = doc(db, 'rooms', frame.roomId);
+  const ref = doc(room, 'messages', frame.messageId);
+  // If a device changed after encryption, do not acknowledge an unreadable message.
+  await runTransaction(db, async transaction => {
+    const data = (await transaction.get(room)).data();
+    if (!data || data.memberPublicKeys[uid] !== keys.own ||
+        data.memberPublicKeys[keys.peerUid] !== keys.peer) {
+      throw new ChatKeyChangedError();
+    }
+    transaction.set(ref, {
+      messageId: frame.messageId, roomId: frame.roomId, senderId: uid,
+      senderName: frame.senderName.slice(0, 120), ciphertext: frame.ciphertext,
+      iv: frame.iv, keyFingerprint: frame.keyFingerprint, sourceLang: frame.sourceLang,
+      sentAt: serverTimestamp(),
+    });
   });
 }

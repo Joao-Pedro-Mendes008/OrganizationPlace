@@ -22,12 +22,12 @@ import {
 import { translatePostDecryption } from '../utils/translator';
 import {
   acceptInviteViaFirestore,
-  InviteError, normalizeInvite, subscribeUserRooms,
+  ChatKeyChangedError, InviteError, normalizeInvite, subscribeRoomMessages, subscribeUserRooms,
   publishEncryptedFrameToFirestore,
 } from '../services/firestoreChat';
 import { firestoreDb } from '../config/firebase';
 import { callSpringApi } from '../services/apiClient';
-import { DualE2eeChatTransport } from '../services/chatSocket';
+import { E2eeChatSocket } from '../services/chatSocket';
 
 interface DecryptedChatMessage {
   frame: EncryptedChatFrame;
@@ -54,6 +54,10 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
   const isWide = width >= 900;
 
   const [accepting, setAccepting] = useState(false);
+  const listRef = useRef<FlatList<DecryptedChatMessage>>(null);
+  const [unreadable, setUnreadable] = useState<string | null>(null);
+  const [listenError, setListenError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [sendError, setSendError] = useState<string | null>(null);
   const [inviteInput, setInviteInput] = useState('');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -68,13 +72,15 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
 
   const roomKeysCache = useRef<Map<string, CryptoKey>>(new Map());
   const sandboxPeerKeys = useRef<IdentityKeyPairSerialized | null>(null);
-  const transportRef = useRef<DualE2eeChatTransport | null>(null);
+  const transportRef = useRef<E2eeChatSocket | null>(null);
 
   const activeRoom = useMemo(
     () => rooms.find((r) => r.roomId === activeRoomId) || rooms[0] || null,
     [rooms, activeRoomId]
   );
 
+  const deviceChanged = !!(firebaseUid && activeRoom && !activeRoom.roomId.startsWith('sandbox_') &&
+    activeRoom.ownPublicKeyJwk !== identityKeys?.publicKeyJwk);
   const targetLang: SupportedLanguage = user?.preferredLang || 'pt-BR';
 
   const getOrDeriveKey = useCallback(
@@ -98,12 +104,6 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
         const key = await getOrDeriveKey(room);
         if (!key) return;
         const plain = await decryptMessageE2ee(key, frame);
-        let translated: string | undefined;
-        if (autoTranslate && frame.sourceLang !== targetLang) {
-          const tr = await translatePostDecryption(plain, frame.sourceLang, targetLang);
-          if (tr.wasTranslated) translated = tr.translatedText;
-        }
-
         setMessagesByRoom((prev) => {
           const list = prev[frame.roomId] || [];
           if (list.some((m) => m.frame.messageId === frame.messageId)) return prev;
@@ -114,39 +114,51 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
               {
                 frame,
                 decryptedPlaintext: plain,
-                translatedText: translated,
                 showOriginal: false,
               },
-            ],
+            ].sort((a, b) => a.frame.sentAt.localeCompare(b.frame.sentAt)),
           };
         });
+        // Display the authenticated original even if the translation is slow or unavailable.
+        if (autoTranslate && frame.sourceLang !== targetLang) {
+          void translatePostDecryption(plain, frame.sourceLang, targetLang).then(result => {
+            if (!result.wasTranslated) return;
+            setMessagesByRoom(prev => ({
+              ...prev,
+              [frame.roomId]: (prev[frame.roomId] || []).map(item =>
+                item.frame.messageId === frame.messageId ? { ...item, translatedText: result.translatedText } : item),
+            }));
+          }).catch(() => {});
+        }
       } catch {
-        // Ciphertext authentication tag mismatch or wrong key — ignored safely
+        setUnreadable(frame.roomId);
       }
     },
     [rooms, getOrDeriveKey, autoTranslate, targetLang]
   );
 
-  // Initialize Dual WebSocket + Firestore E2EE Transport
   useEffect(() => {
-    const transport = new DualE2eeChatTransport(
-      (frame) => {
-        processIncomingEncryptedFrame(frame);
-      },
-    );
+    if (firebaseUid) return;
+    const transport = new E2eeChatSocket(frame => { void processIncomingEncryptedFrame(frame); });
     transportRef.current = transport;
-    if (!firebaseUid) transport.connectWebSocket();
-
+    transport.connectWebSocket();
     return () => {
+      transportRef.current = null;
       transport.disconnect();
     };
   }, [firebaseUid, processIncomingEncryptedFrame]);
 
   useEffect(() => {
-    if (firebaseUid && activeRoom && !activeRoom.roomId.startsWith('sandbox_') && transportRef.current) {
-      transportRef.current.subscribeFirestoreRoom(activeRoom.roomId);
-    }
-  }, [firebaseUid, activeRoom, processIncomingEncryptedFrame]);
+    setListenError(false);
+    setUnreadable(null);
+    if (!firebaseUid || !identityKeys || !activeRoom || deviceChanged || activeRoom.roomId.startsWith('sandbox_')) return;
+    const seen = new Set<string>();
+    return subscribeRoomMessages(firestoreDb, activeRoom.roomId, frame => {
+      if (seen.has(frame.messageId)) return;
+      seen.add(frame.messageId);
+      void processIncomingEncryptedFrame(frame, activeRoom);
+    }, () => setListenError(true));
+  }, [firebaseUid, identityKeys, activeRoom, deviceChanged, processIncomingEncryptedFrame, retry]);
 
   useEffect(() => {
     if (!firebaseUid || firebaseUid !== user?.userId) return;
@@ -267,7 +279,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
   };
 
   const handleSendEncryptedMessage = async () => {
-    if (!draftText.trim() || !activeRoom || !identityKeys) return;
+    if (!draftText.trim() || !activeRoom || !identityKeys || deviceChanged) return;
     const textToSend = draftText.trim();
     setDraftText('');
 
@@ -291,15 +303,20 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
 
       if (!activeRoom.roomId.startsWith('sandbox_')) {
         if (firebaseUid) {
-          await publishEncryptedFrameToFirestore(firestoreDb, firebaseUid, encryptedFrame);
+          if (!activeRoom.peerUid) throw new Error('Missing participant');
+          await publishEncryptedFrameToFirestore(firestoreDb, firebaseUid, encryptedFrame, {
+            own: identityKeys.publicKeyJwk, peer: activeRoom.peerPublicKeyJwk, peerUid: activeRoom.peerUid,
+          });
         } else if (!transportRef.current?.sendEncryptedOverSocket(encryptedFrame)) {
           throw new Error('Disconnected');
         }
       }
       await processIncomingEncryptedFrame(encryptedFrame, activeRoom);
-    } catch {
+    } catch (error) {
       setDraftText(current => current || textToSend);
-      setSendError('Mensagem não enviada. Confira sua conexão e tente novamente.');
+      setSendError(error instanceof ChatKeyChangedError
+        ? 'A conexão da conversa mudou. Confira o texto e envie novamente.'
+        : 'Mensagem não enviada. Confira sua conexão e tente novamente.');
       return;
     }
 
@@ -610,6 +627,9 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
             </View>
           ) : (
             <FlatList
+              key={activeRoom.roomId}
+              ref={listRef}
+              onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
               data={activeMessages}
               keyExtractor={(item) => item.frame.messageId}
               initialNumToRender={12}
@@ -671,6 +691,17 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
             />
           )}
 
+          {deviceChanged ? (
+            <Text style={{ color: palette.text, padding: 8 }}>
+              A conversa está vinculada a outro dispositivo. Recarregue a página para receber novas mensagens aqui.
+            </Text>
+          ) : listenError ? (
+            <Pressable accessibilityRole="button" onPress={() => setRetry(n => n + 1)}>
+              <Text style={{ color: palette.accent, padding: 8 }}>Recebimento interrompido. Tentar novamente</Text>
+            </Pressable>
+          ) : activeRoom && unreadable === activeRoom.roomId ? (
+            <Text style={{ color: palette.muted, padding: 8 }}>Algumas mensagens não puderam ser lidas neste dispositivo. Peça o reenvio se necessário.</Text>
+          ) : null}
           {sendError && <Text style={{ color: palette.text, padding: 8 }}>{sendError}</Text>}
           {activeRoom ? (
             <View
@@ -684,6 +715,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
               }}
             >
               <TextInput
+                editable={!deviceChanged}
                 value={draftText}
                 onChangeText={setDraftText}
                 onSubmitEditing={handleSendEncryptedMessage}
@@ -705,6 +737,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Criptografar e enviar mensagem"
+                disabled={deviceChanged}
                 onPress={handleSendEncryptedMessage}
                 style={{
                   height: 40,
