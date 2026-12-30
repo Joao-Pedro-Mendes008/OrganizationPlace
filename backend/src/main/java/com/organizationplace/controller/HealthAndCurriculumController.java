@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api")
@@ -20,8 +19,8 @@ public class HealthAndCurriculumController {
                     "id", "java-backend",
                     "title", "Backend Java & Spring Security",
                     "coreTechnologies", List.of("Java 21", "Virtual Threads", "Spring Boot 3", "Spring Security 6", "JPA/Hibernate", "JWT & BCrypt"),
-                    "moduleCount", 4,
-                    "lessonCount", 40
+                    "moduleCount", 5,
+                    "lessonCount", 47
             ),
             Map.of(
                     "id", "python-backend",
@@ -68,7 +67,7 @@ public class HealthAndCurriculumController {
     @GetMapping("/tracks")
     public ResponseEntity<List<Map<String, Object>>> listTracks() {
         return ResponseEntity.ok()
-                .cacheControl(CacheControl.maxAge(1, TimeUnit.HOURS).cachePublic())
+                .cacheControl(CacheControl.noStore())
                 .body(TRACKS_MANIFEST);
     }
 }

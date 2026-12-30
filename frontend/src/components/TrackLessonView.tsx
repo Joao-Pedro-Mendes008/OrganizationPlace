@@ -14,12 +14,11 @@ import {
   ShieldCheck,
   TerminalSquare,
 } from 'lucide-react';
-import { TRACKS } from '../data/curriculum';
+import { TRACKS } from '../data/studyCatalog';
 import type { ModuleLevel, TrackId } from '../types/domain';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 import { useStudy } from '../context/StudyContext';
 import { CodeBlockCard } from './CodeBlockCard';
-import { getPrimer } from '../data/primers';
 
 interface TrackLessonViewProps {
   trackId: TrackId;
@@ -57,7 +56,7 @@ export function TrackLessonView({
     [track, activeLesson]
   );
 
-  const primer = useMemo(() => getPrimer(activeLesson.id), [activeLesson.id]);
+  const primer = activeLesson.primer;
 
   const activeLessonIndex = useMemo(
     () => track.lessons.findIndex((l) => l.id === activeLesson.id),

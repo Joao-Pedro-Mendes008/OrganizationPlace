@@ -43,6 +43,11 @@ class SecurityAndApiIntegrationTest {
     private PiiCryptoService piiCrypto;
 
     @Test
+    void tracksRequireLogin() throws Exception {
+        mockMvc.perform(get("/api/tracks")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void registerLoginAndProfileRedactsSensitivePiiAndIncludesSecurityHeaders() throws Exception {
         String payload = """
                 {
@@ -70,6 +75,9 @@ class SecurityAndApiIntegrationTest {
 
         JsonNode json = objectMapper.readTree(body);
         assertTrue(json.get("accessToken").asText().length() > 30);
+        mockMvc.perform(get("/api/tracks").header("Authorization", "Bearer " + json.get("accessToken").asText()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"));
         assertTrue(json.get("user").get("inviteCode").asText().startsWith("ORG-"));
         assertEquals("***-***-4321", json.get("user").get("phoneMasked").asText());
     }

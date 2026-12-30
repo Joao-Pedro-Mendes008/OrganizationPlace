@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { ArrowRight, ChevronRight, Clock, MessageSquare, ShoppingBag } from 'lucide-react';
-import { TRACKS } from '../data/curriculum';
+import { TRACKS } from '../data/studyCatalog';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 import { useStudy } from '../context/StudyContext';
 import { useAuth } from '../context/AuthContext';

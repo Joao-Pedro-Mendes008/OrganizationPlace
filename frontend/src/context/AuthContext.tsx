@@ -41,6 +41,7 @@ interface PendingTwoFactorChallenge {
 }
 
 interface AuthContextValue {
+  restoring: boolean;
   identity: ReturnType<typeof useIdentity>;
   user: UserProfile | null;
   chatInviteCode: string | null;
@@ -143,14 +144,8 @@ async function loadDeviceKeys(): Promise<IdentityKeyPairSerialized> {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<UserProfile | null>(() => {
-    try {
-      const cached = localStorage.getItem('orgplace_user_profile');
-      return cached ? (JSON.parse(cached) as UserProfile) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [restoring, setRestoring] = useState(true);
+  const [user, setUser] = useState<UserProfile | null>(null);
   const [firebaseUid, setFirebaseUid] = useState<string | null>(null);
   const [identityKeys, setIdentityKeys] = useState<IdentityKeyPairSerialized | null>(null);
   const [pendingTwoFactor, setPendingTwoFactor] = useState<PendingTwoFactorChallenge | null>(null);
@@ -164,45 +159,62 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    loadSpringTokensFromStorage();
-    getOrCreateDeviceIdentityKeys().then(setIdentityKeys);
-
-    const unsub = onAuthStateChanged(firebaseAuth, async (fbUser) => {
-      if (fbUser) {
-        setFirebaseUid(fbUser.uid);
+    const {accessToken} = loadSpringTokensFromStorage();
+    let initial = true;
+    let disposed = false;
+    const unsub = onAuthStateChanged(firebaseAuth, async (fb) => {
+      // Subsequent sign-ins belong to the form until its second factor is complete.
+      if (!initial) {
+        if (!fb) {
+          setFirebaseUid(null);
+          setPendingTwoFactor(null);
+          saveUserSession(null);
+        }
+        return;
+      }
+      initial = false;
+      try {
+        if (!fb && !accessToken) return;
         const keys = await getOrCreateDeviceIdentityKeys();
+        if (disposed) return;
         setIdentityKeys(keys);
-        const remote2fa = await fetchRemoteTwoFactorFlag(fbUser.uid);
-
-        setUser((existing) => {
-          if (pendingTwoFactor) return null;
-          if (existing && existing.email.toLowerCase() === (fbUser.email || '').toLowerCase()) {
-            return { ...existing, publicKeyJwk: keys.publicKeyJwk, keyFingerprint: keys.fingerprint, twoFactorEnabled: existing.twoFactorEnabled || remote2fa };
-          }
-          const hydrated: UserProfile = {
-            userId: fbUser.uid,
-            fullName: fbUser.displayName || 'Engenheiro Backend',
-            email: fbUser.email || '',
-            phoneMasked: existing?.phoneMasked || 'Verificado',
-            photoUrl: fbUser.photoURL || undefined,
-            twoFactorEnabled: remote2fa,
-            inviteCode: deterministicInviteCode(fbUser.uid),
-            preferredLang: (existing?.preferredLang as SupportedLanguage) || 'pt-BR',
-            publicKeyJwk: keys.publicKeyJwk,
-            keyFingerprint: keys.fingerprint,
-            authProvider: fbUser.providerData[0]?.providerId === 'google.com' ? 'google' : 'local',
-          };
-          try {
-            localStorage.setItem('orgplace_user_profile', JSON.stringify(hydrated));
-          } catch {}
-          return hydrated;
+        if (!fb) {
+          const result = await callSpringApi<UserProfile>('/api/auth/me');
+          if (!disposed && result.ok && result.data?.userId) saveUserSession(result.data);
+          return;
+        }
+        const email = fb.email || '';
+        const [remote, vault] = await Promise.all([
+          fetchRemoteTwoFactorFlag(fb.uid), readEncryptedVault(fb.uid, email)
+        ]);
+        if (disposed || firebaseAuth.currentUser !== fb) return;
+        if (remote || vault) {
+          // A persisted Firebase login alone cannot resume a pending second factor.
+          setSpringTokens(null,null);
+          await signOut(firebaseAuth);
+          return;
+        }
+        let language: SupportedLanguage = 'pt-BR';
+        try {
+          const cached = JSON.parse(localStorage.getItem('orgplace_user_profile') || 'null');
+          if (cached?.userId === fb.uid && cached.preferredLang) language = cached.preferredLang;
+        } catch {}
+        setFirebaseUid(fb.uid);
+        saveUserSession({
+          userId: fb.uid, fullName: fb.displayName || email.split('@')[0], email,
+          phoneMasked: maskPhoneClient(fb.phoneNumber || ''), photoUrl: fb.photoURL || undefined,
+          twoFactorEnabled: false, inviteCode: deterministicInviteCode(fb.uid),
+          preferredLang: language, publicKeyJwk: keys.publicKeyJwk, keyFingerprint: keys.fingerprint,
+          authProvider: fb.providerData[0]?.providerId === 'google.com' ? 'google' : 'local',
         });
-      } else {
-        setFirebaseUid(null);
+      } catch {
+        if (!disposed) saveUserSession(null);
+      } finally {
+        if (!disposed) setRestoring(false);
       }
     });
-    return () => unsub();
-  }, [pendingTwoFactor]);
+    return () => { disposed = true; unsub(); };
+  }, [saveUserSession]);
 
   const registerAccount = useCallback(
     async (input: { fullName: string; email: string; password: string; phone: string }) => {
@@ -216,7 +228,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       let fbUid: string | null = null;
       try {
         const cred = await createUserWithEmailAndPassword(firebaseAuth, cleanEmail, input.password);
-        await updateProfile(cred.user, { displayName: cleanName });
+        await updateProfile(cred.user, { displayName: cleanName }).catch(() => undefined);
         fbUid = cred.user.uid;
         setFirebaseUid(fbUid);
       } catch (fbErr: unknown) {
@@ -255,7 +267,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
-      const effectiveUid = fbUid || springRes.data?.user.userId || `usr_${Date.now()}`;
+      const effectiveUid = fbUid || springRes.data?.user?.userId;
+      if (!effectiveUid || (!fbUid && !springRes.data?.accessToken)) {
+        throw new AccountError('Não foi possível criar a conta. Confira os dados e tente novamente.');
+      }
       const profile: UserProfile = {
         userId: effectiveUid,
         fullName: cleanName,
@@ -269,10 +284,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authProvider: 'local',
       };
 
+      if (fbUid) await syncUserProfileToFirestore(fbUid, profile, cleanPhone);
       saveUserSession(profile);
-      if (fbUid) {
-        await syncUserProfileToFirestore(fbUid, profile, cleanPhone);
-      }
     },
     [identityKeys, saveUserSession]
   );
@@ -307,7 +320,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ email: cleanEmail, password }),
       });
 
-      if (!fbSucceeded && !springRes.ok) {
+      if (!fbSucceeded && !(springRes.ok && (springRes.data?.accessToken || springRes.data?.preAuthToken))) {
         throw new AccountError('E-mail ou senha inválidos.');
       }
 
@@ -410,9 +423,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSpringTokens(springRes.data.accessToken, springRes.data.refreshToken || null);
     }
     setFirebaseUid(gUser.uid);
-    saveUserSession(profile);
     // Important #5: Omit progress override so existing Firestore level & equipped items are preserved
     await syncUserProfileToFirestore(gUser.uid, profile, gUser.phoneNumber || '');
+    saveUserSession(profile);
     return { requiresTwoFactor: false };
   }, [identityKeys, saveUserSession]);
 
@@ -470,6 +483,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const cancelTwoFactorChallenge = useCallback(() => {
+    void signOut(firebaseAuth);
     setPendingTwoFactor(null);
   }, []);
 
@@ -599,6 +613,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     setSpringTokens(null, null);
+    setFirebaseUid(null);
     saveUserSession(null);
     setPendingTwoFactor(null);
     try {
@@ -630,6 +645,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const identity = useIdentity(user?.userId, true);
   const value = useMemo(
     () => ({
+      restoring,
       user,
       firebaseUid,
       identity,
@@ -650,6 +666,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
     }),
     [
+      restoring,
       user,
       firebaseUid,
       identity,

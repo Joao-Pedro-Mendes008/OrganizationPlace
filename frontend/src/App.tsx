@@ -10,9 +10,9 @@ import { TrackLessonView } from './components/TrackLessonView';
 import { ProjectsView } from './components/ProjectsView';
 import { E2eeChatView } from './components/E2eeChatView';
 import { ProfileShopModal } from './components/ProfileShopModal';
-import { AuthModal } from './components/AuthModal';
+import { AccessGate } from './components/AccessGate';
 import { SettingsModal } from './components/SettingsModal';
-import { TRACKS } from './data/curriculum';
+import { TRACKS } from './data/studyCatalog';
 
 function AppShell() {
   const { palette } = useThemeAndA11y();
@@ -23,7 +23,7 @@ function AppShell() {
   const [drawerExpanded, setDrawerExpanded] = useState(() => width >= 1024);
   const [activeRoute, setActiveRoute] = useState<ActiveRoute>({ kind: 'dashboard' });
   const [shopVisible, setShopVisible] = useState(false);
-  const [authVisible, setAuthVisible] = useState(false);
+  const openLogin = () => window.location.assign('/login');
   const [settingsVisible, setSettingsVisible] = useState(false);
 
   // Update document title dynamically per Modern Web Guidance WCAG 2.4.2
@@ -71,10 +71,7 @@ function AppShell() {
           onSelectSearchResult={(trackId, lessonId) =>
             setActiveRoute({ kind: 'track', trackId, lessonId })
           }
-          onOpenProfileOrAuth={() => {
-            if (user) setShopVisible(true);
-            else setAuthVisible(true);
-          }}
+          onOpenProfileOrAuth={() => setShopVisible(true)}
           onOpenSettings={() => setSettingsVisible(true)}
         />
 
@@ -91,12 +88,12 @@ function AppShell() {
               }
               onOpenShop={() => setShopVisible(true)}
               onOpenChat={() => setActiveRoute({ kind: 'chat' })}
-              onOpenAuth={() => setAuthVisible(true)}
+              onOpenAuth={openLogin}
             />
           ) : activeRoute.kind === 'projects' ? (
-            <ProjectsView key={user?.userId} onLogin={() => setAuthVisible(true)} />
+            <ProjectsView key={user?.userId} onLogin={openLogin} />
           ) : activeRoute.kind === 'chat' ? (
-            <E2eeChatView key={user?.userId} onOpenAuth={() => setAuthVisible(true)} />
+            <E2eeChatView key={user?.userId} onOpenAuth={openLogin} />
           ) : (
             <TrackLessonView
               trackId={activeRoute.trackId}
@@ -140,25 +137,8 @@ function AppShell() {
         </View>
       ) : null}
 
-      <ProfileShopModal
-        visible={shopVisible}
-        onClose={() => setShopVisible(false)}
-        onOpenAuth={() => {
-          setShopVisible(false);
-          setAuthVisible(true);
-        }}
-      />
-
-      <AuthModal visible={authVisible} onClose={() => setAuthVisible(false)} />
-
-      <SettingsModal
-        visible={settingsVisible}
-        onClose={() => setSettingsVisible(false)}
-        onOpenAuth={() => {
-          setSettingsVisible(false);
-          setAuthVisible(true);
-        }}
-      />
+      <ProfileShopModal visible={shopVisible} onClose={() => setShopVisible(false)} onOpenAuth={openLogin} />
+      <SettingsModal visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
     </View>
   );
 }
@@ -167,9 +147,11 @@ export default function App() {
   return (
     <ThemeAndA11yProvider>
       <AuthProvider>
-        <StudyProvider>
-          <AppShell />
-        </StudyProvider>
+        <AccessGate>
+          <StudyProvider>
+            <AppShell />
+          </StudyProvider>
+        </AccessGate>
       </AuthProvider>
     </ThemeAndA11yProvider>
   );

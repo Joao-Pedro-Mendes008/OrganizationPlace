@@ -19,7 +19,7 @@ export class E2eeChatSocket {
   connectWebSocket() {
     this.closedManually = false;
     const { accessToken } = loadSpringTokensFromStorage();
-    if (!accessToken || typeof WebSocket === 'undefined') {
+    if (!SPRING_API_BASE_URL || !accessToken || typeof WebSocket === 'undefined') {
       return;
     }
 

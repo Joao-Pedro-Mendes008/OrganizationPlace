@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useStudy } from '../context/StudyContext';
 import { computeLevelInfo } from '../utils/gamification';
 import { SHOP_CATALOG } from '../data/shopCatalog';
-import { searchCurriculum, type SearchHit } from '../data/curriculum';
+import { searchCurriculum, type SearchHit } from '../data/studyCatalog';
 import type { TrackId } from '../types/domain';
 
 interface HeaderBarProps {

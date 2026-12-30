@@ -131,17 +131,3 @@ body, body [dir], body input, body button, body textarea, body select, pre, code
 [role="button"][aria-disabled="true"] {
   cursor: default;
 }
-
-.auth-wait { display: inline-flex; align-items: center; gap: 9px; }
-.auth-spinner {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: login-spin .75s linear infinite;
-}
-@keyframes login-spin { to { transform: rotate(360deg); } }
-.a11y-reduced-motion .auth-spinner { animation: none; }
-@media (prefers-reduced-motion: reduce) { .auth-spinner { animation: none; } }

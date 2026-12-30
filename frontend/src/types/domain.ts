@@ -40,6 +40,7 @@ export interface InteractiveChallenge {
 export type ModuleLevel = 'Iniciante' | 'Intermediário' | 'Avançado';
 
 export interface Lesson {
+  primer?: import('../data/primers').LessonPrimer;
   id: string;
   trackId: TrackId;
   moduleId: string;

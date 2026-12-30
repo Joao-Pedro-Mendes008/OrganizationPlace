@@ -7,12 +7,13 @@
     "dev": "vite --port 8081",
     "build": "vite build",
     "preview": "vite preview --port 8081",
-    "test": "node --test src/__tests__/projects.test.ts src/__tests__/e2eeCrypto.test.ts src/__tests__/translator.test.ts src/__tests__/gamificationAndSearch.test.ts src/__tests__/firestoreChat.test.ts src/__tests__/identity.test.ts",
+    "test": "node --test server/access.test.mjs src/__tests__/projects.test.ts src/__tests__/e2eeCrypto.test.ts src/__tests__/translator.test.ts src/__tests__/gamificationAndSearch.test.ts src/__tests__/firestoreChat.test.ts src/__tests__/identity.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/montserrat": "^6.0.1",
     "firebase": "^11.2.0",
+    "jose": "^6.3.1",
     "lucide-react": "^0.469.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

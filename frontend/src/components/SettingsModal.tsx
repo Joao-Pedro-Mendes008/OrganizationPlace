@@ -1,19 +1,8 @@
 import { accountMessage } from '../utils/accountError';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import {
-  Accessibility,
-  Globe,
-  LogOut,
-  Moon,
-  ShieldCheck,
-  Sun,
-  X,
-} from 'lucide-react';
-import {
-  useThemeAndA11y,
-  type FontScaleOption,
-} from '../context/ThemeAndA11yContext';
+import './settings.css';
+import { Accessibility, Globe, LogOut, Moon, ShieldCheck, Sun, X } from 'lucide-react';
+import { useThemeAndA11y, type FontScaleOption } from '../context/ThemeAndA11yContext';
 import { useAuth } from '../context/AuthContext';
 import type { SupportedLanguage } from '../types/domain';
 import { AccessibleDialog } from './AccessibleDialog';
@@ -21,7 +10,6 @@ import { AccessibleDialog } from './AccessibleDialog';
 interface SettingsModalProps {
   visible: boolean;
   onClose: () => void;
-  onOpenAuth: () => void;
 }
 
 const LANGUAGES: { code: SupportedLanguage; label: string }[] = [
@@ -32,7 +20,7 @@ const LANGUAGES: { code: SupportedLanguage; label: string }[] = [
   { code: 'de', label: 'Deutsch' },
 ];
 
-export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalProps) {
+export function SettingsModal({ visible, onClose }: SettingsModalProps) {
   const {
     isDark,
     toggleTheme,
@@ -61,7 +49,8 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
   const [twoFactorNotice, setTwoFactorNotice] = useState<string | null>(null);
 
-  if (!visible) return null;
+  const [section, choose] = useState('Aparência');
+  if (!visible || !user) return null;
 
   const handleStart2fa = async () => {
     setTwoFactorNotice(null);
@@ -100,459 +89,175 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
     }
   };
 
+  const style = Object.fromEntries(
+    Object.entries(palette).map(([k, v]) => ['--op-' + k, v]),
+  ) as React.CSSProperties;
+  const sections = [
+    ['Aparência', Sun],
+    ['Leitura', Accessibility],
+    ['Idioma', Globe],
+    ['Segurança', ShieldCheck],
+  ] as const;
+  const switches = [
+    ['Alto contraste', 'Realça textos, botões e contornos.', highContrast, setHighContrast],
+    ['Reduzir movimento', 'Limita as animações da interface.', reducedMotion, setReducedMotion],
+    ['Mais espaçamento', 'Aumenta a distância entre linhas.', comfortableSpacing, setComfortableSpacing],
+  ] as const;
   return (
-    <AccessibleDialog
-      visible={visible}
-      ariaLabel="Configurações, Modo Escuro, Acessibilidade e Segurança"
-      maxWidth={600}
-      onClose={onClose}
-    >
-      <View style={{ width: '100%' }}>
-        <View
-          style={{
-            paddingHorizontal: 18,
-            paddingVertical: 14,
-            borderBottomWidth: 1,
-            borderBottomColor: palette.border,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <Text style={{ color: palette.text, fontSize: 16.5, fontWeight: '600' }}>
-            Configurações
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Fechar configurações"
-            onPress={onClose}
-            style={{ padding: 6, borderRadius: 6, backgroundColor: palette.elevated }}
-          >
-            <X size={17} color={palette.text} aria-hidden="true" />
-          </Pressable>
-        </View>
-
-        <ScrollView contentContainerStyle={{ padding: 18, gap: 18 }}>
-          {/* 1. Theme (Dark / Light) */}
-          <View
-            style={{
-              padding: 14,
-              borderRadius: 8,
-              backgroundColor: palette.bg,
-              borderWidth: 1,
-              borderColor: palette.border,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-              {isDark ? (
-                <Moon size={18} color={palette.accent} aria-hidden="true" />
-              ) : (
-                <Sun size={18} color={palette.warning} aria-hidden="true" />
-              )}
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>
-                  Tema {isDark ? 'escuro' : 'claro'}
-                </Text>
-                <Text style={{ color: palette.muted, fontSize: 12 }}>
-                  A preferência fica salva neste dispositivo.
-                </Text>
-              </View>
-            </View>
-            <Pressable
-              accessibilityRole="switch"
-              accessibilityState={{ checked: isDark }}
-              onPress={toggleTheme}
-              style={{
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                borderRadius: 6,
-                backgroundColor: palette.elevated,
-                borderWidth: 1,
-                borderColor: palette.border,
-              }}
-            >
-              <Text style={{ color: palette.text, fontSize: 12.5, fontWeight: '600' }}>
-                Usar tema {isDark ? 'claro' : 'escuro'}
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* 2. Accessibility Options */}
-          <View
-            style={{
-              padding: 14,
-              borderRadius: 8,
-              backgroundColor: palette.bg,
-              borderWidth: 1,
-              borderColor: palette.border,
-              gap: 12,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Accessibility size={18} color={palette.accent} aria-hidden="true" />
-              <Text style={{ color: palette.text, fontSize: 14.5, fontWeight: '600' }}>
-                Acessibilidade
-              </Text>
-            </View>
-
-            {/* Font Scale */}
-            <View style={{ gap: 6 }}>
-              <Text style={{ color: palette.muted, fontSize: 12.5, fontWeight: '600' }}>
-                Tamanho do texto
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {([1, 1.12, 1.25] as FontScaleOption[]).map((scale) => {
-                  const active = fontScale === scale;
-                  return (
-                    <Pressable
-                      key={scale}
-                      accessibilityRole="button"
-                      onPress={() => setFontScale(scale)}
-                      style={{
-                        flex: 1,
-                        paddingVertical: 8,
-                        borderRadius: 6,
-                        backgroundColor: active ? '#1768b8' : palette.elevated,
-                        borderWidth: 1,
-                        borderColor: active ? palette.accent : palette.border,
-                        alignItems: 'center',
-                      }}
-                    >
-                      <Text
-                        style={{
-                          color: active ? '#ffffff' : palette.text,
-                          fontSize: 12.5,
-                          fontWeight: '600',
-                        }}
-                      >
-                        {Math.round(scale * 100)}%
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <A11ySwitchRow
-              label="Alto contraste"
-              description="Dá mais contraste ao texto e às bordas."
-              checked={highContrast}
-              onToggle={() => setHighContrast(!highContrast)}
-              palette={palette}
-            />
-
-            <A11ySwitchRow
-              label="Reduzir movimento"
-              description="Reduz animações e transições."
-              checked={reducedMotion}
-              onToggle={() => setReducedMotion(!reducedMotion)}
-              palette={palette}
-            />
-
-            <A11ySwitchRow
-              label="Espaçamento de leitura"
-              description="Aumenta o espaço entre as linhas das aulas."
-              checked={comfortableSpacing}
-              onToggle={() => setComfortableSpacing(!comfortableSpacing)}
-              palette={palette}
-            />
-          </View>
-
-          {/* 3. Preferred Language for Auto-Translation in E2EE Chat */}
-          <View
-            style={{
-              padding: 14,
-              borderRadius: 8,
-              backgroundColor: palette.bg,
-              borderWidth: 1,
-              borderColor: palette.border,
-              gap: 8,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Globe size={17} color={palette.success} aria-hidden="true" />
-              <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>
-                Idioma das traduções no chat
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {LANGUAGES.map((l) => {
-                const active = (user?.preferredLang || 'pt-BR') === l.code;
-                return (
-                  <Pressable
-                    key={l.code}
-                    accessibilityRole="button"
-                    onPress={() => updatePreferredLanguage(l.code)}
-                    style={{
-                      paddingHorizontal: 10,
-                      paddingVertical: 6,
-                      borderRadius: 6,
-                      backgroundColor: active ? '#1768b8' : palette.elevated,
-                      borderWidth: 1,
-                      borderColor: active ? palette.accent : palette.border,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: active ? '#ffffff' : palette.text,
-                        fontSize: 12,
-                        fontWeight: '600',
-                      }}
-                    >
-                      {l.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* 4. Optional Two-Factor Authentication */}
-          <View
-            style={{
-              padding: 14,
-              borderRadius: 8,
-              backgroundColor: palette.bg,
-              borderWidth: 1,
-              borderColor: palette.border,
-              gap: 10,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <ShieldCheck size={18} color={palette.success} aria-hidden="true" />
-                <Text style={{ color: palette.text, fontSize: 14.5, fontWeight: '600' }}>
-                  Verificação em duas etapas
-                </Text>
-              </View>
-              <Text
-                style={{
-                  color: user?.twoFactorEnabled ? palette.success : palette.muted,
-                  fontSize: 12,
-                  fontWeight: '600',
-                }}
-              >
-                {user?.twoFactorEnabled ? 'Ativa' : 'Inativa'}
-              </Text>
-            </View>
-
-            {!user ? (
-              <Pressable accessibilityRole="button" onPress={onOpenAuth}>
-                <Text style={{ color: palette.accent, fontSize: 13, fontWeight: '600' }}>
-                  Entre para configurar a verificação em duas etapas.
-                </Text>
-              </Pressable>
-            ) : !user.twoFactorEnabled ? (
+    <AccessibleDialog visible ariaLabel="Configurações" maxWidth={720} onClose={onClose}>
+      <div className="preferences" style={style}>
+        <header>
+          <h2>Configurações</h2>
+          <button aria-label="Fechar configurações" onClick={onClose}>
+            <X size={19} />
+          </button>
+        </header>
+        <div className="pref-body">
+          <nav>
+            {sections.map(([label, Icon]) => (
+              <button key={label} aria-pressed={section === label} onClick={() => choose(label)}>
+                <Icon size={17} />
+                {label}
+              </button>
+            ))}
+          </nav>
+          <section>
+            {section === 'Aparência' && (
               <>
-                {!setupSecret ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={handleStart2fa}
-                    style={{
-                      alignSelf: 'flex-start',
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      borderRadius: 6,
-                      backgroundColor: '#137459',
-                    }}
-                  >
-                    <Text style={{ color: '#ffffff', fontSize: 12.5, fontWeight: '600' }}>
-                      Configurar autenticador
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <View style={{ gap: 8 }}>
-                    <Text style={{ color: palette.muted, fontSize: 12 }}>
-                      Insira esta chave no seu aplicativo autenticador.
-                    </Text>
-                    <View
-                      style={{
-                        padding: 10,
-                        borderRadius: 6,
-                        backgroundColor: '#0d1117',
-                        borderWidth: 1,
-                        borderColor: palette.border,
-                        gap: 4,
+                <h3>Tema da interface</h3>
+                <p>Escolha o fundo para todas as telas.</p>
+                <div className="pref-options">
+                  {(
+                    [
+                      ['Claro', Sun, false],
+                      ['Escuro', Moon, true],
+                    ] as const
+                  ).map(([name, Icon, dark]) => (
+                    <button
+                      key={name}
+                      aria-pressed={dark === isDark}
+                      onClick={() => {
+                        if (isDark !== dark) toggleTheme();
                       }}
                     >
-                      <Text selectable style={{ color: '#3fb950', fontSize: 13, fontWeight: '600' }}>
-                        {setupSecret}
-                      </Text>
-                    </View>
-
-                    <View style={{ flexDirection: 'row', gap: 8 }}>
-                      <TextInput
-                        value={otpInput}
-                        onChangeText={setOtpInput}
-                        placeholder="Código de 6 dígitos"
-                        placeholderTextColor={palette.muted}
-                        maxLength={6}
-                        keyboardType="number-pad"
-                        style={{
-                          flex: 1,
-                          height: 38,
-                          paddingHorizontal: 10,
-                          borderRadius: 6,
-                          backgroundColor: palette.surface,
-                          borderWidth: 1,
-                          borderColor: palette.border,
-                          color: palette.text,
-                        }}
-                      />
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={handleConfirm2fa}
-                        style={{
-                          paddingHorizontal: 14,
-                          justifyContent: 'center',
-                          borderRadius: 6,
-                          backgroundColor: '#137459',
-                        }}
-                      >
-                        <Text style={{ color: '#ffffff', fontSize: 12.5, fontWeight: '600' }}>
-                          Ativar verificação
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
+                      <span className={dark ? 'theme-sample night' : 'theme-sample'} aria-hidden>
+                        <i />
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      <span>
+                        <Icon size={16} />
+                        {name}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {section === 'Leitura' && (
+              <>
+                <h3>Tamanho do texto</h3>
+                <div className="pref-scale">
+                  {([1, 1.12, 1.25] as FontScaleOption[]).map((n) => (
+                    <button key={n} aria-pressed={fontScale === n} onClick={() => setFontScale(n)}>
+                      {Math.round(n * 100)}%
+                    </button>
+                  ))}
+                </div>
+                {switches.map(([name, detail, checked, set]) => (
+                  <button
+                    className="pref-row"
+                    key={name}
+                    role="switch"
+                    aria-checked={checked}
+                    onClick={() => set(!checked)}
+                  >
+                    <span>
+                      {name}
+                      <small>{detail}</small>
+                    </span>
+                    <i />
+                  </button>
+                ))}
+              </>
+            )}
+            {section === 'Idioma' && (
+              <>
+                <h3>Idioma das conversas</h3>
+                <p>Selecione o idioma de preferência para a tradução das mensagens.</p>
+                <select
+                  aria-label="Idioma das conversas"
+                  value={user.preferredLang}
+                  onChange={(e) => updatePreferredLanguage(e.target.value as SupportedLanguage)}
+                >
+                  {LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+            {section === 'Segurança' && (
+              <>
+                <h3>Verificação em duas etapas</h3>
+                <p>
+                  {user.twoFactorEnabled
+                    ? 'Ativa. Para desativar, confirme o código atual.'
+                    : 'Use um aplicativo autenticador para gerar um código a cada login.'}
+                </p>
+                {setupSecret && (
+                  <p>
+                    Adicione esta chave ao autenticador <strong>{setupSecret}</strong>
+                  </p>
+                )}
+                {user.twoFactorEnabled || setupSecret ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (user.twoFactorEnabled) handleDisable2fa();
+                      else handleConfirm2fa();
+                    }}
+                  >
+                    <input
+                      required
+                      pattern="[0-9]{6}"
+                      aria-label="Código do autenticador"
+                      autoComplete="one-time-code"
+                      placeholder="Código de 6 dígitos"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otpInput}
+                      onChange={(e) => setOtpInput(e.target.value)}
+                    />
+                    <button>{user.twoFactorEnabled ? 'Desativar' : 'Ativar'} verificação</button>
+                  </form>
+                ) : (
+                  <button onClick={handleStart2fa}>Configurar autenticador</button>
+                )}
+                <p role="status">{twoFactorNotice}</p>
+                {backupCodes && (
+                  <p>
+                    Guarde seus códigos de reserva em um lugar seguro.{' '}
+                    <strong>{backupCodes.join('  ')}</strong>
+                  </p>
                 )}
               </>
-            ) : (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <TextInput
-                  value={otpInput}
-                  onChangeText={setOtpInput}
-                  placeholder="Código do autenticador"
-                  placeholderTextColor={palette.muted}
-                  maxLength={6}
-                  style={{
-                    flex: 1,
-                    height: 38,
-                    paddingHorizontal: 10,
-                    borderRadius: 6,
-                    backgroundColor: palette.surface,
-                    borderWidth: 1,
-                    borderColor: palette.border,
-                    color: palette.text,
-                  }}
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={handleDisable2fa}
-                  style={{
-                    paddingHorizontal: 12,
-                    justifyContent: 'center',
-                    borderRadius: 6,
-                    backgroundColor: palette.elevated,
-                    borderWidth: 1,
-                    borderColor: palette.danger,
-                  }}
-                >
-                  <Text style={{ color: palette.danger, fontSize: 12.5, fontWeight: '600' }}>
-                    Desativar verificação
-                  </Text>
-                </Pressable>
-              </View>
             )}
-
-            {twoFactorNotice ? (
-              <Text style={{ color: palette.accent, fontSize: 12, fontWeight: '600' }}>
-                {twoFactorNotice}
-              </Text>
-            ) : null}
-
-            {backupCodes ? (
-              <View
-                style={{
-                  padding: 10,
-                  borderRadius: 6,
-                  backgroundColor: '#0d1117',
-                  borderWidth: 1,
-                  borderColor: palette.success,
-                  gap: 4,
-                }}
-              >
-                <Text style={{ color: '#3fb950', fontSize: 12, fontWeight: '600' }}>
-                  Guarde estes códigos de reserva em um lugar seguro.
-                </Text>
-                <Text selectable style={{ color: '#e6edf3', fontSize: 12.5 }}>
-                  {backupCodes.join('   ')}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-
-          {user ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={async () => {
-                await logout();
-                onClose();
-              }}
-              style={{
-                paddingHorizontal: 12,
-                paddingVertical: 7,
-                borderRadius: 6,
-                backgroundColor: palette.elevated,
-                borderWidth: 1,
-                borderColor: palette.danger,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 5,
-              }}
-            >
-              <LogOut size={13} color={palette.danger} aria-hidden="true" />
-              <Text style={{ color: palette.danger, fontSize: 12, fontWeight: '600' }}>Sair</Text>
-            </Pressable>
-          ) : null}
-        </ScrollView>
-      </View>
+          </section>
+        </div>
+        <footer>
+          <span>
+            {user.fullName}
+            <small>{user.email}</small>
+          </span>
+          <button onClick={logout}>
+            <LogOut size={17} />
+            Sair da conta
+          </button>
+        </footer>
+      </div>
     </AccessibleDialog>
-  );
-}
-
-function A11ySwitchRow({
-  label,
-  description,
-  checked,
-  onToggle,
-  palette,
-}: {
-  label: string;
-  description: string;
-  checked: boolean;
-  onToggle: () => void;
-  palette: ReturnType<typeof useThemeAndA11y>['palette'];
-}) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>{label}</Text>
-        <Text style={{ color: palette.muted, fontSize: 11.5 }}>{description}</Text>
-      </View>
-      <Pressable
-        accessibilityRole="switch"
-        accessibilityState={{ checked }}
-        onPress={onToggle}
-        style={{
-          paddingHorizontal: 10,
-          paddingVertical: 6,
-          borderRadius: 6,
-          backgroundColor: checked ? '#1768b8' : palette.elevated,
-          borderWidth: 1,
-          borderColor: checked ? palette.accent : palette.border,
-          minWidth: 64,
-          alignItems: 'center',
-        }}
-      >
-        <Text style={{ color: checked ? '#ffffff' : palette.text, fontSize: 12, fontWeight: '600' }}>
-          {checked ? 'Sim' : 'Não'}
-        </Text>
-      </Pressable>
-    </View>
   );
 }

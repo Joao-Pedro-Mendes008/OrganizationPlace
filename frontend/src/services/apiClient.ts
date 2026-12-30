@@ -10,7 +10,7 @@ import { computeLevelInfo, createInitialProgressState } from '../utils/gamificat
 import { hmacPiiClient } from '../utils/totpClient';
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
-export const SPRING_API_BASE_URL = (env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
+export const SPRING_API_BASE_URL = (env.VITE_API_BASE_URL || (env.DEV ? 'http://localhost:8080' : '')).replace(/\/$/, '');
 
 let accessTokenMemory: string | null = null;
 let refreshTokenMemory: string | null = null;
@@ -60,6 +60,7 @@ export async function callSpringApi<T>(
   options: RequestInit = {},
   timeoutMs = 3800
 ): Promise<{ ok: boolean; status: number; data?: T; error?: string; offline?: boolean }> {
+  if (!SPRING_API_BASE_URL) return {ok: false, status: 0, offline: true};
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

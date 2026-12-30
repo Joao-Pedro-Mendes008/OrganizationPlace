@@ -9,7 +9,7 @@ import {
   purchaseCustomization,
 } from '../utils/gamification';
 import { SHOP_CATALOG } from '../data/shopCatalog';
-import { TRACKS } from '../data/curriculum';
+import { TRACKS } from '../data/studyCatalog';
 import {
   callSpringApi,
   loadProgressFromFirestore,

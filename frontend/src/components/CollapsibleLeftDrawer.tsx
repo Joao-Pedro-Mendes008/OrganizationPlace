@@ -12,7 +12,7 @@ import {
   PanelLeftOpen,
   Terminal,
 } from 'lucide-react';
-import { TRACKS } from '../data/curriculum';
+import { TRACKS } from '../data/studyCatalog';
 import type { Track, TrackId } from '../types/domain';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 import { useStudy } from '../context/StudyContext';
