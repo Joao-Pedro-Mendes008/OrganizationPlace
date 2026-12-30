@@ -1,7 +1,8 @@
+import { Cover, FramedAvatar, Medal } from './RewardArt';
+import './shop.css';
 import { IdentityEditor } from './IdentityEditor';
-import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Award, Check, Lock, Sparkles, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, X, CodeXml, Database, Network, ShieldCheck, GraduationCap } from 'lucide-react';
 import { SHOP_CATALOG } from '../data/shopCatalog';
 import type { ShopCategory, ShopItem } from '../types/domain';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
@@ -24,350 +25,226 @@ const CATEGORIES: { id: 'all' | ShopCategory; label: string }[] = [
   { id: 'badge', label: 'Insígnias' },
 ];
 
-export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopModalProps) {
-  const { palette, isDark } = useThemeAndA11y();
+const titleIcons = {
+  'title-backend-dev': CodeXml,
+  'title-mysql-dba': Database,
+  'title-sec-ops': ShieldCheck,
+  'title-distributed-arch': Network,
+  'title-initiate': GraduationCap,
+};
+
+function Artwork({ item }: { item: ShopItem }) {
+  switch (item.category) {
+    case 'frame':
+      return <FramedAvatar frame={item.id} size={78} initials="OP" />;
+    case 'badge':
+      return <Medal badge={item.id} size={54} />;
+    case 'banner':
+      return <Cover banner={item.id} />;
+    case 'title': {
+      const Icon = titleIcons[item.id as keyof typeof titleIcons] ?? CodeXml;
+      return (
+        <span className="shop-title">
+          <Icon size={24} />
+          {item.previewToken}
+        </span>
+      );
+    }
+  }
+}
+
+export function ProfileShopModal(props: ProfileShopModalProps) {
+  return props.visible ? <Shop {...props} /> : null;
+}
+
+function Shop({ onClose, onOpenAuth }: ProfileShopModalProps) {
+  const { palette } = useThemeAndA11y();
   const { progress, buyShopItem, equipShopItem } = useStudy();
-  const { user, chatInviteCode, identity } = useAuth();
-  const [filter, setFilter] = useState<'all' | ShopCategory>('all');
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const levelInfo = useMemo(() => computeLevelInfo(progress.totalExp), [progress.totalExp]);
-  const frameItem = SHOP_CATALOG.find((i) => i.id === progress.equippedFrame);
-  const titleItem = SHOP_CATALOG.find((i) => i.id === progress.equippedTitle);
-  const bannerItem = SHOP_CATALOG.find((i) => i.id === progress.equippedBanner);
-
-  const filteredItems = useMemo(
-    () => SHOP_CATALOG.filter((item) => filter === 'all' || item.category === filter),
-    [filter]
-  );
-
-  if (!visible) return null;
-
-  const isEquipped = (item: ShopItem) =>
-    progress.equippedFrame === item.id ||
-    progress.equippedTitle === item.id ||
-    progress.equippedBanner === item.id ||
-    progress.equippedBadge === item.id;
-
-  const bannerBackground =
-    bannerItem?.previewToken === 'matrix-green'
-      ? (isDark ? '#203d34' : '#d4e8da')
-      : bannerItem?.previewToken === 'sql-blueprint'
-        ? (isDark ? '#263845' : '#dbe6ed')
-        : bannerItem?.previewToken === 'cipher-grid'
-          ? (isDark ? '#403042' : '#eadfef')
-          : (isDark ? '#342923' : '#f4e5d4');
-
+  const { user, identity, chatInviteCode } = useAuth();
+  const [filter, setFilter] = useState<'all' | ShopCategory>('frame');
+  const [selected, select] = useState<ShopItem>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [editing, setEditing] = useState(false);
+  const equipped = {
+    frame: progress.equippedFrame,
+    title: progress.equippedTitle,
+    badge: progress.equippedBadge,
+    banner: progress.equippedBanner,
+  };
+  const preview = selected ? { ...equipped, [selected.category]: selected.id } : equipped;
+  const title = SHOP_CATALOG.find((i) => i.id === preview.title)?.previewToken;
+  const owns = (item: ShopItem) => progress.ownedShopItems.includes(item.id);
+  const active = (item: ShopItem) => equipped[item.category] === item.id;
+  const missing = selected && !owns(selected) ? selected.costExp - progress.availableExp : 0;
+  const initials = user
+    ? user.fullName
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((s) => s[0])
+        .join('')
+        .toUpperCase()
+    : 'OP';
+  const style = Object.fromEntries(
+    Object.entries(palette).map(([k, v]) => ['--shop-' + k, v]),
+  ) as React.CSSProperties;
+  function choose(item?: ShopItem) {
+    setError('');
+    select(item);
+  }
+  async function confirm() {
+    if (!selected || busy || active(selected) || missing > 0) return;
+    setBusy(true);
+    try {
+      if (owns(selected)) await equipShopItem(selected);
+      else {
+        const result = await buyShopItem(selected);
+        if (!result.ok) {
+          setError(result.reason || 'Não foi possível resgatar o item.');
+          return;
+        }
+      }
+      choose();
+    } catch {
+      setError('Não foi possível salvar. Tente novamente.');
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <AccessibleDialog
-      visible={visible}
-      ariaLabel="Perfil e Loja de Personalização por EXP"
-      maxWidth={780}
-      onClose={onClose}
-    >
-      <View style={{ width: '100%' }}>
-        {/* Top Dialog Header */}
-        <View
-          style={{
-            paddingHorizontal: 18,
-            paddingVertical: 14,
-            borderBottomWidth: 1,
-            borderBottomColor: palette.border,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Award size={19} color={palette.warning} aria-hidden="true" />
-            <Text style={{ color: palette.text, fontSize: 16.5, fontWeight: '600' }}>
-              Perfil e personalização
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Fechar janela de perfil e loja"
-            onPress={onClose}
-            style={{ padding: 6, borderRadius: 6, backgroundColor: palette.elevated }}
-          >
-            <X size={17} color={palette.text} aria-hidden="true" />
-          </Pressable>
-        </View>
-
-        <ScrollView contentContainerStyle={{ padding: 18, gap: 16 }}>
-          {/* Live Profile Card Preview */}
-          <View
-            style={{
-              borderRadius: 8,
-              borderWidth: 1,
-              borderColor: palette.border,
-              overflow: 'hidden',
-              backgroundColor: palette.bg,
-            }}
-          >
-            <View
-              style={{
-                height: 68,
-                backgroundColor: bannerBackground,
-                paddingHorizontal: 16,
-                justifyContent: 'center',
-              }}
-            >
-              <svg aria-hidden="true" width="100%" height="64" viewBox="0 0 700 64" preserveAspectRatio="xMidYMid slice">
-                {Array.from({ length: 32 }, (_, i) => (
-                  <path key={i} d={`M${i * 32 - 140} 64 l80 -64 80 64`} fill="none" stroke={palette.accent} strokeOpacity=".22" />
-                ))}
-              </svg>
-            </View>
-
-            <View
-              style={{
-                padding: 16,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View
-                  style={{
-                    width: 54,
-                    height: 54,
-                    borderRadius: 27,
-                    borderWidth: 3,
-                    borderColor: frameItem?.previewToken || palette.border,
-                    backgroundColor: palette.elevated,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {identity.avatar ? <img src={identity.avatar} alt="Foto de perfil" width="48" height="48" style={{ borderRadius: '50%' }} /> :
-                  <Text style={{ color: palette.text, fontSize: 18, fontWeight: '600' }}>
-                    {(user?.fullName || 'OP').slice(0, 2).toUpperCase()}
-                  </Text>}
-                </View>
-
-                <View>
-                  <Text style={{ color: palette.text, fontSize: 16, fontWeight: '600' }}>
-                    {user ? user.fullName : 'Visitante'}
-                  </Text>
-                  {identity.tag && <Text style={{ color: palette.muted, fontSize: 13 }}>@{identity.tag}</Text>}
-                  <Text style={{ color: palette.accent, fontSize: 12.5, fontWeight: '600' }}>
-                    {titleItem?.previewToken} • Nível {levelInfo.level}
-                  </Text>
+    <AccessibleDialog visible ariaLabel="Perfil e personalização" maxWidth={940} onClose={onClose}>
+      <div className="shop" style={style}>
+        <div className="shop-bar">
+          <strong>Loja de perfil</strong>
+          <b>{progress.availableExp.toLocaleString('pt-BR')} EXP</b>
+          <button aria-label="Fechar janela de perfil e loja" onClick={onClose}>
+            <X size={19} />
+          </button>
+        </div>
+        {editing && user ? (
+          <div className="shop-editor">
+            <button onClick={() => setEditing(false)}>← Voltar à loja</button>
+            <IdentityEditor key={user.userId} />
+          </div>
+        ) : (
+          <div className="shop-body">
+            <section className="shop-profile" aria-label="Perfil">
+              <div className="shop-cover">
+                <Cover banner={preview.banner} />
+              </div>
+              <div className="shop-person">
+                <div className="shop-avatar">
+                  <FramedAvatar
+                    frame={preview.frame}
+                    size={100}
+                    photo={identity.avatar}
+                    initials={initials}
+                  />
+                  <span>
+                    <Medal badge={preview.badge} size={29} />
+                  </span>
+                </div>
+                <div>
+                  <strong>{user?.fullName || 'Visitante'}</strong>
+                  {identity.tag && <div>@{identity.tag}</div>}
+                  <div className="shop-rank">{title}</div>
+                  <div>
+                    Nível {computeLevelInfo(progress.totalExp).level}
+                    {user && chatInviteCode && ' · Convite ' + chatInviteCode}
+                  </div>
                   {user ? (
-                    <Text style={{ color: palette.muted, fontSize: 11.5, marginTop: 2 }}>
-                      {chatInviteCode ? `Convite: ${chatInviteCode}` : "Confira seu convite em Conversas"}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
-
-              <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                <View
-                  style={{
-                    paddingHorizontal: 10,
-                    paddingVertical: 5,
-                    borderRadius: 6,
-                    backgroundColor: palette.elevated,
-                    borderWidth: 1,
-                    borderColor: palette.border,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <Sparkles size={14} color={palette.success} aria-hidden="true" />
-                  <Text style={{ color: palette.success, fontSize: 13.5, fontWeight: '600' }}>
-                    {progress.availableExp} EXP disponíveis
-                  </Text>
-                </View>
-                {!user ? (
-                  <Pressable accessibilityRole="button" onPress={onOpenAuth}>
-                    <Text style={{ color: palette.accent, fontSize: 12, fontWeight: '600' }}>
-                      Entrar para salvar o progresso
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
-          </View>
-
-          {user && identity.ready && <IdentityEditor key={user.userId} />}
-
-          {errorMsg ? (
-            <View
-              accessibilityLiveRegion="polite"
-              style={{
-                padding: 10,
-                borderRadius: 6,
-                backgroundColor: palette.bg,
-                borderWidth: 1,
-                borderColor: palette.danger,
-              }}
-            >
-              <Text style={{ color: palette.danger, fontSize: 12.5, fontWeight: '600' }}>
-                {errorMsg}
-              </Text>
-            </View>
-          ) : null}
-
-          {/* Filter Pills */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {CATEGORIES.map((cat) => {
-              const active = filter === cat.id;
-              return (
-                <Pressable
-                  key={cat.id}
-                  accessibilityRole="button"
-                  onPress={() => setFilter(cat.id)}
-                  style={{
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                    borderRadius: 10,
-                    backgroundColor: active ? palette.accent : palette.elevated,
-                    borderWidth: 1,
-                    borderColor: active ? palette.accent : palette.border,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: active ? palette.bg : palette.text,
-                      fontSize: 12.5,
-                      fontWeight: '600',
-                    }}
-                  >
-                    {cat.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {/* Items Grid */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-            {filteredItems.map((item) => {
-              const owned = progress.ownedShopItems.includes(item.id);
-              const equipped = isEquipped(item);
-
-              return (
-                <View
-                  key={item.id}
-                  style={{
-                    flexGrow: 1,
-                    minWidth: 210,
-                    flexBasis: 215,
-                    maxWidth: '100%',
-                    padding: 14,
-                    borderRadius: 8,
-                    backgroundColor: palette.bg,
-                    borderWidth: 1,
-                    borderColor: equipped ? palette.success : palette.border,
-                    justifyContent: 'space-between',
-                    gap: 10,
-                  }}
-                >
-                  <View style={{ gap: 4 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={{ color: palette.muted, fontSize: 10.5, fontWeight: '600', textTransform: 'uppercase' }}>
-                        {CATEGORIES.find(cat => cat.id === item.category)?.label}
-                      </Text>
-                      <Text style={{ color: owned ? palette.success : palette.warning, fontSize: 12, fontWeight: '600' }}>
-                        {item.costExp === 0 ? 'Padrão' : `${item.costExp} EXP`}
-                      </Text>
-                    </View>
-                    <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>
-                      {item.name}
-                    </Text>
-                    <Text style={{ color: palette.muted, fontSize: 12, lineHeight: 17 }}>
-                      {item.description}
-                    </Text>
-                  </View>
-
-                  {equipped ? (
-                    <View
-                      style={{
-                        paddingVertical: 7,
-                        borderRadius: 6,
-                        backgroundColor: palette.elevated,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                      }}
-                    >
-                      <Check size={14} color={palette.success} aria-hidden="true" />
-                      <Text style={{ color: palette.success, fontSize: 12.5, fontWeight: '600' }}>
-                        Equipado
-                      </Text>
-                    </View>
-                  ) : owned ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => {
-                        setErrorMsg(null);
-                        equipShopItem(item);
-                      }}
-                      style={{
-                        paddingVertical: 7,
-                        borderRadius: 6,
-                        backgroundColor: palette.elevated,
-                        borderWidth: 1,
-                        borderColor: palette.border,
-                        alignItems: 'center',
-                      }}
-                    >
-                      <Text style={{ color: palette.text, fontSize: 12.5, fontWeight: '600' }}>
-                        Usar no perfil
-                      </Text>
-                    </Pressable>
-                  ) : (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={async () => {
-                        setErrorMsg(null);
-                        const res = await buyShopItem(item);
-                        if (!res.ok && res.reason) {
-                          setErrorMsg(res.reason);
-                        }
-                      }}
-                      style={{
-                        paddingVertical: 7,
-                        borderRadius: 6,
-                        backgroundColor:
-                          progress.availableExp >= item.costExp ? palette.accent : palette.elevated,
-                        borderWidth: 1,
-                        borderColor: palette.border,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                      }}
-                    >
-                      <Lock
-                        size={13}
-                        color={progress.availableExp >= item.costExp ? palette.bg : palette.muted}
-                        aria-hidden="true"
-                      />
-                      <Text
-                        style={{
-                          color: progress.availableExp >= item.costExp ? palette.bg : palette.muted,
-                          fontSize: 12.5,
-                          fontWeight: '600',
+                    identity.ready && (
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          choose();
+                          setEditing(true);
                         }}
                       >
-                        Desbloquear ({item.costExp} EXP)
-                      </Text>
-                    </Pressable>
+                        Editar perfil
+                      </button>
+                    )
+                  ) : (
+                    <button onClick={onOpenAuth}>Entrar na conta</button>
                   )}
-                </View>
-              );
-            })}
-          </View>
-        </ScrollView>
-      </View>
+                </div>
+              </div>
+              <div className="shop-detail" aria-live="polite">
+                {selected ? (
+                  <>
+                    <div className="shop-detail-head">
+                      <b>{active(selected) ? 'Equipado' : 'Prévia'}</b>
+                      <button disabled={busy} onClick={() => choose()} aria-label="Fechar prévia">
+                        <X size={16} />
+                      </button>
+                    </div>
+                    <strong>{selected.name}</strong>
+                    <p>{selected.description}</p>
+                    {!active(selected) && (
+                      <button className="shop-action" disabled={busy || missing > 0} onClick={confirm}>
+                        {busy
+                          ? 'Salvando…'
+                          : missing > 0
+                            ? 'Faltam ' + missing + ' EXP'
+                            : owns(selected)
+                              ? 'Equipar'
+                              : 'Resgatar e equipar · ' + selected.costExp + ' EXP'}
+                      </button>
+                    )}
+                    {error && <p role="alert">{error}</p>}
+                  </>
+                ) : (
+                  <p>Selecione um item para ver como fica no seu perfil.</p>
+                )}
+              </div>
+            </section>
+            <section className="shop-catalog" aria-label="Catálogo">
+              <div className="shop-filters">
+                {CATEGORIES.map((c) => (
+                  <button
+                    key={c.id}
+                    disabled={busy}
+                    aria-pressed={filter === c.id}
+                    onClick={() => {
+                      setFilter(c.id);
+                      choose();
+                    }}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+              <div className="shop-grid" key={filter}>
+                {SHOP_CATALOG.filter((item) => filter === 'all' || item.category === filter).map((item) => (
+                  <button
+                    className="shop-card"
+                    key={item.id}
+                    disabled={busy}
+                    aria-pressed={selected === item}
+                    onClick={() => choose(selected === item ? undefined : item)}
+                  >
+                    <span className="shop-art" aria-hidden>
+                      <Artwork item={item} />
+                    </span>
+                    <strong>{item.name}</strong>
+                    <span className="shop-cost">
+                      {active(item) ? (
+                        <>
+                          <Check size={14} /> Equipado
+                        </>
+                      ) : owns(item) ? (
+                        'Na coleção'
+                      ) : (
+                        item.costExp + ' EXP'
+                      )}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+      </div>
     </AccessibleDialog>
   );
 }

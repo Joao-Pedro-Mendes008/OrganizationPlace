@@ -38,6 +38,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
   const [resetTokenInput, setResetTokenInput] = useState('');
   const [newResetPassword, setNewResetPassword] = useState('');
 
+  const [loginMethod, setLoginMethod] = useState<'google' | 'email'>();
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -68,6 +69,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
     e.preventDefault();
     setErrorMsg(null);
     setInfoMsg(null);
+    setLoginMethod('email');
     setBusy(true);
     try {
       const res = await loginAccount(email, password);
@@ -77,6 +79,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
     } catch (err: unknown) {
       setErrorMsg(accountMessage(err, 'Falha na autenticação.'));
     } finally {
+      setLoginMethod(undefined);
       setBusy(false);
     }
   };
@@ -103,6 +106,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
   const handleGoogleSignIn = async () => {
     setErrorMsg(null);
     setInfoMsg(null);
+    setLoginMethod('google');
     setBusy(true);
     try {
       const res = await loginWithGoogle();
@@ -119,6 +123,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
         setErrorMsg(accountMessage(err, 'Não foi possível concluir o login com Google.'));
       }
     } finally {
+      setLoginMethod(undefined);
       setBusy(false);
     }
   };
@@ -371,9 +376,10 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                     gap: 8,
                   }}
                 >
-                  <ShieldCheck size={16} color={palette.accent} aria-hidden="true" />
-                  <Text style={{ color: palette.text, fontSize: 13.5, fontWeight: '600' }}>
-                    Continuar com Google
+                  {loginMethod === 'google' ? <span className="auth-spinner" style={{ color: palette.accent }} /> :
+                    <ShieldCheck size={16} color={palette.accent} aria-hidden="true" />}
+                  <Text accessibilityLiveRegion="polite" style={{ color: palette.text, fontSize: 13.5, fontWeight: '600' }}>
+                    {loginMethod === 'google' ? 'Aguardando o Google…' : 'Continuar com Google'}
                   </Text>
                 </Pressable>
               ) : null}
@@ -463,7 +469,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                       marginTop: 4,
                     }}
                   >
-                    {busy ? 'Autenticando...' : 'Entrar'}
+                    {loginMethod === 'email' ? <span role="status" className="auth-wait"><span className="auth-spinner" />Entrando…</span> : 'Entrar'}
                   </button>
                 </form>
               ) : null}

@@ -1,6 +1,7 @@
+import { FramedAvatar, Medal } from './RewardArt';
 import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { Search, Settings, Menu, ShieldCheck, KeyRound, GitCommit } from 'lucide-react';
+import { Search, Settings, Menu } from 'lucide-react';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 import { useAuth } from '../context/AuthContext';
 import { useStudy } from '../context/StudyContext';
@@ -54,10 +55,6 @@ export const HeaderBar = React.memo(function HeaderBar({
 
   const levelInfo = useMemo(() => computeLevelInfo(progress.totalExp), [progress.totalExp]);
 
-  const frameItem = useMemo(
-    () => SHOP_CATALOG.find((i) => i.id === progress.equippedFrame),
-    [progress.equippedFrame]
-  );
   const titleItem = useMemo(
     () => SHOP_CATALOG.find((i) => i.id === progress.equippedTitle),
     [progress.equippedTitle]
@@ -72,16 +69,6 @@ export const HeaderBar = React.memo(function HeaderBar({
       .map((p) => p[0]?.toUpperCase())
       .join('');
   }, [user?.fullName]);
-
-  const renderBadgeIcon = () => {
-    if (progress.equippedBadge === 'badge-bug-hunter') {
-      return <ShieldCheck size={13} color={palette.success} aria-hidden="true" />;
-    }
-    if (progress.equippedBadge === 'badge-e2ee-pioneer') {
-      return <KeyRound size={13} color={palette.accent} aria-hidden="true" />;
-    }
-    return <GitCommit size={13} color={palette.muted} aria-hidden="true" />;
-  };
 
   return (
     <View
@@ -224,16 +211,12 @@ export const HeaderBar = React.memo(function HeaderBar({
         style={{ flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 36 }}>
         {user ? (
           <>
-            <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: frameItem?.previewToken || palette.border,
-              backgroundColor: palette.elevated, alignItems: 'center', justifyContent: 'center' }}>
-              {identity.avatar ? <img src={identity.avatar} alt="" width="28" height="28" style={{ borderRadius: '50%' }} /> :
-                <Text style={{ color: palette.text, fontSize: 12, fontWeight: '600' }}>{initials}</Text>}
-            </View>
+            <FramedAvatar frame={progress.equippedFrame} size={40} photo={identity.avatar} initials={initials} />
             {!isCompact && <View>
               <Text numberOfLines={1} style={{ color: palette.text, fontSize: 13, fontWeight: '600', maxWidth: 170 }}>{identity.tag ? '@' + identity.tag : user.fullName}</Text>
               <Text style={{ color: palette.muted, fontSize: 11 }}>{titleItem?.previewToken} · Nível {levelInfo.level}</Text>
             </View>}
-            {!isCompact && renderBadgeIcon()}
+            {!isCompact && <Medal badge={progress.equippedBadge} size={23}/>}
           </>
         ) : (
           <Text style={{ fontSize: 14, fontWeight: '600', color: palette.text, paddingHorizontal: 6 }}>Entrar</Text>

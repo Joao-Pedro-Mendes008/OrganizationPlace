@@ -43,7 +43,7 @@ export function TrackLessonView({
   const { palette, fontScale, comfortableSpacing } = useThemeAndA11y();
   const bodyStyle = { color: palette.text, fontSize: 15 * fontScale, lineHeight: (comfortableSpacing ? 30 : 25) * fontScale };
   const { progress, completeLesson, completeChallenge } = useStudy();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const isDesktopSplit = width >= 1060;
   const isCompact = width < 640;
 
@@ -76,6 +76,14 @@ export function TrackLessonView({
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const scrollRef = React.useRef<ScrollView>(null);
   const [showReview, setShowReview] = useState(false);
+  useEffect(() => {
+    if (!isDesktopSplit && !mobileSyllabusOpen) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('current-syllabus-lesson')?.scrollIntoView({ block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeLesson.id, isDesktopSplit, mobileSyllabusOpen]);
+
   const [showHint, setShowHint] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
   const [submittedChallenge, setSubmittedChallenge] = useState(false);
@@ -190,6 +198,7 @@ export function TrackLessonView({
                   return (
                     <Pressable
                       key={lesson.id}
+                      nativeID={isActive ? 'current-syllabus-lesson' : undefined}
                       accessibilityRole="button"
                       accessibilityState={{ selected: isActive }}
                       onPress={() => {
@@ -244,17 +253,8 @@ export function TrackLessonView({
   );
 
   return (
-    <ScrollView
-      ref={scrollRef}
-      style={{ flex: 1, backgroundColor: palette.bg }}
-      contentContainerStyle={{
-        paddingHorizontal: isCompact ? 12 : 20,
-        paddingVertical: isCompact ? 12 : 22,
-        width: '100%',
-        alignSelf: 'center',
-        gap: 16,
-      }}
-    >
+    <View style={{ flex: 1, minHeight: 0, backgroundColor: palette.bg,
+      paddingHorizontal: isCompact ? 12 : 20, paddingTop: isCompact ? 10 : 16, gap: 12 }}>
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <Pressable accessibilityRole="button" onPress={onBackToDashboard}>
@@ -299,7 +299,11 @@ export function TrackLessonView({
                 <ChevronRight size={16} color={palette.text} aria-hidden="true" />
               )}
             </Pressable>
-            {mobileSyllabusOpen ? renderModuleSyllabus() : null}
+             {mobileSyllabusOpen && (
+              <ScrollView style={{ maxHeight: height * 0.38 }} nativeID="module-menu">
+                {renderModuleSyllabus()}
+              </ScrollView>
+            )}
           </View>
         ) : null}
       </View>
@@ -308,7 +312,7 @@ export function TrackLessonView({
       <View
         style={{
           flexDirection: isDesktopSplit ? 'row' : 'column',
-          alignItems: 'flex-start',
+          flex: 1, minHeight: 0,
           gap: 18,
           width: '100%',
         }}
@@ -327,12 +331,15 @@ export function TrackLessonView({
             >
               Conteúdo da trilha
             </Text>
-            {renderModuleSyllabus()}
+            <ScrollView nativeID="module-menu" style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ paddingBottom: 18 }}>
+              {renderModuleSyllabus()}
+            </ScrollView>
           </View>
         ) : null}
 
         {/* Lesson Content Column */}
-        <View style={{ flex: 1, minWidth: 0, width: '100%', gap: 16 }}>
+        <ScrollView ref={scrollRef} nativeID="lesson-reader" style={{ flex: 1, minWidth: 0, minHeight: 0 }}
+          contentContainerStyle={{ gap: 16, paddingBottom: 20 }}>
           {/* Active Lesson Document */}
           <View
             style={{
@@ -689,75 +696,29 @@ export function TrackLessonView({
             </Pressable>
           </View>
 
-          {/* Previous / Next Lesson Navigation Footer */}
-          <View
-            style={{
-              flexDirection: isCompact ? 'column' : 'row',
-              justifyContent: 'space-between',
-              gap: 10,
-              paddingTop: 4,
-              paddingBottom: 16,
-            }}
-          >
-            {prevLesson ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => onSelectLesson(prevLesson.id)}
-                style={{
-                  flex: 1,
-                  padding: 12,
-                  borderRadius: 9,
-                  backgroundColor: palette.surface,
-                  borderWidth: 1,
-                  borderColor: palette.border,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 10,
-                }}
-              >
-                <ArrowLeft size={16} color={palette.muted} aria-hidden="true" />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: palette.muted, fontSize: 11 }}>Aula anterior</Text>
-                  <Text numberOfLines={1} style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>
-                    {String(prevLesson.order).padStart(2, '0')}. {prevLesson.title}
-                  </Text>
-                </View>
-              </Pressable>
-            ) : (
-              <View />
-            )}
-
-            {nextLesson ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => onSelectLesson(nextLesson.id)}
-                style={{
-                  flex: 1,
-                  padding: 12,
-                  borderRadius: 9,
-                  backgroundColor: palette.surface,
-                  borderWidth: 1,
-                  borderColor: palette.accent,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'flex-end',
-                  gap: 10,
-                }}
-              >
-                <View style={{ flex: 1, alignItems: 'flex-end' }}>
-                  <Text style={{ color: palette.accent, fontSize: 11, fontWeight: '600' }}>
-                    Próxima aula
-                  </Text>
-                  <Text numberOfLines={1} style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>
-                    {String(nextLesson.order).padStart(2, '0')}. {nextLesson.title}
-                  </Text>
-                </View>
-                <ArrowRight size={16} color={palette.accent} aria-hidden="true" />
-              </Pressable>
-            ) : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+            borderTopWidth: 1, borderColor: palette.border, paddingTop: 14, gap: 6 }}>
+            {[prevLesson, nextLesson].map((lesson, index) => {
+              const forward = index === 1;
+              const label = forward ? 'Próxima aula' : 'Aula anterior';
+              const color = forward ? palette.bg : palette.text;
+              if (!lesson) return <View key={label} />;
+              return (
+                <Pressable key={label} accessibilityRole="button" accessibilityLabel={label + ' · ' + lesson.title}
+                  onPress={() => onSelectLesson(lesson.id)}
+                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+                    minHeight: 42, paddingHorizontal: isCompact ? 10 : 16, gap: 6, borderRadius: 7,
+                    backgroundColor: forward ? palette.accent : palette.surface,
+                    borderWidth: 1, borderColor: forward ? palette.accent : palette.border }}>
+                  {!forward && <ArrowLeft size={15} color={color} />}
+                  <Text style={{ color, fontSize: isCompact ? 12 : 13, fontWeight: '600' }}>{label}</Text>
+                  {forward && <ArrowRight size={15} color={color} />}
+                </Pressable>
+              );
+            })}
           </View>
-        </View>
+        </ScrollView>
       </View>
-    </ScrollView>
+    </View>
   );
 }
