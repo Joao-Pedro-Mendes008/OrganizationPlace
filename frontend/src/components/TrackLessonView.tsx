@@ -336,19 +336,16 @@ export function TrackLessonView({
           {/* Active Lesson Document */}
           <View
             style={{
-              padding: isCompact ? 14 : 22,
-              borderRadius: 9,
-              backgroundColor: palette.surface,
-              borderWidth: 1,
-              borderColor: palette.border,
-              gap: 16,
+              paddingHorizontal: isCompact ? 0 : 16,
+              paddingVertical: 8,
+              gap: 24,
             }}
           >
             <View style={{ borderBottomWidth: 1, borderBottomColor: palette.border, paddingBottom: 14, gap: 8 }}>
               <Text style={{ color: palette.muted, fontSize: 13 }}>
                 Módulo {activeModule.order} · Aula {activeLesson.order} · {activeLesson.estimatedMinutes} min
               </Text>
-              <Text style={{ color: palette.text, fontSize: isCompact ? 22 : 26, fontWeight: '600', lineHeight: 32 }}>
+              <Text style={{ color: palette.text, fontSize: isCompact ? 23 : 30, letterSpacing: -0.7, fontWeight: '600', lineHeight: isCompact ? 30 : 38 }}>
                 {activeLesson.title}
               </Text>
               {activeLesson.introduction && (
@@ -369,9 +366,7 @@ export function TrackLessonView({
                 style={{
                   padding: 16,
                   borderRadius: 9,
-                  backgroundColor: palette.bg,
-                  borderWidth: 1,
-                  borderColor: palette.border,
+                  backgroundColor: palette.surface,
                   gap: 10,
                 }}
               >
@@ -541,9 +536,9 @@ export function TrackLessonView({
                 paddingHorizontal: 16,
                 paddingVertical: 11,
                 borderRadius: 6,
-                backgroundColor: isLessonCompleted ? palette.elevated : '#137459',
+                backgroundColor: isLessonCompleted ? palette.elevated : '#23634e',
                 borderWidth: 1,
-                borderColor: isLessonCompleted ? palette.success : '#2ea043',
+                borderColor: isLessonCompleted ? palette.success : '#23634e',
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -672,7 +667,7 @@ export function TrackLessonView({
                 paddingHorizontal: 16,
                 paddingVertical: 11,
                 borderRadius: 6,
-                backgroundColor: '#1768b8',
+                backgroundColor: '#23634e',
                 alignItems: 'center',
               }}
             >

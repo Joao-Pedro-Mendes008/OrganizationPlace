@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { ArrowRight, BookOpen, ChevronRight, Clock, MessageSquare, ShoppingBag } from 'lucide-react';
+import { ArrowRight, ChevronRight, Clock, MessageSquare, ShoppingBag } from 'lucide-react';
 import { TRACKS } from '../data/curriculum';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 import { useStudy } from '../context/StudyContext';
@@ -36,7 +36,7 @@ const shortcuts = [
 ];
 
 export function DashboardView({ onOpenTrackLesson, onOpenShop, onOpenChat, onOpenAuth }: DashboardViewProps) {
-  const { palette, isDark } = useThemeAndA11y();
+  const { palette, isDark, highContrast } = useThemeAndA11y();
   const { progress } = useStudy();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
@@ -66,7 +66,7 @@ export function DashboardView({ onOpenTrackLesson, onOpenShop, onOpenChat, onOpe
     <ScrollView style={{ flex: 1, backgroundColor: palette.bg }}
       contentContainerStyle={{ width: '100%', paddingHorizontal: small ? 14 : 20, paddingVertical: small ? 14 : 32, gap: 24 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <Text accessibilityRole="header" style={{ ...heading, fontSize: small ? 22 : 27, letterSpacing: -0.8 }}>Meus estudos</Text>
+        <Text accessibilityRole="header" style={{ ...heading, fontSize: small ? 22 : 30, letterSpacing: -0.8 }}>Meus estudos</Text>
         <Pressable onPress={onOpenShop} accessibilityRole="button" accessibilityLabel="Abrir personalização do perfil"
           style={{ ...panel, borderRadius: 7, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
           <ShoppingBag size={15} color={palette.muted} />
@@ -75,41 +75,40 @@ export function DashboardView({ onOpenTrackLesson, onOpenShop, onOpenChat, onOpe
       </View>
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 24, alignItems: 'flex-start' }}>
         <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0, gap: 26 }}>
-          <View style={{ ...panel, padding: small ? 18 : 24, paddingRight: small ? 18 : 212, gap: 13,
-            overflow: 'hidden', backgroundColor: isDark ? '#112724' : '#e9f7f0', borderColor: isDark ? '#255048' : '#b7dbce' }}>
+          <View style={{ borderRadius: 8, padding: small ? 18 : 28, paddingRight: small ? 18 : 262, gap: 13,
+            overflow: 'hidden', backgroundColor: highContrast ? palette.surface : isDark ? '#342923' : '#f4e5d4' }}>
             {!small && <StudyIllustration />}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-              <BookOpen size={16} color={palette.success} />
-              <Text style={{ color: palette.success, fontSize: 13, fontWeight: '600' }}>
+              <Text style={{ color: palette.accent, fontSize: 13, fontWeight: '600' }}>
                 {current.shortName} · Aula {lesson.order} de {current.lessons.length}
               </Text>
             </View>
-            <Text style={{ ...heading, fontSize: small ? 20 : 23, lineHeight: small ? 26 : 30, letterSpacing: -0.6 }}>{lesson.title}</Text>
+            <Text style={{ ...heading, fontSize: small ? 20 : 27, lineHeight: small ? 27 : 35, letterSpacing: -0.6 }}>{lesson.title}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Clock size={14} color={palette.muted} />
               <Text style={muted}>{lesson.estimatedMinutes} min  ·  {current.modules.find(m => m.id === lesson.moduleId)?.level}</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={() => onOpenTrackLesson(current.id, lesson.id)}
               style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10,
-                paddingHorizontal: 15, backgroundColor: isDark ? '#79dfbd' : '#116b53', borderRadius: 7, marginTop: 5 }}>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: isDark ? '#0c2922' : '#fff' }}>
+                paddingHorizontal: 15, backgroundColor: palette.accent, borderRadius: 7, marginTop: 5 }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: palette.bg }}>
                 {!current.next ? 'Revisar aulas' : recent ? 'Continuar estudos' : 'Começar aula'}
               </Text>
-              <ArrowRight size={16} color={isDark ? '#0c2922' : '#fff'} />
+              <ArrowRight size={16} color={palette.bg} />
             </Pressable>
           </View>
           <View style={{ gap: 13 }}>
             <Text style={heading}>Trilhas de estudo</Text>
-            <View style={{ ...panel, overflow: 'hidden' }}>
+            <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: palette.border }}>
               {tracks.map((track, index) => (
                 <Pressable key={track.id} accessibilityRole="button"
                   accessibilityLabel={`${track.shortName}, ${track.done} aulas concluídas, ${track.solved} desafios resolvidos`}
                   onPress={() => onOpenTrackLesson(track.id, track.next?.id ?? track.lessons[0].id)}
-                  style={{ padding: small ? 12 : 17, flexDirection: 'row', alignItems: 'center', gap: small ? 9 : 15,
+                  style={{ paddingVertical: small ? 14 : 19, flexDirection: 'row', alignItems: 'center', gap: small ? 9 : 15,
                     borderTopWidth: index ? 1 : 0, borderColor: palette.border }}>
                   <View style={{ width: small ? 32 : 40, height: small ? 32 : 40, borderRadius: 8, alignItems: 'center',
-                    justifyContent: 'center', backgroundColor: track.accentColor + '18' }}>
-                    {renderTrackIcon(track.iconKey, isDark ? track.accentColor : palette.text, 21)}
+                    justifyContent: 'center', backgroundColor: palette.elevated }}>
+                    {renderTrackIcon(track.iconKey, palette.text, 21)}
                   </View>
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={{ ...heading, fontSize: 15 }}>{track.shortName}</Text>
@@ -133,23 +132,25 @@ export function DashboardView({ onOpenTrackLesson, onOpenShop, onOpenChat, onOpe
         </View>
 
         <View style={{ width: wide ? 285 : '100%', gap: 24 }}>
-          <View style={{ ...panel, padding: 18, gap: 16 }}>
+          <View style={{ paddingVertical: 8, gap: 16 }}>
             <Text style={heading}>Últimos 7 dias</Text>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
-              <Text style={{ ...heading, fontSize: 24 }}>{weekly} EXP</Text>
+              <Text style={{ ...heading, fontSize: 24 }}>{weekly}</Text>
               <Text style={muted}>/ 700 EXP</Text>
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            {weekly === 0 ? (
+              <Text style={muted}>Conclua uma aula para começar a acompanhar sua semana.</Text>
+            ) : <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               {days.map(day => (
                 <View key={day.isoDate} accessibilityLabel={`${day.dayLabel}, ${day.expEarned} EXP`} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-                  <Text style={{ color: palette.muted, fontSize: 10 }}>{day.expEarned}</Text>
+                  <Text style={{ color: palette.muted, fontSize: 10 }}>{day.expEarned || ''}</Text>
                   <View style={{ height: 56, width: '75%', maxWidth: 32, backgroundColor: palette.elevated, justifyContent: 'flex-end', borderRadius: 4 }}>
                     <View style={{ height: `${day.expEarned * 100 / peak}%`, borderRadius: 4, backgroundColor: palette.success }} />
                   </View>
                   <Text style={{ ...muted, fontSize: 11 }}>{day.dayLabel}</Text>
                 </View>
               ))}
-            </View>
+            </View>}
             <View style={{ borderTopWidth: 1, borderColor: palette.border, paddingTop: 14, gap: 10 }}>
               {[
                 ['Aulas concluídas', tracks.reduce((n, t) => n + t.done, 0)],

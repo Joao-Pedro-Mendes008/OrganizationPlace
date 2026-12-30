@@ -34,17 +34,17 @@ interface ThemeAndA11yContextValue {
 }
 
 const DARK_PALETTE: ThemePalette = {
-  bg: '#101418',
-  surface: '#171c21',
-  elevated: '#252c33',
-  border: '#30383f',
-  text: '#e6edf3',
-  muted: '#a2aeb8',
-  accent: '#81b9f9',
-  success: '#70d6b1',
-  warning: '#e4b863',
-  danger: '#f85149',
-  codeBg: '#010409',
+  bg: '#151716',
+  surface: '#1c201e',
+  elevated: '#292f2b',
+  border: '#343a36',
+  text: '#f5f1e8',
+  muted: '#b0b8af',
+  accent: '#f6b186',
+  success: '#91cdb5',
+  warning: '#f0c281',
+  danger: '#ff8880',
+  codeBg: '#101311',
 };
 
 const DARK_HIGH_CONTRAST: ThemePalette = {
@@ -62,17 +62,17 @@ const DARK_HIGH_CONTRAST: ThemePalette = {
 };
 
 const LIGHT_PALETTE: ThemePalette = {
-  bg: '#f7f9fb',
-  surface: '#ffffff',
-  elevated: '#eaeef2',
-  border: '#d0d7de',
-  text: '#1f2328',
-  muted: '#59636e',
-  accent: '#0969da',
-  success: '#116b53',
-  warning: '#9a6700',
-  danger: '#cf222e',
-  codeBg: '#101418',
+  bg: '#f7f6f1',
+  surface: '#fffffc',
+  elevated: '#eeece5',
+  border: '#dddcd4',
+  text: '#242922',
+  muted: '#59625c',
+  accent: '#994324',
+  success: '#21654f',
+  warning: '#895508',
+  danger: '#b53428',
+  codeBg: '#161c19',
 };
 
 const LIGHT_HIGH_CONTRAST: ThemePalette = {

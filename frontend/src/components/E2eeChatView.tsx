@@ -493,7 +493,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                 paddingHorizontal: 12,
                 height: 36,
                 borderRadius: 6,
-                backgroundColor: '#137459',
+                backgroundColor: '#23634e',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexDirection: 'row',
@@ -670,8 +670,10 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                       padding: 12,
                       borderRadius: 8,
                       backgroundColor: isMine ? palette.elevated : palette.bg,
+                      borderBottomRightRadius: isMine ? 2 : 12,
+                      borderBottomLeftRadius: isMine ? 12 : 2,
                       borderWidth: 1,
-                      borderColor: isMine ? palette.accent : palette.border,
+                      borderColor: isMine ? palette.elevated : palette.border,
                       gap: 6,
                     }}
                   >
@@ -682,7 +684,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                     </View>
 
                     <Text
-                      style={{ color: palette.text, fontSize: 13.5, lineHeight: 20 }}
+                      style={{ color: palette.text, fontSize: 15, lineHeight: 23 }}
                     >
                       {displayBody}
                     </Text>
@@ -761,7 +763,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                   height: 40,
                   paddingHorizontal: 14,
                   borderRadius: 6,
-                  backgroundColor: '#137459',
+                  backgroundColor: '#23634e',
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
