@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Check, Copy, ShieldAlert } from 'lucide-react';
+import { Check, Copy, ShieldAlert, TerminalSquare } from 'lucide-react';
 import type { CodeExample } from '../types/domain';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 
@@ -132,9 +132,13 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
           gap: 8,
         }}
       >
-        <ShieldAlert size={16} color={palette.warning} style={{ marginTop: 2 }} aria-hidden="true" />
+        {example.expectedOutput !== undefined ? (
+          <TerminalSquare size={16} color={palette.success} aria-hidden="true" />
+        ) : (
+          <ShieldAlert size={16} color={palette.warning} style={{ marginTop: 2 }} aria-hidden="true" />
+        )}
         <Text style={{ color: palette.text, fontSize: 12.5, lineHeight: 18, flex: 1 }}>
-          {example.securityTip}
+          {example.expectedOutput !== undefined ? 'Saída esperada: ' + example.expectedOutput : example.securityTip}
         </Text>
       </View>
     </View>

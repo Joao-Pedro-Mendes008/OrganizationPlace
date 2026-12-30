@@ -1,3 +1,5 @@
+import { firstSteps, objects, dataStructures, functional, applications, engineering, advanced } from './javaLabs.ts';
+import { javaProject } from './javaProject.ts';
 import type { Track, TrackModule } from '../../types/domain.ts';
 
 const modules: TrackModule[] = [
@@ -10,14 +12,15 @@ const modules: TrackModule[] = [
     level: 'Iniciante',
     title: 'Módulo 1: Fundamentos do Java (Do Zero à POO Moderna)',
     description:
-      'Sintaxe essencial, tipos primitivos vs referência, memória Stack/Heap, Orientação a Objetos limpa, Records, Collections, Generics e Streams.',
+      'Do primeiro programa no terminal até métodos, classes, interfaces, records, coleções e exceções.',
     lessons: [
+      ...firstSteps,
       {
         id: 'java-01-sintaxe-tipos-memoria',
         trackId: 'java-backend',
         moduleId: 'java-mod-1',
-        order: 1,
-        title: 'Sintaxe Java, Tipos Primitivos vs Referência e Memória Stack/Heap',
+        order: 0,
+        title: 'Valores, referências e memória • cálculo com BigDecimal',
         category: 'Fundamentos',
         estimatedMinutes: 20,
         expReward: 120,
@@ -25,13 +28,18 @@ const modules: TrackModule[] = [
           'Domine a base da linguagem Java 21: variáveis tipadas, diferença real entre tipos primitivos e objetos, `BigDecimal` para finanças e como Stack e Heap funcionam na JVM.',
         deepDiveSections: [
           {
+            heading: 'Faça a conta antes de executar',
+            content: 'Para subtotal 100.00 e plano PRO, o switch escolhe 0.08. multiply produz o desconto 8.0000 e subtract deixa 92.0000. setScale(2, HALF_EVEN) conserva duas casas e, em empate, escolhe o vizinho de último dígito par. compareTo compara valor numérico, enquanto equals também leva em conta a escala.',
+            keyTakeaways: ['Em jshell, digite new java.math.BigDecimal("2.345").setScale(2, java.math.RoundingMode.HALF_EVEN). Confira 2.34 e repita com 2.355 para obter 2.36.'],
+          },
+          {
             heading: 'Tipos Primitivos, Wrappers e Como a Memória Funciona',
             content:
-              'Java é uma linguagem fortemente tipada e compilada para bytecode executável pela JVM. Tipos primitivos (`int`, `long`, `boolean`, `double`) guardam o valor bruto diretamente na **Stack** (ou dentro de objetos), com custo mínimo de memória. Já tipos de referência (`String`, `BigDecimal`, `List`) vivem na **Heap** e são gerenciados pelo Garbage Collector. Para sistemas financeiros ou de pagamento, **nunca** utilize `double` ou `float` (ponto flutuante binário causa erros como `0.1 + 0.2 == 0.30000000000000004`) — utilize sempre `BigDecimal` inicializado via `String`!',
+              'Cada chamada tem um quadro de pilha para variáveis locais e resultados intermediários. Objetos e arrays pertencem ao heap no modelo da JVM. Um primitivo também pode ser campo de um objeto. Uma referência pode ser null. Wrappers como Integer permitem usar números em coleções, mas converter um Integer nulo em int lança NullPointerException. Para dinheiro, prefira centavos inteiros ou BigDecimal construído de texto e defina uma política de arredondamento.',
             keyTakeaways: [
-              'Compare `String` e objetos sempre com `.equals()` (ou `Objects.equals`), nunca com `==` (que compara endereço de memória).',
+              'Para comparar conteúdo de texto use Objects.equals(a, b), inclusive se houver null. Em referências, == testa identidade.',
               'Use `StringBuilder` ao concatenar texto dentro de loops para evitar alocar centenas de `String` imutáveis na Heap.',
-              'Para dinheiro e impostos, use `BigDecimal("19.90")` com `RoundingMode.HALF_EVEN`.',
+              'Para dinheiro e impostos, use `new BigDecimal("19.90")` com `RoundingMode.HALF_EVEN`.',
             ],
           },
         ],
@@ -56,7 +64,7 @@ public final class InvoiceCalculator {
         }
 
         // Switch expression (Java 14+): exaustivo e sem risco de fall-through acidental
-        BigDecimal discountRate = switch (planTier == null ? "" : planTier.toUpperCase()) {
+        BigDecimal discountRate = switch (planTier == null ? "" : planTier.toUpperCase(java.util.Locale.ROOT)) {
             case "ENTERPRISE" -> new BigDecimal("0.15");
             case "PRO" -> new BigDecimal("0.08");
             default -> BigDecimal.ZERO;
@@ -81,13 +89,13 @@ public final class InvoiceCalculator {
         ],
         challenge: {
           id: 'challenge:java-01',
-          prompt: 'Por que sistemas bancários em Java proíbem `double` para representar saldos e exigem `BigDecimal("10.50")`?',
+          prompt: 'Por que preferir new BigDecimal("10.50") a double quando se exige representação decimal exata?',
           codeContext: 'double total = 0.1 + 0.2; // 0.30000000000000004',
           options: [
             {
               id: 'a',
               text: 'Porque `double` usa representação binária IEEE 754 e acumula imprecisões em frações decimais; `BigDecimal` garante aritmética decimal exata.',
-              explanation: 'Correto! `BigDecimal` construído a partir de String evita qualquer perda de precisão financeira.',
+              explanation: 'Correto! `BigDecimal` construído a partir de String preserva o valor decimal de entrada. Divisões podem exigir arredondamento.',
             },
             {
               id: 'b',
@@ -104,11 +112,12 @@ public final class InvoiceCalculator {
           expReward: 250,
         },
       },
+      ...objects,
       {
         id: 'java-02-poo-records-sealed',
         trackId: 'java-backend',
         moduleId: 'java-mod-1',
-        order: 2,
+        order: 0,
         title: 'POO Profissional: Encapsulamento, Interfaces, Records e Sealed Classes',
         category: 'Fundamentos',
         estimatedMinutes: 25,
@@ -117,9 +126,14 @@ public final class InvoiceCalculator {
           'Escreva código orientado a objetos limpo e desacoplado: composição sobre herança, interfaces de contrato, DTOs imutáveis com `record` e modelagem de domínio com `sealed interface`.',
         deepDiveSections: [
           {
+            heading: 'Teste a imutabilidade superficial',
+            content: 'O compilador gera um acessor com o nome de cada componente. Um record Turma(List<String> nomes) guarda a referência da lista recebida. Se outra parte adicionar nomes, o conteúdo observado muda. No construtor compacto escreva Turma { nomes = List.copyOf(nomes); } para tirar uma cópia não modificável. Os elementos ainda são compartilhados.',
+            keyTakeaways: ['Adicione um quarto resultado ao permits e declare o record correspondente. Recompile sem alterar o switch. Para corrigir a falha de cobertura acrescente o novo case.'],
+          },
+          {
             heading: 'Composição, Polimorfismo e Modelagem Imutável no Java 21',
             content:
-              'Herança profunda (`class A extends B extends C`) acopla classes e gera bugs frágeis. No mercado, usamos **interfaces** para definir contratos (ex: `PaymentGateway`) e **composição** para injetar implementações. Com **`record`** (Java 16+) criamos objetos de valor 100% imutáveis sem boilerplate, e com **`sealed interface`** (Java 17+) restringimos exatamente quais subtipos existem — permitindo Pattern Matching exaustivo no `switch` validado pelo compilador!',
+              'Herança profunda (`class A extends B extends C`) acopla classes e gera bugs frágeis. No mercado, usamos **interfaces** para definir contratos (ex: `PaymentGateway`) e **composição** para injetar implementações. Com **`record`** (Java 16+) criamos objetos de valor com componentes finais e métodos equals, hashCode e toString gerados, e com **`sealed interface`** (Java 17+) restringimos exatamente quais subtipos existem — permitindo Pattern Matching exaustivo no `switch` validado pelo compilador!',
             keyTakeaways: [
               'Mantenha campos `private final` sempre que possível: objetos imutáveis são naturalmente seguros entre threads (Thread-Safe).',
               'Use Compact Constructor no `record` para garantir invariantes de domínio logo na criação.',
@@ -179,11 +193,11 @@ public sealed interface PaymentResult
             {
               id: 'a',
               text: 'Permite mutar qualquer campo livremente em tempo de execução sem validação.',
-              explanation: 'Incorreto: `record` é imutável por definição.',
+              explanation: 'Os componentes são finais, mas um objeto referenciado ainda pode mudar.',
             },
             {
               id: 'b',
-              text: 'Garante imutabilidade, validação no construtor compacto e exaustividade checada pelo compilador em switches de Pattern Matching.',
+              text: 'Oferece componentes finais, permite validar no construtor compacto e verificar a cobertura dos subtipos no switch.',
               explanation: 'Correto! Se alguém adicionar um novo estado no futuro, o compilador aponta todos os lugares que precisam tratá-lo.',
             },
             {
@@ -196,11 +210,27 @@ public sealed interface PaymentResult
           expReward: 250,
         },
       },
+      ...dataStructures,
+    ],
+  },
+
+  // =========================================================================
+  // MÓDULO 2 — INTERMEDIÁRIO
+  // =========================================================================
+  {
+    id: 'java-mod-2',
+    order: 2,
+    level: 'Intermediário',
+    title: 'Módulo 2: Java aplicado, testes e APIs com Spring Boot',
+    description:
+      'Generics, Streams, algoritmos, datas, arquivos, projeto de terminal, Maven, JUnit, HTTP, JDBC e Spring Data JPA.',
+    lessons: [
+      ...functional,
       {
         id: 'java-03-collections-generics-streams',
         trackId: 'java-backend',
-        moduleId: 'java-mod-1',
-        order: 3,
+        moduleId: 'java-mod-2',
+        order: 0,
         title: 'Collections, Generics, Exceções Seguras e Streams API na Prática',
         category: 'Fundamentos',
         estimatedMinutes: 25,
@@ -209,9 +239,14 @@ public sealed interface PaymentResult
           'Escolha a estrutura certa (`ArrayList` vs `HashMap` vs `ConcurrentHashMap`), domine Generics, exceções de negócio e transformações funcionais limpas com Streams.',
         deepDiveSections: [
           {
+            heading: 'Simule o agrupamento',
+            content: 'ActivityLog::trackId extrai a chave. groupingBy reúne entradas de mesma chave, enquanto summingInt soma os pontos de cada grupo. O filtro elimina chaves nulas e valores não positivos antes de agrupar.',
+            keyTakeaways: ['Simule Java 10, Java 5, SQL 3 e SQL -1. Confira Java=15 e SQL=3. Se os totais puderem ultrapassar int, use summingLong e Map<String, Long>.'],
+          },
+          {
             heading: 'Complexidade Big-O nas Collections e Streams Sem Armadilhas',
             content:
-              'Saber escolher a coleção certa separa código que roda em 2ms de código que trava a CPU: procurar um item em uma `List` dentro de um loop gera `O(n²)`, enquanto indexar em um `HashMap` ou `HashSet` entrega busca `O(1)`. Em ambientes multi-thread (como caches no Spring), nunca use `HashMap` compartilhado sem sincronização — use `ConcurrentHashMap`. Com **Streams API** (`filter`, `map`, `groupingBy`), transforme coleções de forma declarativa sem mutar a lista original.',
+              'Procurar cada um de n identificadores em uma lista de m itens pode exigir n × m comparações. Construir um HashSet com os m itens custa espaço extra e reduz o tempo esperado total para O(n + m) com boa dispersão. Em mapas compartilhados use operações atômicas como ConcurrentHashMap.merge para combinar leitura e escrita.',
             keyTakeaways: [
               'Use `List.copyOf(...)` ou `Collections.unmodifiableList(...)` ao expor coleções internas para fora de uma classe.',
               'Jamais engula exceções com `catch (Exception e) {}` vazio — registre o erro com SLF4J sem vazar dados sensíveis.',
@@ -271,7 +306,7 @@ public final class StudyMetricsAggregator {
             {
               id: 'b',
               text: 'Usar `LinkedList.contains()` dentro de dois loops `for` aninhados.',
-              explanation: 'Péssimo: `LinkedList` tem péssima localidade de cache e complexidade O(n*m).',
+              explanation: 'Cada busca em LinkedList pode visitar a lista inteira, levando o lote a O(n × m).',
             },
             {
               id: 'c',
@@ -283,25 +318,13 @@ public final class StudyMetricsAggregator {
           expReward: 250,
         },
       },
-    ],
-  },
-
-  // =========================================================================
-  // MÓDULO 2 — INTERMEDIÁRIO
-  // =========================================================================
-  {
-    id: 'java-mod-2',
-    order: 2,
-    level: 'Intermediário',
-    title: 'Módulo 2: Spring Boot 3, APIs REST, JPA & Integração Frontend',
-    description:
-      'Injeção de dependências por construtor, arquitetura em camadas, Spring Data JPA sem N+1, validação Bean Validation, CORS e contratos REST profissionais.',
-    lessons: [
+      ...applications,
+      ...engineering,
       {
         id: 'java-04-spring-di-arquitetura',
         trackId: 'java-backend',
         moduleId: 'java-mod-2',
-        order: 4,
+        order: 0,
         title: 'Spring Boot 3, Injeção de Dependências e Arquitetura em Camadas',
         category: 'Implementação & Frameworks',
         estimatedMinutes: 25,
@@ -310,9 +333,14 @@ public final class StudyMetricsAggregator {
           'Entenda o IoC Container do Spring, por que Injeção por Construtor vence `@Autowired` em campo, e como separar Controller, Service e Repository sem acoplamento.',
         deepDiveSections: [
           {
+            heading: 'Do pedido ao retorno',
+            content: 'O exemplo é um trecho de controller. CourseCatalogService representa um serviço do projeto com o método Optional<CourseResponse> findPublicBySlug(String slug). O Spring liga GET /api/courses/java ao argumento java. O serviço procura os dados e o controller converte presença em 200 ou ausência em 404.',
+            keyTakeaways: ['Desenhe dois testes com um serviço falso. Para java devolva Optional.of com um curso e para desconhecido devolva Optional.empty(). Confira os dois status.'],
+          },
+          {
             heading: 'Injeção por Construtor e Separação Limpa de Responsabilidades',
             content:
-              'No Spring Boot 3, o contêiner gerencia o ciclo de vida dos Beans (`@RestController`, `@Service`, `@Repository`). A prática obrigatória de mercado é usar **Injeção por Construtor** com campos `private final`: isso torna as dependências explícitas, garante imutabilidade e permite escrever testes unitários JUnit em 5 milissegundos instanciando a classe com `new MeuService(...)` sem precisar subir o contexto inteiro do Spring!',
+              'O Spring cria os objetos gerenciados (beans) a partir de classes anotadas como @Service e @RestController. Quando há um único construtor, o contêiner resolve seus argumentos por tipo. Ao declarar a referência final, o controller não pode trocar a dependência. O objeto referenciado ainda pode ter estado mutável.',
             keyTakeaways: [
               'Controller só lida com HTTP (validação de DTO, status code, headers) — zero regra de negócio no Controller.',
               'Service concentra regras de domínio e fronteiras transacionais (`@Transactional`).',
@@ -357,12 +385,12 @@ public class CourseController {
         ],
         challenge: {
           id: 'challenge:java-04',
-          prompt: 'Por que times sênior proíbem `@Autowired` direto em atributos privados (Field Injection) e exigem Injeção por Construtor?',
+          prompt: 'Que vantagem a injeção por construtor oferece em relação à injeção em campos?',
           codeContext: 'private final PaymentRepository repo;\npublic PaymentService(PaymentRepository repo) { this.repo = repo; }',
           options: [
             {
               id: 'a',
-              text: 'Permite campos `final` imutáveis, expõe dependências excessivas imediatamente e habilita testes unitários puros sem reflexão.',
+              text: 'Permite referências finais, expõe dependências excessivas imediatamente e habilita testes unitários puros sem reflexão.',
               explanation: 'Correto! Além disso, impede NullPointerExceptions por objetos parcialmente inicializados.',
             },
             {
@@ -384,7 +412,7 @@ public class CourseController {
         id: 'java-jpa-frontend-integration',
         trackId: 'java-backend',
         moduleId: 'java-mod-2',
-        order: 5,
+        order: 0,
         title: 'Spring Data JPA, Resolvendo N+1 e Dimensionamento HikariCP',
         category: 'Implementação & Frameworks',
         estimatedMinutes: 25,
@@ -393,11 +421,16 @@ public class CourseController {
           'Domine Hibernate/JPA sem destruir o banco MySQL: `FetchType.LAZY`, `JOIN FETCH`, Projeções DTO imutáveis, desativando OSIV e ajustando o pool HikariCP.',
         deepDiveSections: [
           {
+            heading: 'Da linha à entidade',
+            content: '@Entity identifica uma classe persistente e @Id indica sua chave. JpaRepository<Enrollment, Long> fornece operações de leitura e gravação. A consulta JPQL abaixo pressupõe uma associação track e um DTO com construtor compatível. O identificador do usuário deve vir da autenticação. HikariCP empresta conexões. Se todas estiverem ocupadas, novas tarefas aguardam até o timeout.',
+            keyTakeaways: ['Para dez matrículas com dez trilhas distintas, compare até onze consultas com uma projeção. Verifique o SQL gerado antes de aumentar maximum-pool-size.'],
+          },
+          {
             heading: 'Eliminando o Problema N+1 e Configurando HikariCP',
             content:
               'Relacionamentos `@OneToMany` ou `@ManyToOne` mal carregados disparam 1 query para listar N registros e mais N queries individuais para buscar os filhos — derrubando o banco em produção. Defina `FetchType.LAZY` em todos os relacionamentos e use **`JOIN FETCH`**, `@EntityGraph` ou Projeções DTO (`SELECT new com.app.Dto(...)`) exatamente nas consultas que precisam dos dados.',
             keyTakeaways: [
-              'Desative `spring.jpa.open-in-view=false`! Deixar OSIV ligado segura a conexão do banco durante toda a serialização JSON.',
+              'Configure spring.jpa.open-in-view=false e carregue os dados necessários dentro da transação para evitar consultas durante a serialização.',
               'Use paginação por cursor (`WHERE id > :lastId LIMIT 20`) em listas grandes.',
             ],
           },
@@ -464,7 +497,7 @@ public class CourseController {
         id: 'java-06-integracao-cors-rfc9457',
         trackId: 'java-backend',
         moduleId: 'java-mod-2',
-        order: 6,
+        order: 0,
         title: 'Integração Backend ↔ Frontend: Bean Validation, CORS e Erros RFC 9457',
         category: 'Implementação & Frameworks',
         estimatedMinutes: 25,
@@ -472,6 +505,11 @@ public class CourseController {
         summary:
           'Padronize a comunicação entre React/React Native (Vercel) e Spring Boot (Render): CORS restrito, validação declarativa com `@Valid`, compressão GZIP e tratamento global com `@RestControllerAdvice`.',
         deepDiveSections: [
+          {
+            heading: 'Valide o contrato no servidor',
+            content: 'Em um record de entrada declare @NotBlank String nome. Use @Valid @RequestBody no método do controller. Uma string vazia falha antes da regra de negócio. O handler abaixo converte os erros de campo para um ProblemDetail com status 400. O navegador aplica CORS na leitura entre origens. A autorização continua obrigatória no servidor.',
+            keyTakeaways: ['Envie um nome em branco e confira fields.nome. Teste também JSON malformado, que passa por outro tratamento de erro.'],
+          },
           {
             heading: 'Contratos HTTP Previsíveis e CORS Sem Brechas',
             content:
@@ -508,7 +546,7 @@ public class GlobalProblemHandler {
         return problem;
     }
 }`,
-            securityTip: 'Padronizar erros via `@RestControllerAdvice` garante que exceções inesperadas nunca exponham versões de biblioteca, caminhos de arquivo ou nomes de tabelas SQL.',
+            securityTip: 'Este handler cobre erros de validação. Trate falhas inesperadas separadamente com mensagem genérica e identificador de correlação.',
           },
         ],
         proTips: [
@@ -560,22 +598,28 @@ public class GlobalProblemHandler {
     description:
       'Spring Security 6, JWT com Token Versioning e escopo 2FA, BCrypt + PII Crypto (HMAC/AES-GCM), Virtual Threads (Project Loom), TDD com MockMvc e Tuning JVM para Render.',
     lessons: [
+      ...advanced,
       {
         id: 'java-spring-security-jwt-pii',
         trackId: 'java-backend',
         moduleId: 'java-mod-3',
-        order: 7,
+        order: 0,
         title: 'Segurança Profunda: Spring Security 6, JWT, BCrypt e Criptografia de PII',
         category: 'Segurança & Produção',
         estimatedMinutes: 30,
         expReward: 120,
         summary:
-          'Implementação completa de FilterChain stateless, BCrypt calibrado, Blind Index HMAC-SHA256 para busca de dados pessoais, AES-256-GCM em repouso e revogação instantânea de JWT.',
+          'Estude como o filtro de autenticação conversa com a autorização, a proteção de senhas e o armazenamento de dados pessoais.',
         deepDiveSections: [
+          {
+            heading: 'Separe autenticação e autorização',
+            content: 'Autenticar identifica quem enviou o pedido. Autorizar verifica se essa identidade pode acessar o recurso. O trecho de filtro pressupõe um serviço que valida assinatura, emissor, destinatário e expiração. A política da aplicação deve exigir ROLE_USER nas rotas de negócio e aceitar a credencial temporária apenas na confirmação do segundo fator.',
+            keyTakeaways: ['Teste sem credencial, com segundo fator pendente e com acesso completo ao próprio recurso. Espere 401, 403 e 200, respectivamente, em uma API configurada para esses status.'],
+          },
           {
             heading: 'Senhas com BCrypt vs Dados Pessoais (PII) com Blind Index + AES-256-GCM',
             content:
-              'Para **senhas**, utilize `BCryptPasswordEncoder(10)` ou `Argon2`: o salt aleatório embutido torna cada hash único. Já para **informações pessoais (CPF, telefone, e-mail)** sob LGPD/GDPR, usamos um **Blind Index** `HMAC-SHA256(pepperSecreto, emailNormalizado)` para busca exata `O(1)` e **AES-256-GCM** com IV aleatório de 96 bits para armazenar o dado criptografado e autenticado.',
+              'Para **senhas**, utilize `BCryptPasswordEncoder(10)` ou `Argon2`: o salt aleatório embutido torna cada hash único. Já para **informações pessoais (CPF, telefone, e-mail)** sob LGPD/GDPR, usamos um **Blind Index** `HMAC-SHA256(pepperSecreto, emailNormalizado)` para busca por igualdade com índice e **AES-256-GCM** com IV de 96 bits único por chave para armazenar o dado criptografado e autenticado.',
             keyTakeaways: [
               'Nunca use modo `AES/ECB`! Use sempre `AES/GCM/NoPadding` que garante confidencialidade + integridade (AEAD).',
               'Separe chaves (`JWT_SECRET`, `PII_PEPPER`, `PII_AES_KEY`) via variáveis de ambiente — jamais no Git.',
@@ -678,7 +722,7 @@ public class HardenedJwtFilter extends OncePerRequestFilter {
         id: 'java-foundations-parallelism',
         trackId: 'java-backend',
         moduleId: 'java-mod-3',
-        order: 8,
+        order: 0,
         title: 'Concorrência & Paralelismo Avançado: Virtual Threads e CompletableFuture',
         category: 'Segurança & Produção',
         estimatedMinutes: 30,
@@ -687,12 +731,17 @@ public class HardenedJwtFilter extends OncePerRequestFilter {
           'Domine a diferença real entre Concorrência I/O (Virtual Threads / Project Loom) e Paralelismo de CPU, evitando Thread Pinning e efeitos cascata sem timeout.',
         deepDiveSections: [
           {
+            heading: 'Componha resultados sem mascarar falhas',
+            content: 'supplyAsync envia cada consulta ao executor. thenCombine exige os dois resultados e cria o retrato financeiro. Se uma consulta falhar, a composição também falha. get com prazo limita a espera do chamador. Feche o serviço ao encerrar seu ciclo de vida. close aguarda as tarefas pendentes.',
+            keyTakeaways: ['Faça a consulta de risco lançar IllegalStateException. Verifique a causa da ExecutionException e confirme que nenhum retrato parcial foi gerado.'],
+          },
+          {
             heading: 'Platform Threads vs Virtual Threads (Project Loom)',
             content:
-              'Platform Threads mapeiam 1:1 com threads do sistema operacional (~1MB de stack cada). Já as **Virtual Threads** (`Executors.newVirtualThreadPerTaskExecutor()`) custam poucos kilobytes e desmontam da carrier thread durante bloqueios de socket/JDBC, entregando altíssimo throughput em workloads I/O-bound. Para tarefas intensivas de CPU (hash criptográfico em massa, compressão), limite o paralelismo a `Runtime.getRuntime().availableProcessors()`.',
+              'Uma thread de plataforma ocupa uma thread do sistema operacional. Uma thread virtual é escalonada pela JVM e pode liberar a thread de plataforma durante muitas esperas de rede. No Java 21, bloqueios em regiões sincronizadas ou em código nativo podem impedir essa liberação. Para tarefas intensivas de CPU (hash criptográfico em massa, compressão), limite o paralelismo a `Runtime.getRuntime().availableProcessors()`.',
             keyTakeaways: [
               'Evite blocos `synchronized` longos dentro de Virtual Threads para prevenir "Thread Pinning"; prefira `ReentrantLock`.',
-              'Toda chamada paralela externa deve ter `.orTimeout(...)` explícito e fallback controlado.',
+              'Defina prazos nas operações externas e só use valores alternativos quando a regra de negócio permitir.',
             ],
           },
         ],
@@ -701,13 +750,13 @@ public class HardenedJwtFilter extends OncePerRequestFilter {
             id: 'java-virtual-threads-code',
             title: 'Agregação Paralela Segura com Virtual Threads e Timeout (Java 21)',
             language: 'java',
-            description: 'Executa múltiplas consultas I/O em paralelo com cancelamento e timeout rigoroso.',
+            description: 'Executa múltiplas consultas I/O em paralelo com limites de espera. As consultas simuladas retornam valores fixos.',
             code: `package com.organizationplace.examples;
 
 import java.math.BigDecimal;
 import java.util.concurrent.*;
 
-public final class AccountAggregatorService {
+public final class AccountAggregatorService implements AutoCloseable {
 
     public record FinancialSnapshot(String userId, BigDecimal balance, int riskScore) {}
 
@@ -720,18 +769,19 @@ public final class AccountAggregatorService {
 
         CompletableFuture<Integer> riskFuture = CompletableFuture
                 .supplyAsync(() -> fetchFraudScoreHttp(userId), ioExecutor)
-                .orTimeout(1500, TimeUnit.MILLISECONDS)
-                .exceptionally(ex -> 50);
+                .orTimeout(1500, TimeUnit.MILLISECONDS);
 
         return balanceFuture
                 .thenCombine(riskFuture, (bal, risk) -> new FinancialSnapshot(userId, bal, risk))
                 .get(2, TimeUnit.SECONDS);
     }
 
+    @Override public void close() { ioExecutor.close(); }
+
     private BigDecimal queryLedgerBalanceFromMySql(String userId) { return new BigDecimal("14250.75"); }
     private int fetchFraudScoreHttp(String userId) { return 12; }
 }`,
-            securityTip: 'Macete de Produção: Nunca use CompletableFuture.supplyAsync() sem passar um Executor explícito e .orTimeout(...).',
+            securityTip: 'orTimeout encerra a espera do futuro e pode deixar a consulta rodando. Configure prazos no cliente HTTP e no driver JDBC. Não invente um valor de risco em caso de falha.',
           },
         ],
         proTips: [
@@ -746,7 +796,7 @@ public final class AccountAggregatorService {
         ],
         challenge: {
           id: 'challenge:java-1',
-          prompt: 'Em um microsserviço Spring Boot rodando em container com 512MB RAM, qual abordagem evita esgotamento de memória e travamento ao consultar 3 APIs externas lentas por requisição?',
+          prompt: 'Em um microsserviço Spring Boot rodando em container com 512MB RAM, qual abordagem reduz o risco de esgotamento de recursos ao consultar 3 APIs externas lentas por requisição?',
           codeContext: '// Escolha a estratégia mais segura de concorrência na JVM 21',
           options: [
             {
@@ -756,8 +806,8 @@ public final class AccountAggregatorService {
             },
             {
               id: 'b',
-              text: 'Usar Virtual Threads com timeout explícito (.orTimeout) e fallback controlado para serviços não críticos.',
-              explanation: 'Correto! Custo mínimo de RAM durante espera de rede e proteção contra travamento.',
+              text: 'Usar threads virtuais, limitar chamadas simultâneas e configurar prazos nos clientes externos.',
+              explanation: 'Correto! Os limites protegem os serviços externos e reduzem esperas indefinidas.',
             },
             {
               id: 'c',
@@ -773,18 +823,23 @@ public final class AccountAggregatorService {
         id: 'java-09-tdd-jvm-tuning-render',
         trackId: 'java-backend',
         moduleId: 'java-mod-3',
-        order: 9,
+        order: 0,
         title: 'Testes de Integração (MockMvc/TDD) e Tuning da JVM para Render & Docker',
         category: 'Segurança & Produção',
         estimatedMinutes: 25,
         expReward: 120,
         summary:
-          'Aprenda a rodar Spring Boot 3 com ~125 MB de RAM em containers pequenos (Render Free Tier), escrever testes de segurança com MockMvc e build multi-stage Alpine seguro.',
+          'Planeje testes com MockMvc e meça os custos de uma imagem Docker com memória limitada.',
         deepDiveSections: [
+          {
+            heading: 'Comece com uma regressão',
+            content: 'No backend do projeto, execute ./mvnw test. Com MockMvc, prepare um pedido sem credencial para uma rota privada e verifique o status com andExpect(status().isUnauthorized()). Repita com uma identidade válida sem permissão e espere 403. No projeto final você testará validação e persistência com a mesma ferramenta.',
+            keyTakeaways: ['Compare a mesma carga com e sem as flags da imagem. Registre tempo de inicialização, memória máxima e latência no percentil 95.'],
+          },
           {
             heading: 'Tuning Cirúrgico da JVM para Containers de 512 MB (Render / Fly.io)',
             content:
-              'Por padrão, a JVM assume servidores grandes com G1GC e compilação JIT C2, facilmente passando de 380 MB de RAM e sofrendo `OOMKilled (Exit 137)` em planos de 512 MB. Em containers enxutos, configuramos `-XX:+UseSerialGC -XX:MaxRAMPercentage=68.0 -XX:TieredStopAtLevel=1 -Xss256k -XX:MaxMetaspaceSize=96m -Dspring.jmx.enabled=false`, além de limitar threads do Tomcat (`server.tomcat.threads.max=15`) e rodar a imagem Docker com usuário **não-root** (`USER orgplace`).',
+              'JVMs modernas reconhecem limites de containers. Compare o padrão com SerialGC e compilação limitada ao primeiro nível em testes equivalentes. Essas opções podem reduzir custo de inicialização e também diminuir desempenho sustentado. MaxRAMPercentage dimensiona o heap, sem impor teto ao processo. Pilhas pequenas podem causar StackOverflowError. Meça memória residente, pausas e latência antes de alterar limites.',
             keyTakeaways: [
               'Sempre escreva testes automatizados de regressão para regras críticas de segurança (401/403, revogação de token, vazamento de PII).',
               'Use Dockerfile multi-stage (`jdk-alpine` para compilar -> `jre-alpine` para rodar) reduzindo a imagem final e a superfície de ataque.',
@@ -796,7 +851,7 @@ public final class AccountAggregatorService {
             id: 'java-render-dockerfile-code',
             title: 'Dockerfile Multi-Stage Java 21 Otimizado para 512 MB RAM (Non-Root)',
             language: 'bash',
-            description: 'Configuração real utilizada no backend do próprio OrganizationPlace para rodar liso no Render.',
+            description: 'Exemplo para o artefato Maven do OrganizationPlace. Rode os testes antes de construir a imagem.',
             code: `# Stage 1: Build enxuto
 FROM eclipse-temurin:21-jdk-alpine AS builder
 WORKDIR /workspace
@@ -810,7 +865,7 @@ RUN ./mvnw -B clean package -DskipTests
 FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S orgplace && adduser -S orgplace -G orgplace
 WORKDIR /app
-COPY --from=builder /workspace/target/app.jar /app/app.jar
+COPY --from=builder /workspace/target/organizationplace-backend.jar /app/app.jar
 USER orgplace
 
 ENV JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -XX:MaxRAMPercentage=68.0 -XX:TieredStopAtLevel=1 -Xss256k -XX:MaxMetaspaceSize=96m -Dspring.jmx.enabled=false"
@@ -835,8 +890,8 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]`,
           options: [
             {
               id: 'a',
-              text: 'Reduz drasticamente o overhead de memória da JVM/JIT (~125MB RSS), evita OOMKilled (Exit 137) e acelera o tempo de cold-start em 0.1 vCPU.',
-              explanation: 'Correto! Sobram ~32% de margem nativa para Metaspace, stacks de threads e buffers do SO.',
+              text: 'Para avaliar se a redução do custo de compilação e a reserva para memória nativa compensam a possível perda de desempenho.',
+              explanation: 'Correto! O percentual orienta o tamanho do heap. Meça o processo inteiro sob carga para verificar se cabe no limite.',
             },
             {
               id: 'b',
@@ -853,21 +908,25 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]`,
           expReward: 250,
         },
       },
+      javaProject,
     ],
   },
 ];
+
+const lessons = modules.flatMap(module => module.lessons);
+lessons.forEach((lesson, index) => { lesson.order = index + 1; });
 
 export const javaTrack: Track = {
   id: 'java-backend',
   shortName: 'Java',
   title: 'Backend Java & Spring Security',
   subtitle:
-    'Do zero da linguagem Java 21 (Tipos, POO, Records, Streams) até Spring Boot 3, JPA, Segurança JWT/BCrypt/PII, Virtual Threads e Tuning JVM.',
+    'Do primeiro programa em Java 21 a uma API testada com Spring Boot, passando por POO, arquivos, Streams, JDBC, segurança e concorrência.',
   accentColor: '#d29922',
-  badgeLabel: '3 Módulos • 9 Aulas',
+  badgeLabel: `${modules.length} Módulos • ${lessons.length} Aulas`,
   iconKey: 'java',
   marketFocus: 'Bancos digitais, sistemas financeiros de alta criticidade, ERPs corporativos e microsserviços.',
   coreTechnologies: ['Java 21 LTS', 'Spring Boot 3.4', 'Spring Security 6', 'Hibernate/JPA', 'Virtual Threads', 'JWT & BCrypt'],
   modules,
-  lessons: modules.flatMap((m) => m.lessons),
+  lessons,
 };

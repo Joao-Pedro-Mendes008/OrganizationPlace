@@ -1,3 +1,6 @@
+import { javaPrimers } from './tracks/javaLabs.ts';
+import { javaProject, projectPrimer } from './tracks/javaProject.ts';
+
 export interface LessonPrimer {
   analogy: string;
   glossary: { term: string; meaning: string }[];
@@ -12,13 +15,15 @@ const p = (analogy: string, glossary: [string, string][], commonMistake: string)
 
 export const PRIMERS: Record<string, LessonPrimer> = {
   // ---------- JAVA ----------
+  ...javaPrimers,
+  [javaProject.id]: projectPrimer,
   'java-01-sintaxe-tipos-memoria': p(
     'Pense em variáveis como caixas etiquetadas. Primitivos são caixas que guardam o valor dentro; objetos são caixas que guardam só o endereço de onde o valor mora.',
     [['JVM', 'Programa que roda seu código Java em qualquer computador.'], ['Stack/Heap', 'Stack: bloco de notas rápido e pequeno. Heap: armazém grande para objetos.'], ['BigDecimal', 'Número decimal exato, ideal para dinheiro.']],
     'Comparar textos com == em vez de .equals().'
   ),
   'java-02-poo-records-sealed': p(
-    'Uma classe é a forma de um bolo; objetos são os bolos feitos com ela. Um record é um bolo já embalado: não dá para mexer depois.',
+    'Uma classe é a forma de um bolo; objetos são os bolos feitos com ela. Um record fixa as referências dos componentes, mas o conteúdo de uma lista pode mudar.',
     [['Interface', 'Contrato: diz o que fazer, não como.'], ['Imutável', 'Não muda depois de criado.'], ['Sealed', 'Lista fechada de quem pode implementar algo.']],
     'Criar heranças enormes em vez de combinar peças pequenas.'
   ),

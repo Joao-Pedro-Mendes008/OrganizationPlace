@@ -105,3 +105,31 @@ test('keyed HMAC-SHA256 PII blind index differs across UIDs (anti-rainbow-table)
   assert.notEqual(getProgressStorageKey('uid_alice'), getProgressStorageKey(null));
 });
 
+
+test('Java preserves progression, challenge identity, rewards and searchable practice', () => {
+  const java = TRACKS.find(track => track.id === 'java-backend')!;
+  assert.equal(java.lessons.length, 33);
+  assert.equal(java.lessons[0].id, 'java-primeiro-programa');
+  assert.equal(java.lessons.at(-1)?.id, 'java-projeto-diario');
+  const activities = new Set<string>();
+  for (const module of java.modules) {
+    for (const lesson of module.lessons) {
+      assert.equal(lesson.trackId, java.id);
+      assert.equal(lesson.moduleId, module.id);
+      assert.equal(java.lessons[lesson.order - 1], lesson);
+      assert.equal(lesson.expReward, 120);
+      assert.equal(lesson.challenge.expReward, 250);
+      for (const id of ['lesson:' + lesson.id, lesson.challenge.id]) {
+        assert.ok(!activities.has(id), id);
+        activities.add(id);
+      }
+      const { options, correctOptionId } = lesson.challenge;
+      assert.equal(options.filter(option => option.id === correctOptionId).length, 1);
+      if (lesson.practice) {
+        assert.ok(lesson.codeExamples[0].expectedOutput);
+        assert.ok(lesson.practice.solution);
+        assert.ok(searchCurriculum(lesson.practice.prompt).some(hit => hit.lessonId === lesson.id));
+      }
+    }
+  }
+});

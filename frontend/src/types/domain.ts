@@ -16,10 +16,11 @@ export interface DocReference {
 export interface CodeExample {
   id: string;
   title: string;
-  language: 'java' | 'python' | 'typescript' | 'sql' | 'yaml' | 'bash';
+  language: 'java' | 'python' | 'typescript' | 'sql' | 'yaml' | 'bash' | 'xml';
   description: string;
   code: string;
-  securityTip: string;
+  expectedOutput?: string;
+  securityTip?: string;
 }
 
 export interface InteractiveChallenge {
@@ -49,6 +50,7 @@ export interface Lesson {
     keyTakeaways: string[];
   }[];
   codeExamples: CodeExample[];
+  practice?: { prompt: string; solution: string };
   proTips: string[];
   officialDocs: DocReference[];
   challenge: InteractiveChallenge;

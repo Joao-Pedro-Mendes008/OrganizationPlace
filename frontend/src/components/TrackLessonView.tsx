@@ -73,6 +73,8 @@ export function TrackLessonView({
   }));
   const [mobileSyllabusOpen, setMobileSyllabusOpen] = useState(false);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+  const scrollRef = React.useRef<ScrollView>(null);
+  const [showSolution, setShowSolution] = useState(false);
   const [submittedChallenge, setSubmittedChallenge] = useState(false);
 
   useEffect(() => {
@@ -80,6 +82,8 @@ export function TrackLessonView({
   }, [activeModule.id]);
 
   useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    setShowSolution(false);
     setSelectedOptionId(null);
     setSubmittedChallenge(false);
   }, [activeLesson.id]);
@@ -238,6 +242,7 @@ export function TrackLessonView({
 
   return (
     <ScrollView
+      ref={scrollRef}
       style={{ flex: 1, backgroundColor: palette.bg }}
       contentContainerStyle={{
         padding: isCompact ? 12 : 22,
@@ -481,25 +486,27 @@ export function TrackLessonView({
                   {section.content}
                 </Text>
 
-                <View
-                  style={{
-                    padding: 12,
-                    borderRadius: 6,
-                    backgroundColor: palette.bg,
-                    borderLeftWidth: 3,
-                    borderLeftColor: palette.accent,
-                    gap: 6,
-                  }}
-                >
-                  <Text style={{ color: palette.accent, fontSize: 11.5, fontWeight: '700', textTransform: 'uppercase' }}>
-                    Regras Práticas de Engenharia
-                  </Text>
-                  {section.keyTakeaways.map((point) => (
-                    <Text key={point} style={{ color: palette.text, fontSize: 13, lineHeight: 20 }}>
-                      • {point}
+                {section.keyTakeaways.length > 0 && (
+                  <View
+                    style={{
+                      padding: 12,
+                      borderRadius: 6,
+                      backgroundColor: palette.bg,
+                      borderLeftWidth: 3,
+                      borderLeftColor: palette.accent,
+                      gap: 6,
+                    }}
+                  >
+                    <Text style={{ color: palette.accent, fontSize: 11.5, fontWeight: '700', textTransform: 'uppercase' }}>
+                      Regras Práticas de Engenharia
                     </Text>
-                  ))}
-                </View>
+                    {section.keyTakeaways.map((point) => (
+                      <Text key={point} style={{ color: palette.text, fontSize: 13, lineHeight: 20 }}>
+                        • {point}
+                      </Text>
+                    ))}
+                  </View>
+                )}
               </View>
             ))}
 
@@ -508,7 +515,7 @@ export function TrackLessonView({
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <TerminalSquare size={17} color={palette.success} aria-hidden="true" />
                 <Text style={{ color: palette.text, fontSize: 16, fontWeight: '700' }}>
-                  Implementação Real de Produção & Segurança
+                  {activeLesson.practice ? 'Execute o exemplo' : 'Implementação Real de Produção & Segurança'}
                 </Text>
               </View>
               {activeLesson.codeExamples.map((ex) => (
@@ -516,29 +523,49 @@ export function TrackLessonView({
               ))}
             </View>
 
-            {/* Pro Tips */}
-            <View
-              style={{
-                padding: 14,
-                borderRadius: 14,
-                backgroundColor: palette.bg,
-                borderWidth: 1,
-                borderColor: palette.border,
-                gap: 8,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Lightbulb size={16} color={palette.warning} aria-hidden="true" />
-                <Text style={{ color: palette.text, fontSize: 14, fontWeight: '700' }}>
-                  Macetes de Produção & Otimização
-                </Text>
+            {activeLesson.practice ? (
+              <View style={{ padding: 16, backgroundColor: palette.bg, borderRadius: 10, gap: 12 }}>
+                <Text style={{ color: palette.text, fontWeight: '700', fontSize: 16 }}>Agora é sua vez</Text>
+                <Text style={{ color: palette.text, lineHeight: 22 }}>{activeLesson.practice.prompt}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: showSolution }}
+                  onPress={() => setShowSolution(open => !open)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
+                >
+                  <Lightbulb size={16} color={palette.warning} aria-hidden="true" />
+                  <Text style={{ color: palette.accent, fontWeight: '700' }}>
+                    {showSolution ? 'Ocultar solução' : 'Conferir solução'}
+                  </Text>
+                </Pressable>
+                {showSolution && (
+                  <Text style={{ color: palette.text, lineHeight: 22 }}>{activeLesson.practice.solution}</Text>
+                )}
               </View>
-              {activeLesson.proTips.map((tip) => (
-                <Text key={tip} style={{ color: palette.muted, fontSize: 13, lineHeight: 20 }}>
-                  ▸ {tip}
-                </Text>
-              ))}
-            </View>
+            ) : (
+              <View
+                style={{
+                  padding: 14,
+                  borderRadius: 14,
+                  backgroundColor: palette.bg,
+                  borderWidth: 1,
+                  borderColor: palette.border,
+                  gap: 8,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Lightbulb size={16} color={palette.warning} aria-hidden="true" />
+                  <Text style={{ color: palette.text, fontSize: 14, fontWeight: '700' }}>
+                    Macetes de Produção & Otimização
+                  </Text>
+                </View>
+                {activeLesson.proTips.map((tip) => (
+                  <Text key={tip} style={{ color: palette.muted, fontSize: 13, lineHeight: 20 }}>
+                    ▸ {tip}
+                  </Text>
+                ))}
+              </View>
+            )}
 
             {/* Official Docs */}
             <View style={{ gap: 8 }}>
