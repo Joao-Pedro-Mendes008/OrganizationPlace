@@ -173,6 +173,37 @@ export const mobileModule: TrackModule = {
   description: 'Do toque no botão ao banco de dados e de volta à tela. Conclua com uma API Java completa para o diário.',
   lessons: [
     lesson({
+      slug: 'typescript', title: 'Do Java ao TypeScript • leia os dados antes da tela',
+      goal: 'Leia as funções, os objetos e as listas que o aplicativo usará para representar uma sessão do diário.',
+      analogy: 'O tipo é o modelo da ficha e o objeto é uma ficha preenchida. Os dois programas podem representar a mesma sessão com sintaxes diferentes.',
+      terms: [['JavaScript', 'Linguagem que o navegador executa.'], ['TypeScript', 'Acrescenta ao JavaScript verificações de tipos durante o desenvolvimento.'], ['Propriedade', 'Valor identificado por um nome em um objeto.'], ['Função de seta', 'Função escrita com => que pode ser entregue como argumento.']],
+      mistake: 'Confiar que declarar um tipo já verificou o JSON recebido pela rede. As anotações de tipo desaparecem na execução.',
+      steps: [
+        ['Prepare uma experiência pequena', 'Abra o Playground em typescriptlang.org/play, substitua o conteúdo pelo exemplo e clique em Run. Leia a saída em Logs. Execute um exemplo por vez. Você também pode acompanhar no papel. Ainda não é preciso abrir o projeto do celular.', 'Faça uma alteração de cada vez e observe se o editor mostra um erro antes da execução.'],
+        ['Leia a declaração', 'O Java escreve int minutos com o tipo antes do nome. Em TypeScript, minutos: number põe o tipo depois. number admite frações, então a regra de minutos inteiros ainda precisa de validação. const impede reatribuir a variável. As chaves do objeto associam cada nome ao seu valor.', 'Na declaração de um tipo, os dois-pontos introduzem o tipo. Na criação do objeto eles introduzem o valor.'],
+        ['Passe de uma sessão a várias', 'Sessao[] é uma lista de objetos com o formato Sessao. A seta separa o parâmetro do cálculo. Ao contrário do stream Java, o map de um array JavaScript já percorre a lista e devolve um array novo. Use map para construir os textos que aparecerão na tela.', 'Uma aplicação pode receber duas sessões da API e mostrar duas linhas sem alterar os dados recebidos.'],
+      ],
+      examples: [
+        { id: 'rn-ts-objeto', title: 'Uma sessão do diário', language: 'typescript', description: 'Leia o campo pelo nome e produza o texto para a tela.',
+          code: `type Sessao = { id: number; minutos: number };
+const aula: Sessao = { id: 7, minutos: 25 };
+function legenda(item: Sessao): string {
+  return item.minutos + " min";
+}
+console.log(legenda(aula));`, expectedOutput: '25 min' },
+        { id: 'rn-ts-array', title: 'Prepare duas linhas de texto', language: 'typescript', description: 'Transforme a lista de objetos em uma lista de rótulos.',
+          code: `type Sessao = { id: number; minutos: number };
+const itens: Sessao[] = [{ id: 1, minutos: 10 }, { id: 2, minutos: 20 }];
+const linhas = itens.map(item => item.minutos + " min");
+console.log(linhas.join(" / "));`, expectedOutput: '10 min / 20 min' },
+      ],
+      exercise: 'Acrescente uma sessão de 35 minutos com id 3 no segundo exemplo. Inclua o identificador antes da duração em cada rótulo.',
+      solution: 'Antes de fechar a lista, acrescente , { id: 3, minutos: 35 }. Use itens.map(item => "#" + item.id + " " + item.minutos + " min"). O resultado é #1 10 min / #2 20 min / #3 35 min.',
+      docs: 'https://www.typescriptlang.org/play/',
+      question: 'Qual expressão lê a duração numérica da sessão?', context: 'const aula = { id: 7, minutos: 25 };',
+      answers: [['aula.id', 'Esse campo contém o identificador 7.'], ['aula.minutos', 'O ponto acessa a propriedade que guarda 25.'], ['aula.minutos()', 'Os parênteses tentam chamar um número como função.']], correct: 'b',
+    }),
+    lesson({
       slug: 'tela', title: 'Sua primeira tela com React Native e Expo',
       goal: 'Monte o aplicativo em uma pasta separada e execute no navegador do computador.',
       analogy: 'A tela é uma árvore. View agrupa os componentes filhos e Text mostra uma informação.',
@@ -232,7 +263,7 @@ export default function App() {
       terms: [['Origem', 'Combinação de protocolo, host e porta.'], ['CORS', 'Regras do navegador para ler respostas de outra origem.'], ['Preflight', 'Consulta OPTIONS que verifica permissões antes de certos pedidos.']],
       mistake: 'Usar localhost no celular esperando alcançar o computador. Cada dispositivo tem seu próprio endereço local.',
       steps: [
-        ['Faça o primeiro GET', 'Retome a API básica da aula 33 com somente minutos, sem adicionar o campo opcional curso. Mantenha server.address=127.0.0.1. Crie AcessoLocal.java abaixo e reinicie com ./mvnw spring-boot:run. Abra http://127.0.0.1:8080/sessoes. O navegador conecta à porta 8080 por TCP e envia HTTP. O Spring seleciona o método GET e devolve uma lista JSON.', 'Com banco vazio espere []. Se a conexão for recusada, confira se o Java iniciou. Um 404 indica que houve resposta, mas a rota não foi encontrada.'],
+        ['Faça o primeiro GET', 'Retome a API básica do projeto diário de estudos com somente minutos, sem adicionar o campo opcional curso. Mantenha server.address=127.0.0.1. Crie AcessoLocal.java abaixo e reinicie com ./mvnw spring-boot:run. Abra http://127.0.0.1:8080/sessoes. O navegador conecta à porta 8080 por TCP e envia HTTP. O Spring seleciona o método GET e devolve uma lista JSON.', 'Com banco vazio espere []. Se a conexão for recusada, confira se o Java iniciou. Um 404 indica que houve resposta, mas a rota não foi encontrada.'],
         ['Observe a autorização do navegador', 'Expo Web roda em http://localhost:8081. A API tem outra origem. Para um POST application/json o navegador pode consultar métodos e cabeçalhos permitidos. O Spring responde ao OPTIONS antes de entrar no controller. Se a permissão faltar, o navegador bloqueia o POST. Um GET simples pode chegar ao Java mesmo se o navegador impedir a leitura da resposta.', 'Abra as ferramentas do navegador, vá a Rede ou Network, selecione Fetch/XHR ou Todos e procure sessoes. O preflight pode estar em cache.'],
         ['Entenda os dispositivos', 'O roteiro usa Expo Web no computador. Em Android conectado por USB com depuração autorizada, adb reverse tcp:8080 tcp:8080 encaminha a porta do aparelho ao computador. Em um emulador Android padrão, 10.0.2.2 costuma apontar para o host. Aplicativos nativos não aplicam o CORS do navegador, mas o sistema pode restringir HTTP sem TLS.', 'Não exponha a API de treino à internet. Use HTTPS em um ambiente remoto e nunca inclua credenciais privadas no app.'],
       ],

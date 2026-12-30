@@ -161,6 +161,12 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
                   <Text selectable style={{ color: palette.text, flex: 1, lineHeight: 22 }}>{step}</Text>
                 </View>
               ))}
+              {example.usage && (
+                <View style={{ gap: 6, borderTopWidth: 1, borderColor: palette.border, paddingTop: 12 }}>
+                  <Text style={{ color: palette.text, fontWeight: '600' }}>Quando usar no dia a dia</Text>
+                  <Text selectable style={{ color: palette.text, lineHeight: 22 }}>{example.usage}</Text>
+                </View>
+              )}
             </View>
           )}
         </View>

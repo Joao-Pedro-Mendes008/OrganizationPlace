@@ -111,7 +111,7 @@ test('keyed HMAC-SHA256 PII blind index differs across UIDs (anti-rainbow-table)
 
 test('Java preserves progression, challenge identity, rewards and searchable practice', () => {
   const java = TRACKS.find(track => track.id === 'java-backend')!;
-  assert.equal(java.lessons.length, 43);
+  assert.equal(java.lessons.length, 47);
   assert.equal(java.lessons[0].id, 'java-primeiro-programa');
   assert.equal(java.lessons.at(-1)?.id, 'java-desafio-backend');
   const activities = new Set<string>();
@@ -132,6 +132,7 @@ test('Java preserves progression, challenge identity, rewards and searchable pra
       assert.ok(lesson.practice.solution);
       assert.ok(searchCurriculum(lesson.practice.prompt).some(hit => hit.lessonId === lesson.id));
       for (const example of lesson.codeExamples) {
+        assert.ok(example.usage?.trim(), example.id);
         assert.ok(example.explanationSteps && example.explanationSteps.length >= 2, example.id);
         assert.ok(example.explanationSteps.every(step => step.trim() && step !== example.description));
       }
@@ -139,12 +140,31 @@ test('Java preserves progression, challenge identity, rewards and searchable pra
   }
 });
 
+test('Java introduces tools before using them and indexes practical guidance', () => {
+  const lessons = TRACKS.find(track => track.id === 'java-backend')!.lessons;
+  for (const [intro, next] of [
+    ['java-ler-chamadas', 'java-entrada'],
+    ['java-criar-metodos', 'java-metodos'],
+    ['java-bibliotecas', 'java-testes'],
+    ['java-rn-typescript', 'java-rn-tela'],
+  ]) {
+    const index = lessons.findIndex(lesson => lesson.id === intro);
+    assert.ok(index >= 0);
+    assert.equal(lessons[index + 1]?.id, next);
+  }
+  const examples = lessons.flatMap(lesson => lesson.codeExamples);
+  assert.equal(examples.length, 95);
+  assert.equal(new Set(examples.map(example => example.usage)).size, examples.length);
+  assert.ok(searchCurriculum('uma senha, preserve').some(hit => hit.lessonId === 'java-ler-chamadas'));
+  assert.ok(searchCurriculum('um recibo simples').some(hit => hit.lessonId === 'java-primeiro-programa'));
+});
+
 test('React Native guides lead from the original Java API to a complete backend challenge', () => {
   const java = TRACKS.find(track => track.id === 'java-backend')!;
   const integration = java.modules.at(-1)!;
   assert.equal(java.modules[2].lessons.at(-1)?.id, 'java-projeto-diario');
   assert.equal(integration.id, 'java-mod-4');
-  assert.equal(integration.lessons.filter(lesson => lesson.practice).length, 7);
+  assert.equal(integration.lessons.filter(lesson => lesson.practice).length, 8);
   assert.ok(integration.lessons.some(lesson => lesson.httpWalkthrough));
   assert.ok(searchCurriculum('onChangeText').some(hit => hit.lessonId === 'java-rn-estado'));
   const examples = java.lessons.flatMap(lesson => lesson.codeExamples);
@@ -179,7 +199,7 @@ test('each Java lab includes two runnable examples with explanations and expecte
   const java = TRACKS.find(track => track.id === 'java-backend')!;
   const labs = java.lessons.filter(lesson =>
     lesson.codeExamples.some(example => example.id === lesson.id + '-main') || lesson.moduleId === 'java-websockets');
-  assert.equal(labs.length, 26);
+  assert.equal(labs.length, 29);
   for (const lab of labs) {
     assert.ok(lab.codeExamples[0].expectedOutput, lab.title);
     const runnable = lab.codeExamples.filter(example =>

@@ -116,6 +116,27 @@ System.out.println(media + " resto " + pontos % dias);`, output: '3.5 resto 1',
     answers: [['4.0 resto 1', 'A parte fracionária só seria perdida se os dois valores ainda fossem inteiros durante a divisão.'], ['4.5 resto 0', 'A conversão vale apenas para a divisão. Na operação de resto os dois valores continuam inteiros.'], ['4.5 resto 1', '9.0 dividido por 2 dá 4.5. Na conta inteira, 2 vezes 4 dá 8 e sobra 1.']], correct: 'c',
   }),
   lab(1, {
+    slug: 'ler-chamadas', title: 'Como ler uma chamada de método',
+    goal: 'Limpe o nome de um curso e descubra qual informação passa de uma instrução para a outra.',
+    analogy: 'Em uma ficha, o nome digitado é o original. Você pode preparar uma etiqueta mais curta sem mudar a ficha.',
+    terms: [['Receptor', 'Valor sobre o qual uma operação é executada.'], ['Método', 'Operação com nome que podemos chamar.'], ['Retorno', 'Valor entregue à expressão que fez a chamada.']],
+    theory: 'Em curso.strip(), leia primeiro o receptor curso, depois a operação strip e por fim os parênteses. Mesmo quando não há argumentos, os parênteses são necessários para chamar um método. Em curso.startsWith("Ja"), o texto dentro deles é um argumento. As aspas fazem parte da escrita do programa, mas não do valor recebido.',
+    trace: 'Uma chamada pode virar a entrada de outra. Em System.out.println(curso.length()), Java calcula o tamanho antes de imprimi-lo. A anotação informal String.strip() em um manual indica um método de String. Para usá-lo aqui, escreva o nome da variável de texto antes do ponto. String pertence a java.lang, pacote disponível sem import.',
+    mistake: 'Executar curso.strip() e depois imprimir curso esperando que ele tenha mudado.',
+    body: `String curso = "  Java  ";
+String etiqueta = curso.strip();
+int tamanho = etiqueta.length();
+System.out.println(curso.length());
+System.out.println(etiqueta);
+System.out.println(tamanho);`,
+    output: '8\nJava\n4',
+    exercise: 'No primeiro programa, troque o texto por "  Java Web  ". Preveja os dois tamanhos e confira se o espaço interno permanece.',
+    solution: 'O original tem 12 posições. strip remove quatro espaços das pontas. A etiqueta Java Web mantém o espaço interno e length devolve 8. Para obter o mesmo tamanho sem a variável intermediária, use curso.strip().length().',
+    api: 'java.base/java/lang/String', question: 'O que será impresso se o retorno de strip for descartado?',
+    context: 'String nome = " SQL ";\nnome.strip();\nSystem.out.println(nome.length());',
+    answers: [['3', 'Esse seria o tamanho do texto devolvido por strip.'], ['5', 'nome ainda contém três letras e dois espaços.'], ['0', 'Descartar um retorno não apaga a variável original.']], correct: 'b',
+  }),
+  lab(1, {
     slug: 'entrada', title: 'Entrada pelo terminal, String e condições',
     goal: 'Leia uma linha e decida se uma inscrição é válida.',
     analogy: 'Um formulário recebe texto mesmo quando o campo representa uma quantidade.',
@@ -158,6 +179,28 @@ System.out.println(resumo);`, output: '45 min',
     solution: 'Declare int[][] semanas = {{15, 0, 30}, {20}}; e use for (int[] semana : semanas) for (int m : semana) total += m; a partir de zero. Resultado 65.',
     api: 'java.base/java/util/Arrays', question: 'Qual é o resultado para um vetor vazio?', context: 'int[] minutos = {};',
     answers: [['Erro de índice', 'O teste impede o primeiro acesso.'], ['Pausa', 'O total permanece zero.'], ['0 min', 'O case 0 tem prioridade sobre default.']], correct: 'b',
+  }),
+  lab(1, {
+    slug: 'criar-metodos', title: 'Escreva seu primeiro método com parâmetros e retorno',
+    goal: 'Extraia o cálculo de minutos restantes para reutilizá-lo no diário e em um aviso de meta.',
+    analogy: 'Uma calculadora recebe dois números e entrega um resultado. Você escolhe se escreve o resultado ou usa o número em outra conta.',
+    terms: [['Declaração', 'Parte que define o nome, os parâmetros e o corpo da operação.'], ['Chamada', 'Instrução ou expressão que pede a execução da operação.'], ['void', 'Indica que o método termina sem entregar um valor.']],
+    theory: 'Escreva a declaração dentro de Main e fora de main. Antes do nome, static permite chamar a rotina a partir de main sem preparar uma instância. int indica o tipo do resultado. Dentro dos parênteses escreva tipo e nome para cada entrada, separando as entradas por vírgulas. As chaves agrupam as instruções que vão rodar em cada chamada.',
+    trace: 'Leia primeiro main. A execução entra em faltam quando encontra a chamada. A ordem dos argumentos determina quem recebe cada valor. return termina a chamada imediatamente. O fluxo continua onde o método foi chamado e o resultado pode ser guardado com =. Uma variável criada dentro de faltam só pode ser usada no bloco em que foi declarada, após a declaração.',
+    mistake: 'Declarar faltam dentro das chaves de main. Os dois métodos devem ficar lado a lado na classe.',
+    members: `static int faltam(int meta, int feitos) {
+    int diferenca = meta - feitos;
+    if (diferenca < 0) return 0;
+    return diferenca;
+}`,
+    body: `int hoje = faltam(60, 25);
+System.out.println(hoje);
+System.out.println(faltam(60, 70));`,
+    output: '35\n0',
+    exercise: 'Adicione duas chamadas para uma meta de 90 minutos. Em uma o aluno estudou 90 e na outra estudou 15. Mostre o resultado de cada uma.',
+    solution: 'Dentro de main acrescente System.out.println(faltam(90, 90)); e System.out.println(faltam(90, 15));. A primeira imprime 0 e a segunda 75. A mesma declaração atende às duas chamadas.',
+    api: 'java.base/java/lang/Math', question: 'Qual valor fica guardado em saldo antes da impressão?', context: 'int saldo = faltam(45, 20);',
+    answers: [['25', 'O método devolve a diferença positiva e a atribuição a guarda.'], ['45', '45 entra como meta, o primeiro parâmetro.'], ['Nada', 'A chamada tem retorno int mesmo sem println.']], correct: 'a',
   }),
   lab(1, {
     slug: 'metodos', title: 'Métodos, escopo, sobrecarga e passagem por valor',
@@ -463,6 +506,24 @@ export const engineering = [
     solution: 'Procure curso/Main.class e META-INF/MANIFEST.MF. O manifesto contém a classe inicial curso.Main.',
     api: 'java.base/java/lang/Module', question: 'Qual opção usa o nome completo da classe?', context: 'out/curso/Main.class',
     answers: [['java curso/Main.class', 'O carregador espera um nome de classe.'], ['java -cp out curso.Main', 'out é a raiz do pacote.'], ['java -cp out Main', 'Falta o pacote curso.']], correct: 'b',
+  }),
+  lab(2, {
+    slug: 'bibliotecas', title: 'JDK, bibliotecas e frameworks • quem chama quem?',
+    goal: 'Reconheça a origem de uma classe e veja como entregar uma regra sua a um código que outra pessoa escreveu.',
+    analogy: 'Você consulta o calendário quando precisa. Já um lembrete executa a ação escolhida quando chega o horário. Nos dois casos importa saber quem inicia a ação.',
+    terms: [['API', 'Conjunto de operações e tipos que um componente oferece para quem o usa.'], ['Biblioteca', 'Código reutilizável que pode ser chamado pelo programa.'], ['Callback', 'Função fornecida para outra rotina chamar quando precisar.'], ['Framework', 'Estrutura que organiza o ciclo de execução da aplicação e chama o código que você registra.']],
+    theory: 'O JDK traz o compilador e a biblioteca padrão. java.util.List já está disponível no JDK 21. Uma biblioteca externa, como Jackson para ler JSON, precisa estar entre as dependências do projeto. O import só permite abreviar o nome. Se a dependência não estiver disponível, escrever import não resolve o erro de compilação.',
+    trace: 'No primeiro programa, main escolhe quando chamar Collections.frequency. No segundo, main entrega uma função a forEach e a biblioteca chama essa função para cada elemento. É possível usar callbacks em uma biblioteca comum. Um framework vai além e organiza o fluxo geral. Por exemplo, no Spring MVC o servidor recebe o pedido, escolhe seu método pela rota e chama esse método com os dados recebidos.',
+    mistake: 'Adicionar um servidor e várias dependências para uma transformação de lista que já existe no JDK.',
+    imports: 'import java.util.Collections;\nimport java.util.List;',
+    body: `List<String> acessos = List.of("Java", "SQL", "Java");
+int visitas = Collections.frequency(acessos, "Java");
+System.out.println(visitas);`,
+    output: '2',
+    exercise: 'Use o segundo exemplo para listar apenas os cursos que começam com J. Em seguida, conte quantas ocorrências exatas de Java existem na lista original.',
+    solution: 'Troque o corpo da lambda por { if (nome.startsWith("J")) System.out.println(nome); }. Após o forEach use System.out.println(java.util.Collections.frequency(cursos, "Java"));. A saída será Java, JDBC e 1. O prefixo e a igualdade exata respondem a perguntas diferentes.',
+    api: 'java.base/java/util/Collections', question: 'Quem chama a função que recebe nome nesta linha?', context: 'cursos.forEach(nome -> System.out.println(nome));',
+    answers: [['O compilador, durante o import', 'O import serve para resolver nomes.'], ['Um servidor Spring', 'Esse exemplo só depende do JDK.'], ['O método forEach durante o percurso', 'O código fornece a ação e a biblioteca entrega um elemento por vez.']], correct: 'c',
   }),
   lab(2, {
     extraExamples: mavenSetup,

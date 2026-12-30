@@ -9,6 +9,33 @@ interface Example {
 }
 
 const examples: Record<string, Example> = {
+  'ler-chamadas': {
+    title: 'Verifique o prefixo de uma etiqueta',
+    plan: 'Compare o texto original e o resultado da limpeza antes de procurar o prefixo.',
+    code: `String rotulo = "  Java Web";
+System.out.println(rotulo.startsWith("Java"));
+System.out.println(rotulo.strip().startsWith("Java"));`,
+    output: 'false\ntrue', check: 'Troque Java por java apenas no argumento. startsWith diferencia maiúsculas e minúsculas.',
+  },
+  'criar-metodos': {
+    title: 'Aviso de meta sem valor de retorno',
+    plan: 'Separe o trabalho de escrever uma frase do trabalho de calcular um número.',
+    code: `static void avisar(String pessoa, int minutos) {
+    System.out.println(pessoa + " estudou " + minutos + " min");
+}
+public static void main(String[] args) {
+    avisar("Ana", 25);
+    avisar("Bia", 40);
+}`,
+    output: 'Ana estudou 25 min\nBia estudou 40 min', check: 'Tente int n = avisar("Ana", 25);. O compilador recusa guardar um resultado void. Retire a atribuição para voltar a compilar.',
+  },
+  bibliotecas: {
+    title: 'Uma ação para cada curso',
+    plan: 'Observe em qual parte você define a ação e quem escolhe o próximo nome.',
+    code: `var cursos = java.util.List.of("Java", "SQL", "JDBC");
+cursos.forEach(nome -> System.out.println(nome));`,
+    output: 'Java\nSQL\nJDBC', check: 'A lista controla o percurso. Se a ação precisar parar na primeira correspondência, considere um for com break.',
+  },
   'primeiro-programa': {
     title: 'Imprima uma ficha em duas linhas',
     plan: 'Leia de cima para baixo. print escreve sem mudar de linha. println termina a linha depois de escrever o argumento. Tente prever onde ficará o texto Java.',
