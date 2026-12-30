@@ -29,9 +29,9 @@ function AppShell() {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     if (activeRoute.kind === 'dashboard') {
-      document.title = 'Dashboard Semanal | OrganizationPlace';
+      document.title = 'Meus estudos | OrganizationPlace';
     } else if (activeRoute.kind === 'chat') {
-      document.title = 'Chat E2EE & Tradução | OrganizationPlace';
+      document.title = 'Conversas | OrganizationPlace';
     } else {
       const tr = TRACKS.find((t) => t.id === activeRoute.trackId);
       document.title = `${tr?.title || 'Trilha'} | OrganizationPlace`;
@@ -64,6 +64,7 @@ function AppShell() {
       {/* Right Column: Strict Minimal Header + Main Study Landmark */}
       <View style={{ flex: 1, minWidth: 0, height: '100%', overflow: 'hidden' }}>
         <HeaderBar
+          onOpenMenu={() => setDrawerExpanded(true)}
           onSelectSearchResult={(trackId, lessonId) =>
             setActiveRoute({ kind: 'track', trackId, lessonId })
           }

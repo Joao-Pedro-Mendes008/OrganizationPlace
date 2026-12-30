@@ -114,3 +114,20 @@ html.a11y-reduced-motion *::after {
 dialog::backdrop {
   background: rgba(1, 4, 9, 0.78);
 }
+
+/* Keep typography consistent in native-web text, inputs and dialogs. */
+#root [dir], dialog [dir], input, button {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+#root [role="button"], dialog [role="button"], button {
+  cursor: pointer;
+  transition: filter 120ms ease, box-shadow 120ms ease;
+}
+@media (hover: hover) {
+  [role="button"]:not([aria-disabled="true"]):hover, button:enabled:hover {
+    box-shadow: inset 0 0 0 100vmax rgba(128, 148, 165, .10);
+  }
+}
+[role="button"][aria-disabled="true"] {
+  cursor: default;
+}

@@ -1,3 +1,4 @@
+import { AccountError } from '../utils/accountError';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
@@ -15,7 +16,6 @@ import {
   callSpringApi,
   fetchRemoteTwoFactorFlag,
   loadSpringTokensFromStorage,
-  probeSpringHealth,
   setSpringTokens,
   syncUserAndInviteToFirestore,
 } from '../services/apiClient';
@@ -42,8 +42,6 @@ interface AuthContextValue {
   user: UserProfile | null;
   firebaseUid: string | null;
   identityKeys: IdentityKeyPairSerialized | null;
-  springOnline: boolean;
-  springMemoryMb?: number;
   pendingTwoFactor: PendingTwoFactorChallenge | null;
   registerAccount: (input: {
     fullName: string;
@@ -58,11 +56,10 @@ interface AuthContextValue {
   beginTwoFactorSetup: () => Promise<{ secret: string; otpauthUri: string }>;
   confirmTwoFactorEnable: (secret: string, code: string) => Promise<{ backupCodes: string[] }>;
   disableTwoFactor: (code: string) => Promise<void>;
-  requestPasswordRecovery: (email: string) => Promise<{ message: string; springResetToken?: string }>;
+  requestPasswordRecovery: (email: string) => Promise<{ message: string }>;
   completeSpringPasswordReset: (resetToken: string, newPassword: string) => Promise<void>;
   updatePreferredLanguage: (lang: SupportedLanguage) => Promise<void>;
   logout: () => Promise<void>;
-  refreshBackendStatus: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -147,8 +144,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
   const [firebaseUid, setFirebaseUid] = useState<string | null>(null);
   const [identityKeys, setIdentityKeys] = useState<IdentityKeyPairSerialized | null>(null);
-  const [springOnline, setSpringOnline] = useState(false);
-  const [springMemoryMb, setSpringMemoryMb] = useState<number | undefined>(undefined);
   const [pendingTwoFactor, setPendingTwoFactor] = useState<PendingTwoFactorChallenge | null>(null);
 
   const saveUserSession = useCallback((profile: UserProfile | null) => {
@@ -159,16 +154,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, []);
 
-  const refreshBackendStatus = useCallback(async () => {
-    const health = await probeSpringHealth();
-    setSpringOnline(health.online);
-    setSpringMemoryMb(health.usedMemoryMb);
-  }, []);
-
   useEffect(() => {
     loadSpringTokensFromStorage();
     getOrCreateDeviceIdentityKeys().then(setIdentityKeys);
-    refreshBackendStatus();
 
     const unsub = onAuthStateChanged(firebaseAuth, async (fbUser) => {
       if (fbUser) {
@@ -205,7 +193,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
     return () => unsub();
-  }, [refreshBackendStatus, pendingTwoFactor]);
+  }, [pendingTwoFactor]);
 
   const registerAccount = useCallback(
     async (input: { fullName: string; email: string; password: string; phone: string }) => {
@@ -225,10 +213,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch (fbErr: unknown) {
         const code = (fbErr as { code?: string })?.code || '';
         if (code === 'auth/email-already-in-use') {
-          throw new Error('Este e-mail já está cadastrado. Faça login ou recupere sua senha.');
+          throw new AccountError('Este e-mail já está cadastrado. Faça login ou recupere sua senha.');
         }
         if (code === 'auth/weak-password') {
-          throw new Error('A senha deve conter no mínimo 8 caracteres seguros.');
+          throw new AccountError('A senha deve conter no mínimo 8 caracteres seguros.');
         }
       }
 
@@ -247,7 +235,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (springRes.ok && springRes.data) {
-        setSpringOnline(true);
         setSpringTokens(springRes.data.accessToken, springRes.data.refreshToken);
         await callSpringApi('/api/auth/keys', {
           method: 'PUT',
@@ -312,7 +299,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (!fbSucceeded && !springRes.ok) {
-        throw new Error('E-mail ou senha inválidos.');
+        throw new AccountError('E-mail ou senha inválidos.');
       }
 
       const effectiveUid = fbUid || springRes.data?.user?.userId || cleanEmail;
@@ -346,7 +333,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (springRes.ok && springRes.data?.accessToken) {
-        setSpringOnline(true);
         setSpringTokens(springRes.data.accessToken, springRes.data.refreshToken || null);
       }
       if (fbUid) setFirebaseUid(fbUid);
@@ -412,7 +398,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (springRes.ok && springRes.data?.accessToken) {
-      setSpringOnline(true);
       setSpringTokens(springRes.data.accessToken, springRes.data.refreshToken || null);
     }
     setFirebaseUid(gUser.uid);
@@ -424,7 +409,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const verifyTwoFactorChallenge = useCallback(
     async (code: string) => {
-      if (!pendingTwoFactor) throw new Error('Nenhum desafio 2FA pendente.');
+      if (!pendingTwoFactor) throw new AccountError('Nenhum desafio 2FA pendente.');
       const cleanCode = code.trim().toUpperCase();
 
       if (pendingTwoFactor.preAuthToken) {
@@ -440,7 +425,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }),
         });
         if (!res.ok || !res.data) {
-          throw new Error('Código 2FA inválido ou sessão revogada.');
+          throw new AccountError('Código 2FA inválido ou sessão revogada.');
         }
         setSpringTokens(res.data.accessToken, res.data.refreshToken);
       } else {
@@ -449,14 +434,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           pendingTwoFactor.pendingProfile.email
         );
         if (!vault) {
-          throw new Error(
-            'Esta conta exige verificação 2FA no servidor Spring Boot (aguarde o servidor despertar ou use o dispositivo autenticador vinculado).'
+          throw new AccountError(
+            'Não foi possível verificar sua conta. Tente novamente em alguns instantes.'
           );
         }
         const validTotp = await verifyTotpClient(vault.secret, cleanCode);
         const backupIdx = vault.backupCodes.indexOf(cleanCode);
         if (!validTotp && backupIdx < 0) {
-          throw new Error('Código TOTP de 6 dígitos ou código de reserva inválido.');
+          throw new AccountError('Código TOTP de 6 dígitos ou código de reserva inválido.');
         }
         if (backupIdx >= 0) {
           vault.backupCodes.splice(backupIdx, 1);
@@ -480,7 +465,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const beginTwoFactorSetup = useCallback(async () => {
-    if (!user) throw new Error('Faça login antes de configurar 2FA.');
+    if (!user) throw new AccountError('Faça login antes de configurar 2FA.');
     const springRes = await callSpringApi<{ secret: string; otpauthUri: string }>('/api/auth/2fa/setup', {
       method: 'POST',
     });
@@ -496,7 +481,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const confirmTwoFactorEnable = useCallback(
     async (secret: string, code: string) => {
-      if (!user) throw new Error('Sessão expirada.');
+      if (!user) throw new AccountError('Sessão expirada.');
       const springRes = await callSpringApi<{ twoFactorEnabled: boolean; backupCodes: string[] }>(
         '/api/auth/2fa/enable',
         {
@@ -510,7 +495,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         backupCodes = springRes.data.backupCodes;
       } else {
         const ok = await verifyTotpClient(secret, code);
-        if (!ok) throw new Error('Código de 6 dígitos incorreto. Verifique o relógio do autenticador.');
+        if (!ok) throw new AccountError('Código de 6 dígitos incorreto. Verifique o relógio do autenticador.');
         backupCodes = Array.from({ length: 6 }, () => {
           const p1 = Math.random().toString(36).slice(2, 6).toUpperCase();
           const p2 = Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -537,7 +522,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const vault = await readEncryptedVault(salt, user.email);
       if (vault) {
         const ok = await verifyTotpClient(vault.secret, code);
-        if (!ok) throw new Error('Código 2FA inválido.');
+        if (!ok) throw new AccountError('Código 2FA inválido.');
       }
       await callSpringApi('/api/auth/2fa/disable', {
         method: 'POST',
@@ -563,7 +548,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       firebaseSent = true;
     } catch {}
 
-    const springRes = await callSpringApi<{ message: string; resetToken?: string }>(
+    const springRes = await callSpringApi<unknown>(
       '/api/auth/password/forgot',
       {
         method: 'POST',
@@ -571,11 +556,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     );
 
+    if (!firebaseSent && !springRes.ok) throw new AccountError('Não foi possível solicitar a recuperação.');
     return {
-      message: firebaseSent
-        ? `Link oficial de recuperação enviado pelo Firebase Auth para ${clean}.`
-        : springRes.data?.message || 'Solicitação de recuperação processada com sucesso.',
-      springResetToken: springRes.data?.resetToken,
+      message: 'Se houver uma conta com esse e-mail, verifique sua caixa de entrada e siga as instruções.',
     };
   }, []);
 
@@ -585,7 +568,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify({ resetToken: resetToken.trim(), newPassword }),
     });
     if (!res.ok) {
-      throw new Error(res.error || 'Token de redefinição inválido ou expirado.');
+      throw new AccountError('Código de recuperação inválido ou expirado.');
     }
   }, []);
 
@@ -619,8 +602,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       firebaseUid,
       identityKeys,
-      springOnline,
-      springMemoryMb,
       pendingTwoFactor,
       registerAccount,
       loginAccount,
@@ -634,14 +615,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       completeSpringPasswordReset,
       updatePreferredLanguage,
       logout,
-      refreshBackendStatus,
     }),
     [
       user,
       firebaseUid,
       identityKeys,
-      springOnline,
-      springMemoryMb,
       pendingTwoFactor,
       registerAccount,
       loginAccount,
@@ -655,7 +633,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       completeSpringPasswordReset,
       updatePreferredLanguage,
       logout,
-      refreshBackendStatus,
     ]
   );
 

@@ -705,7 +705,7 @@ CREATE POLICY tenant_isolation_policy ON workspace_notes
           {
             heading: 'Firestore NoSQL + Redis Cache-Aside Sem Cache Stampede',
             content:
-              'No **Cloud Firestore** (usado neste próprio projeto!), regras de segurança se aplicam ao **documento inteiro**: por isso separamos `users/{uid}` (dono apenas) de `publicProfiles/{uid}` (sem PII). Já o **Redis** atua como cache de sub-milissegundo na frente do MySQL/Postgres usando **Cache-Aside** (`GET` -> miss -> busca SQL -> `SET EX` com **TTL Jitter aleatório** para evitar Cache Stampede quando mil chaves expiram no mesmo segundo).',
+              'No **Cloud Firestore**, regras de segurança se aplicam ao **documento inteiro**: por isso separamos `users/{uid}` (dono apenas) de `publicProfiles/{uid}` (sem PII). Já o **Redis** atua como cache de sub-milissegundo na frente do MySQL/Postgres usando **Cache-Aside** (`GET` -> miss -> busca SQL -> `SET EX` com **TTL Jitter aleatório** para evitar Cache Stampede quando mil chaves expiram no mesmo segundo).',
             keyTakeaways: [
               'Ao alterar dados no MySQL, invalide (`DEL`) a chave no Redis após o commit.',
               'No Firestore, valide tipo e `.size()` em todas as strings/listas tanto em `create` quanto em `update` para evitar ataques de 1 MB.',

@@ -21,9 +21,9 @@ import java.util.Map;
 public class GamificationService {
 
     private static final List<ShopCatalogItem> CATALOG = List.of(
-            new ShopCatalogItem("frame-primer-default", "Borda Graphite Primer", "frame", 0, "Common"),
+            new ShopCatalogItem("frame-primer-default", "Borda grafite", "frame", 0, "Common"),
             new ShopCatalogItem("title-initiate", "Dev em Formação", "title", 0, "Common"),
-            new ShopCatalogItem("banner-primer-dark", "Canvas GitHub Dark", "banner", 0, "Common"),
+            new ShopCatalogItem("banner-primer-dark", "Fundo grafite", "banner", 0, "Common"),
             new ShopCatalogItem("badge-starter-commit", "First Commit", "badge", 0, "Common"),
             new ShopCatalogItem("frame-commit-green", "Anel Commit Verified", "frame", 150, "Rare"),
             new ShopCatalogItem("frame-jvm-amber", "Anel JVM Virtual Thread", "frame", 300, "Epic"),

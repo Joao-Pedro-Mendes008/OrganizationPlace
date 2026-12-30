@@ -68,7 +68,8 @@ export function AccessibleDialog({
           borderRadius: 10,
           backgroundColor: palette.surface,
           color: palette.text,
-          overflow: 'hidden',
+          overflowY: 'auto',
+          overflowX: 'hidden',
           boxShadow: '0 20px 50px rgba(0, 0, 0, 0.55)',
         }}
       >

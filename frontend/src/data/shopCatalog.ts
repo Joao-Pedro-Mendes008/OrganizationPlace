@@ -4,9 +4,9 @@ export const SHOP_CATALOG: ShopItem[] = [
   // Default starter items (0 EXP)
   {
     id: 'frame-primer-default',
-    name: 'Borda Graphite Primer',
+    name: 'Borda grafite',
     category: 'frame',
-    description: 'Anel padrão discreto inspirado no tema escuro do GitHub.',
+    description: 'Contorno fino em cinza grafite.',
     costExp: 0,
     previewToken: '#30363d',
     rarity: 'Common',
@@ -22,7 +22,7 @@ export const SHOP_CATALOG: ShopItem[] = [
   },
   {
     id: 'banner-primer-dark',
-    name: 'Canvas GitHub Dark',
+    name: 'Fundo grafite',
     category: 'banner',
     description: 'Cabeçalho de perfil sóbrio com grade técnica de alta legibilidade.',
     costExp: 0,
@@ -44,7 +44,7 @@ export const SHOP_CATALOG: ShopItem[] = [
     id: 'frame-commit-green',
     name: 'Anel Commit Verified',
     category: 'frame',
-    description: 'Borda verde inspirada em commits assinados por GPG no GitHub.',
+    description: 'Contorno verde para o avatar.',
     costExp: 150,
     previewToken: '#2ea043',
     rarity: 'Rare',
@@ -120,7 +120,7 @@ export const SHOP_CATALOG: ShopItem[] = [
     id: 'banner-primer-matrix',
     name: 'Contribution Graph Matrix',
     category: 'banner',
-    description: 'Padrão sutil inspirado no gráfico anual de contribuições.',
+    description: 'Fundo com pequenos quadrados verdes.',
     costExp: 200,
     previewToken: 'matrix-green',
     rarity: 'Rare',

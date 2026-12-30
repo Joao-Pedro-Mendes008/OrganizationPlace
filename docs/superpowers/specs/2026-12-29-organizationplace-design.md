@@ -10,9 +10,9 @@
 
 Developers entering the backend job market frequently encounter shallow tutorials that skip production realities: secure authentication, PII protection, relational indexing, concurrency/parallelism, ETL data pipelines, WebSocket backpressure, and frontend-backend contract integration.
 
-**OrganizationPlace** is a GitHub-inspired study organization and developer mastery platform focused on backend engineering and frontend-backend integration. It combines:
+**OrganizationPlace** is a study organization and developer mastery platform focused on backend engineering and frontend-backend integration. It combines:
 1. **Market-ready curriculum** across **5 tracks** (Backend Java, Backend Python, Backend JavaScript/TypeScript, Relational MySQL & Multi-Model Databases, and Git/GitHub Market Workflows) plus deep interactive modules on **Backend Security, ETL, WebSockets, and Parallelism**—each with real production code, official documentation links, architectural anti-patterns vs. production patterns ("macetes seguros"), and interactive challenges.
-2. **GitHub-inspired study ergonomics**: weekly performance dashboard, contribution & challenge matrix, EXP progression, and a profile customization store where earned EXP unlocks developer frames, titles, banners, and badges.
+2. **Study dashboard**: weekly performance dashboard, contribution & challenge matrix, EXP progression, and a profile customization store where earned EXP unlocks developer frames, titles, banners, and badges.
 3. **Peer study rooms with End-to-End Encrypted (E2EE) WebSockets & Automatic Translation**: invite-based contact/room system using client-side ECDH P-256 + AES-256-GCM encryption so the server never sees plaintext, paired with post-decryption automatic translation for cross-language collaboration.
 
 ---
@@ -34,7 +34,7 @@ Developers entering the backend job market frequently encounter shallow tutorial
 - Public uninvited chat discovery (all chat connections require an explicit invite code/handshake).
 
 ### Anti-Goals (Failure Modes Even If Technically Functional)
-- **No "AI Slop" aesthetics**: zero purple-pink neon gradients, zero glassmorphic blur soup, zero fake marketing fluff, zero decorative emoji clutter. Use authentic GitHub Primer-inspired developer aesthetics (`#0d1117` / `#161b22` / `#30363d` dark tokens, `#ffffff` / `#f6f8fa` / `#d0d7de` light tokens, crisp 1px borders, monospace code typography, high-contrast status indicators).
+- Use readable typography, consistent spacing and a restrained palette in both themes.
 - **No server-side plaintext in E2EE chat**: the backend WebSocket relay and Firestore messages collection must never receive or store plaintext chat bodies.
 - **No Render OOM crashes or cold-start lockups**: backend JVM memory must remain well below 512 MB, and the Vercel frontend must remain responsive via dual-transport Firebase sync even while Render spins up from idle.
 
@@ -129,7 +129,7 @@ Every track includes **Foundations**, **Framework/Library Implementation**, **Pr
 
 ### 4.4 Weekly Dashboard, EXP & Profile Customization Store
 - **Weekly Performance Dashboard**:
-  - Tracks daily EXP earned, lessons completed, and challenges solved across the last 7 days (`Seg`–`Dom`) plus a 28-day GitHub-style activity grid, current study streak, and track completion rings/bars.
+  - Tracks daily EXP earned, lessons completed, and challenges solved across the last 7 days (`Seg`–`Dom`) with progress bars for each learning track.
 - **EXP Rewards (Idempotent per activity ID)**:
   - Completing a Lesson: `+120 EXP`
   - Passing a Track Code/Architecture Challenge: `+250 EXP`

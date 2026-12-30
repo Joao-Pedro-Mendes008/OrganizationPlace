@@ -1,6 +1,6 @@
 # OrganizationPlace
 
-Plataforma de organização de estudos e formação profissional em **Engenharia Backend, Segurança, Bancos de Dados e Integração Backend ↔ Frontend**, inspirada na ergonomia técnica do próprio **GitHub**.
+Plataforma de organização de estudos e formação profissional em **Engenharia Backend, Segurança, Bancos de Dados e Integração Backend ↔ Frontend**.
 
 [![Deploy Backend to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Joao-Pedro-Mendes008/OrganizationPlace)
 

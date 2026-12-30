@@ -34,23 +34,23 @@ interface ThemeAndA11yContextValue {
 }
 
 const DARK_PALETTE: ThemePalette = {
-  bg: '#0d1117',
-  surface: '#161b22',
-  elevated: '#21262d',
-  border: '#30363d',
+  bg: '#101418',
+  surface: '#171c21',
+  elevated: '#252c33',
+  border: '#30383f',
   text: '#e6edf3',
-  muted: '#8b949e',
-  accent: '#2f81f7',
-  success: '#3fb950',
-  warning: '#d29922',
+  muted: '#a2aeb8',
+  accent: '#81b9f9',
+  success: '#70d6b1',
+  warning: '#e4b863',
   danger: '#f85149',
   codeBg: '#010409',
 };
 
 const DARK_HIGH_CONTRAST: ThemePalette = {
   bg: '#010409',
-  surface: '#0d1117',
-  elevated: '#161b22',
+  surface: '#101418',
+  elevated: '#171c21',
   border: '#7d8590',
   text: '#ffffff',
   muted: '#cdd9e5',
@@ -62,17 +62,17 @@ const DARK_HIGH_CONTRAST: ThemePalette = {
 };
 
 const LIGHT_PALETTE: ThemePalette = {
-  bg: '#ffffff',
-  surface: '#f6f8fa',
+  bg: '#f7f9fb',
+  surface: '#ffffff',
   elevated: '#eaeef2',
   border: '#d0d7de',
   text: '#1f2328',
   muted: '#59636e',
   accent: '#0969da',
-  success: '#1a7f37',
+  success: '#116b53',
   warning: '#9a6700',
   danger: '#cf222e',
-  codeBg: '#0d1117',
+  codeBg: '#101418',
 };
 
 const LIGHT_HIGH_CONTRAST: ThemePalette = {
@@ -86,7 +86,7 @@ const LIGHT_HIGH_CONTRAST: ThemePalette = {
   success: '#116329',
   warning: '#7d4e00',
   danger: '#a40e26',
-  codeBg: '#0d1117',
+  codeBg: '#101418',
 };
 
 const ThemeAndA11yContext = createContext<ThemeAndA11yContextValue | null>(null);

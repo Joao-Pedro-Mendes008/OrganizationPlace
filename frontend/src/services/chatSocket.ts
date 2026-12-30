@@ -14,33 +14,25 @@ export class DualE2eeChatTransport {
   private seenMessageIds = new Set<string>();
   private firestoreUnsub: (() => void) | null = null;
   private onFrame: FrameListener;
-  private onStatusChange: (status: 'ws-connected' | 'firebase-e2ee-relay' | 'connecting') => void;
 
-  constructor(
-    onFrame: FrameListener,
-    onStatusChange: (status: 'ws-connected' | 'firebase-e2ee-relay' | 'connecting') => void
-  ) {
+  constructor(onFrame: FrameListener) {
     this.onFrame = onFrame;
-    this.onStatusChange = onStatusChange;
   }
 
   connectWebSocket() {
     this.closedManually = false;
     const { accessToken } = loadSpringTokensFromStorage();
     if (!accessToken || typeof WebSocket === 'undefined') {
-      this.onStatusChange('firebase-e2ee-relay');
       return;
     }
 
     try {
-      this.onStatusChange('connecting');
       const wsBase = SPRING_API_BASE_URL.replace(/^http/, 'ws');
       const socket = new WebSocket(`${wsBase}/ws/chat?token=${encodeURIComponent(accessToken)}`);
       this.ws = socket;
 
       socket.onopen = () => {
         this.reconnectAttempt = 0;
-        this.onStatusChange('ws-connected');
         this.startHeartbeat();
       };
 
@@ -65,7 +57,6 @@ export class DualE2eeChatTransport {
 
       socket.onclose = () => {
         this.stopHeartbeat();
-        this.onStatusChange('firebase-e2ee-relay');
         if (!this.closedManually && this.reconnectAttempt < 4) {
           const jitter = Math.floor(Math.random() * 600);
           const delay = Math.min(20_000, 1500 * Math.pow(2, this.reconnectAttempt) + jitter);
@@ -73,12 +64,8 @@ export class DualE2eeChatTransport {
           this.reconnectTimer = setTimeout(() => this.connectWebSocket(), delay);
         }
       };
-
-      socket.onerror = () => {
-        this.onStatusChange('firebase-e2ee-relay');
-      };
     } catch {
-      this.onStatusChange('firebase-e2ee-relay');
+      // The room subscription remains available when the socket cannot open.
     }
   }
 

@@ -115,11 +115,6 @@ export async function callSpringApi<T>(
   }
 }
 
-export async function probeSpringHealth(): Promise<{ online: boolean; usedMemoryMb?: number }> {
-  const res = await callSpringApi<{ status: string; usedMemoryMb: number }>('/api/health', { method: 'GET' }, 2500);
-  return { online: res.ok, usedMemoryMb: res.data?.usedMemoryMb };
-}
-
 // =========================================================================
 // Cloud Firestore Direct Persistence (Compliant with deployed firestore.rules)
 // =========================================================================

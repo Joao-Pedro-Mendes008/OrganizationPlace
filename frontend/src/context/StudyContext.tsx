@@ -142,7 +142,7 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
       const activityKey = `lesson:${lessonId}`;
       const res = applyActivityCompletion(progress, activityKey, expReward);
       if (!res.awarded) {
-        showToast('Aula já concluída anteriormente (EXP garantido de forma idempotente).');
+        showToast('Você já concluiu esta aula.');
         return;
       }
       showToast(`Aula concluída! +${expReward} EXP adicionados ao seu perfil.`);
@@ -171,7 +171,7 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
     async (challengeId: string, trackId: TrackId, expReward: number) => {
       const res = applyActivityCompletion(progress, challengeId, expReward);
       if (!res.awarded) {
-        showToast('Desafio já superado anteriormente!');
+        showToast('Você já resolveu este desafio.');
         return;
       }
       showToast(`Desafio técnico aprovado! +${expReward} EXP conquistados.`);

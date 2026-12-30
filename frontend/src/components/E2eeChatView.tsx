@@ -3,13 +3,10 @@ import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions } from 
 import {
   Check,
   Copy,
-  Eye,
   Globe,
-  KeyRound,
   Lock,
   Send,
   UserPlus,
-  Wifi,
 } from 'lucide-react';
 import type { ChatRoom, EncryptedChatFrame, SupportedLanguage } from '../types/domain';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
@@ -35,7 +32,6 @@ interface DecryptedChatMessage {
   decryptedPlaintext: string;
   translatedText?: string;
   showOriginal: boolean;
-  inspectWire: boolean;
 }
 
 export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
@@ -48,9 +44,6 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [autoTranslate, setAutoTranslate] = useState(true);
-  const [transportState, setTransportState] = useState<
-    'ws-connected' | 'firebase-e2ee-relay' | 'connecting'
-  >('firebase-e2ee-relay');
 
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
@@ -107,7 +100,6 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                 decryptedPlaintext: plain,
                 translatedText: translated,
                 showOriginal: false,
-                inspectWire: false,
               },
             ],
           };
@@ -125,7 +117,6 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
       (frame) => {
         processIncomingEncryptedFrame(frame);
       },
-      (st) => setTransportState(st)
     );
     transportRef.current = transport;
     transport.connectWebSocket();
@@ -136,10 +127,10 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
   }, [processIncomingEncryptedFrame]);
 
   useEffect(() => {
-    if (activeRoom && transportRef.current) {
+    if (activeRoom && !activeRoom.roomId.startsWith('sandbox_') && transportRef.current) {
       transportRef.current.subscribeFirestoreRoom(activeRoom.roomId);
     }
-  }, [activeRoom]);
+  }, [activeRoom, processIncomingEncryptedFrame]);
 
   // Load persisted Firestore rooms when signed in
   useEffect(() => {
@@ -164,7 +155,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
 
     const demoRoom: ChatRoom = {
       roomId: 'sandbox_intl_peer_en',
-      name: 'Estudo Internacional: Sarah Jenkins (EN)',
+      name: 'Sarah Jenkins',
       peerName: 'Sarah Jenkins (London, UK)',
       peerInviteCode: 'ORG-UK2026',
       peerPublicKeyJwk: peerKeys.publicKeyJwk,
@@ -198,7 +189,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
 
     await processIncomingEncryptedFrame(welcomeFrame, demoRoom);
     setStatusNotice(
-      `Handshake ECDH P-256 concluído com Sarah (${peerKeys.fingerprint}). Mensagem cifrada com AES-256-GCM e traduzida localmente!`
+      `Conversa de demonstração com Sarah. As respostas são simuladas.`
     );
   };
 
@@ -214,7 +205,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
     }
 
     if (!user) {
-      setStatusNotice('Entre na sua conta para conectar convites reais na nuvem, ou teste a Sala Demo Internacional.');
+      setStatusNotice('Entre para usar um convite ou teste a conversa em inglês.');
       return;
     }
 
@@ -258,9 +249,9 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
       setRooms((prev) => [connectedRoom!, ...prev.filter((r) => r.roomId !== connectedRoom!.roomId)]);
       setActiveRoomId(connectedRoom.roomId);
       setInviteInput('');
-      setStatusNotice(`Conectado com ${connectedRoom.peerName} via troca de chaves ECDH P-256!`);
+      setStatusNotice(`Conversa iniciada com ${connectedRoom.peerName}.`);
     } catch (err: unknown) {
-      setStatusNotice((err as Error)?.message || 'Falha ao aceitar convite.');
+      setStatusNotice('Não foi possível aceitar o convite. Confira o código e tente novamente.');
     }
   };
 
@@ -317,16 +308,6 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
 
   const activeMessages = activeRoom ? messagesByRoom[activeRoom.roomId] || [] : [];
 
-  const toggleMessageWireInspect = (messageId: string) => {
-    if (!activeRoom) return;
-    setMessagesByRoom((prev) => ({
-      ...prev,
-      [activeRoom.roomId]: (prev[activeRoom.roomId] || []).map((m) =>
-        m.frame.messageId === messageId ? { ...m, inspectWire: !m.inspectWire } : m
-      ),
-    }));
-  };
-
   const toggleMessageOriginal = (messageId: string) => {
     if (!activeRoom) return;
     setMessagesByRoom((prev) => ({
@@ -337,7 +318,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
     }));
   };
 
-  const myInviteCode = user?.inviteCode || 'ORG-LOCAL1';
+  const myInviteCode = user?.inviteCode;
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg, padding: width < 640 ? 10 : 20 }}>
@@ -370,35 +351,12 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
               <Lock size={16} color={palette.success} aria-hidden="true" />
-              <Text style={{ color: palette.text, fontSize: 15, fontWeight: '700' }}>
-                Chats de Estudo E2EE
-              </Text>
-            </View>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                paddingHorizontal: 7,
-                paddingVertical: 2,
-                borderRadius: 10,
-                backgroundColor: palette.bg,
-                borderWidth: 1,
-                borderColor: palette.border,
-              }}
-            >
-              <Wifi
-                size={11}
-                color={transportState === 'ws-connected' ? palette.success : palette.accent}
-                aria-hidden="true"
-              />
-              <Text style={{ color: palette.muted, fontSize: 10.5, fontWeight: '600' }}>
-                {transportState === 'ws-connected' ? 'WS Spring' : 'Firestore E2EE'}
+              <Text style={{ color: palette.text, fontSize: 15, fontWeight: '600' }}>
+                Conversas
               </Text>
             </View>
           </View>
 
-          {/* My Invite Code & ECDH Public Key Fingerprint */}
           <View
             style={{
               padding: 10,
@@ -409,54 +367,51 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
               gap: 6,
             }}
           >
-            <Text style={{ color: palette.muted, fontSize: 11, fontWeight: '600' }}>
-              SEU CÓDIGO DE CONVITE & CHAVE ECDH P-256
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ color: palette.text, fontSize: 14, fontWeight: '700', fontFamily: 'monospace' }}>
-                {myInviteCode}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Copiar meu código de convite"
-                onPress={() => {
-                  navigator.clipboard?.writeText(myInviteCode);
-                  setCopiedCode(true);
-                  setTimeout(() => setCopiedCode(false), 1600);
-                }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 4,
-                  paddingHorizontal: 8,
-                  paddingVertical: 4,
-                  borderRadius: 4,
-                  backgroundColor: palette.elevated,
-                }}
-              >
-                {copiedCode ? (
-                  <Check size={12} color={palette.success} aria-hidden="true" />
-                ) : (
-                  <Copy size={12} color={palette.muted} aria-hidden="true" />
-                )}
-                <Text style={{ color: palette.text, fontSize: 11.5, fontWeight: '600' }}>
-                  {copiedCode ? 'Copiado' : 'Copiar'}
+            {myInviteCode ? (
+              <>
+                <Text style={{ color: palette.muted, fontSize: 11, fontWeight: '600' }}>
+                  Seu código de convite
                 </Text>
-              </Pressable>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <KeyRound size={12} color={palette.accent} aria-hidden="true" />
-              <Text style={{ color: palette.muted, fontSize: 11, fontFamily: 'monospace' }}>
-                Key ID: {identityKeys?.fingerprint || 'Gerando...'}
-              </Text>
-            </View>
-            {!user ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600', fontFamily: 'monospace' }}>
+                    {myInviteCode}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Copiar meu código de convite"
+                    onPress={() => {
+                      navigator.clipboard?.writeText(myInviteCode);
+                      setCopiedCode(true);
+                      setTimeout(() => setCopiedCode(false), 1600);
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      paddingHorizontal: 8,
+                      paddingVertical: 4,
+                      borderRadius: 4,
+                      backgroundColor: palette.elevated,
+                    }}
+                  >
+                    {copiedCode ? (
+                      <Check size={12} color={palette.success} aria-hidden="true" />
+                    ) : (
+                      <Copy size={12} color={palette.muted} aria-hidden="true" />
+                    )}
+                    <Text style={{ color: palette.text, fontSize: 11.5, fontWeight: '600' }}>
+                      {copiedCode ? 'Copiado' : 'Copiar'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </>
+            ) : (
               <Pressable accessibilityRole="button" onPress={onOpenAuth}>
                 <Text style={{ color: palette.accent, fontSize: 11.5, fontWeight: '600', marginTop: 2 }}>
-                  Entre na conta para publicar seu convite →
+                  Entre para compartilhar seu convite
                 </Text>
               </Pressable>
-            ) : null}
+            )}
           </View>
 
           {/* Add Peer by Invite Code */}
@@ -488,7 +443,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                 paddingHorizontal: 12,
                 height: 36,
                 borderRadius: 6,
-                backgroundColor: '#238636',
+                backgroundColor: '#137459',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexDirection: 'row',
@@ -496,7 +451,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
               }}
             >
               <UserPlus size={14} color="#ffffff" aria-hidden="true" />
-              <Text style={{ color: '#ffffff', fontSize: 12.5, fontWeight: '700' }}>Conectar</Text>
+              <Text style={{ color: '#ffffff', fontSize: 12.5, fontWeight: '600' }}>Conectar</Text>
             </Pressable>
           </View>
 
@@ -518,7 +473,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
           >
             <Globe size={14} color={palette.accent} aria-hidden="true" />
             <Text style={{ color: palette.text, fontSize: 12, fontWeight: '600' }}>
-              Testar Par Estrangeiro E2EE (EN ↔ PT)
+              Testar conversa em inglês
             </Text>
           </Pressable>
 
@@ -548,11 +503,11 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                     borderColor: selected ? palette.accent : palette.border,
                   }}
                 >
-                  <Text style={{ color: palette.text, fontSize: 13, fontWeight: '700' }}>
-                    {room.peerName}
+                  <Text style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>
+                    {room.roomId.startsWith('sandbox_') ? 'Sarah · Demonstração' : room.peerName}
                   </Text>
                   <Text style={{ color: palette.muted, fontSize: 11, marginTop: 2 }}>
-                    Idioma: {room.peerLang} • AES-256-GCM ({room.peerKeyFingerprint})
+                    Idioma: {room.peerLang}
                   </Text>
                 </Pressable>
               );
@@ -578,7 +533,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
               gap: 10,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 180 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 145 }}>
               {!isWide ? (
                 <Pressable
                   accessibilityRole="button"
@@ -592,15 +547,15 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                     borderColor: palette.border,
                   }}
                 >
-                  <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>← Salas</Text>
+                  <Text style={{ color: palette.text, fontSize: 12, fontWeight: '600' }}>← Voltar</Text>
                 </Pressable>
               ) : null}
               <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ color: palette.text, fontSize: 14.5, fontWeight: '700' }}>
+                <Text numberOfLines={1} style={{ color: palette.text, fontSize: 14.5, fontWeight: '600' }}>
                   {activeRoom ? activeRoom.name : 'Nenhuma sala selecionada'}
                 </Text>
                 <Text numberOfLines={1} style={{ color: palette.muted, fontSize: 11.5 }}>
-                  ECDH P-256 + AES-256-GCM (Zero texto plano no servidor)
+                  {activeRoom?.roomId.startsWith('sandbox_') ? 'Demonstração' : 'Criptografia de ponta a ponta'}
                 </Text>
               </View>
             </View>
@@ -623,7 +578,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
             >
               <Globe size={14} color={autoTranslate ? palette.accent : palette.muted} aria-hidden="true" />
               <Text style={{ color: palette.text, fontSize: 12, fontWeight: '600' }}>
-                Tradução Automática ({targetLang}): {autoTranslate ? 'ATIVA' : 'OFF'}
+                {autoTranslate ? 'Tradução ativa' : 'Traduzir'}
               </Text>
             </Pressable>
           </View>
@@ -632,11 +587,8 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
           {!activeRoom ? (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 10 }}>
               <Lock size={32} color={palette.muted} aria-hidden="true" />
-              <Text style={{ color: palette.text, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>
-                Adicione um colega por convite ou inicie a sala internacional de demonstração
-              </Text>
-              <Text style={{ color: palette.muted, fontSize: 13, textAlign: 'center', maxWidth: 460 }}>
-                Todas as mensagens são criptografadas no seu dispositivo com AES-256-GCM antes do envio via WebSocket e traduzidas localmente após a descriptografia.
+              <Text style={{ color: palette.text, fontSize: 15, fontWeight: '600', textAlign: 'center' }}>
+                Escolha uma conversa ou use um código de convite.
               </Text>
             </View>
           ) : (
@@ -669,11 +621,8 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                      <Text style={{ color: palette.accent, fontSize: 11.5, fontWeight: '700' }}>
-                        {item.frame.senderName} ({item.frame.sourceLang})
-                      </Text>
-                      <Text style={{ color: palette.muted, fontSize: 10.5, fontFamily: 'monospace' }}>
-                        🔒 {item.frame.keyFingerprint}
+                      <Text style={{ color: palette.accent, fontSize: 11.5, fontWeight: '600' }}>
+                        {item.frame.senderName}
                       </Text>
                     </View>
 
@@ -692,49 +641,13 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                           <Text style={{ color: palette.accent, fontSize: 11.5, fontWeight: '600' }}>
                             {item.showOriginal
                               ? `Ver tradução (${targetLang})`
-                              : `Traduzido automaticamente • Ver original (${item.frame.sourceLang})`}
+                              : `Ver original (${item.frame.sourceLang})`}
                           </Text>
                         </Pressable>
                       ) : null}
 
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => toggleMessageWireInspect(item.frame.messageId)}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-                      >
-                        <Eye size={12} color={palette.muted} aria-hidden="true" />
-                        <Text style={{ color: palette.muted, fontSize: 11 }}>
-                          {item.inspectWire ? 'Ocultar Frame E2EE' : 'Prova E2EE (Wire JSON)'}
-                        </Text>
-                      </Pressable>
                     </View>
 
-                    {item.inspectWire ? (
-                      <View
-                        style={{
-                          padding: 8,
-                          borderRadius: 4,
-                          backgroundColor: '#0d1117',
-                          borderWidth: 1,
-                          borderColor: palette.border,
-                        }}
-                      >
-                        <Text
-                          selectable
-                          style={{ color: '#3fb950', fontSize: 11, fontFamily: 'monospace' }}
-                        >
-                          {JSON.stringify(
-                            {
-                              iv: item.frame.iv,
-                              ciphertext: item.frame.ciphertext,
-                              plaintextOnServer: null,
-                            },
-                            null,
-                            2
-                          )}
-                        </Text>
-                      </View>
-                    ) : null}
                   </View>
                 );
               }}
@@ -757,7 +670,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                 value={draftText}
                 onChangeText={setDraftText}
                 onSubmitEditing={handleSendEncryptedMessage}
-                placeholder="Escreva sobre Java, MySQL, ETL ou Segurança (cifrado E2EE no envio)..."
+                placeholder="Escreva uma mensagem…"
                 placeholderTextColor={palette.muted}
                 accessibilityLabel="Mensagem criptografada de ponta a ponta"
                 style={{
@@ -780,14 +693,14 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                   height: 40,
                   paddingHorizontal: 14,
                   borderRadius: 6,
-                  backgroundColor: '#238636',
+                  backgroundColor: '#137459',
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
                 }}
               >
                 <Send size={14} color="#ffffff" aria-hidden="true" />
-                <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '700' }}>Enviar</Text>
+                <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '600' }}>Enviar</Text>
               </Pressable>
             </View>
           ) : null}

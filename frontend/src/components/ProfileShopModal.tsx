@@ -16,10 +16,10 @@ interface ProfileShopModalProps {
 }
 
 const CATEGORIES: { id: 'all' | ShopCategory; label: string }[] = [
-  { id: 'all', label: 'Todos os Produtos' },
-  { id: 'frame', label: 'Molduras de Avatar' },
-  { id: 'title', label: 'Títulos Técnicos' },
-  { id: 'banner', label: 'Banners de Perfil' },
+  { id: 'all', label: 'Todos' },
+  { id: 'frame', label: 'Molduras' },
+  { id: 'title', label: 'Títulos' },
+  { id: 'banner', label: 'Capas' },
   { id: 'badge', label: 'Insígnias' },
 ];
 
@@ -79,8 +79,8 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Award size={19} color={palette.warning} aria-hidden="true" />
-            <Text style={{ color: palette.text, fontSize: 16.5, fontWeight: '700' }}>
-              Perfil do Desenvolvedor & Loja de EXP
+            <Text style={{ color: palette.text, fontSize: 16.5, fontWeight: '600' }}>
+              Perfil e personalização
             </Text>
           </View>
           <Pressable
@@ -112,9 +112,11 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ color: '#8b949e', fontSize: 11, fontFamily: 'monospace' }}>
-                banner://{bannerItem?.id} • rank={levelInfo.rankLabel}
-              </Text>
+              <svg aria-hidden="true" width="100%" height="64" viewBox="0 0 700 64" preserveAspectRatio="xMidYMid slice">
+                {Array.from({ length: 32 }, (_, i) => (
+                  <path key={i} d={`M${i * 32 - 140} 64 l80 -64 80 64`} fill="none" stroke="#8fc6b6" strokeOpacity=".22" />
+                ))}
+              </svg>
             </View>
 
             <View
@@ -140,21 +142,21 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                     justifyContent: 'center',
                   }}
                 >
-                  <Text style={{ color: palette.text, fontSize: 18, fontWeight: '700' }}>
+                  <Text style={{ color: palette.text, fontSize: 18, fontWeight: '600' }}>
                     {(user?.fullName || 'OP').slice(0, 2).toUpperCase()}
                   </Text>
                 </View>
 
                 <View>
-                  <Text style={{ color: palette.text, fontSize: 16, fontWeight: '700' }}>
-                    {user ? user.fullName : 'Visitante Local'}
+                  <Text style={{ color: palette.text, fontSize: 16, fontWeight: '600' }}>
+                    {user ? user.fullName : 'Visitante'}
                   </Text>
                   <Text style={{ color: palette.accent, fontSize: 12.5, fontWeight: '600' }}>
                     {titleItem?.previewToken} • Nível {levelInfo.level}
                   </Text>
                   {user ? (
                     <Text style={{ color: palette.muted, fontSize: 11.5, marginTop: 2 }}>
-                      Convite Chat E2EE: {user.inviteCode} • Fingerprint: {user.keyFingerprint}
+                      Convite: {user.inviteCode}
                     </Text>
                   ) : null}
                 </View>
@@ -175,14 +177,14 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                   }}
                 >
                   <Sparkles size={14} color={palette.success} aria-hidden="true" />
-                  <Text style={{ color: palette.success, fontSize: 13.5, fontWeight: '700' }}>
-                    {progress.availableExp} EXP Disponíveis
+                  <Text style={{ color: palette.success, fontSize: 13.5, fontWeight: '600' }}>
+                    {progress.availableExp} EXP disponíveis
                   </Text>
                 </View>
                 {!user ? (
                   <Pressable accessibilityRole="button" onPress={onOpenAuth}>
                     <Text style={{ color: palette.accent, fontSize: 12, fontWeight: '600' }}>
-                      Entrar / Cadastrar para salvar na nuvem →
+                      Entrar para salvar o progresso
                     </Text>
                   </Pressable>
                 ) : null}
@@ -208,7 +210,7 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
           ) : null}
 
           {/* Filter Pills */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {CATEGORIES.map((cat) => {
               const active = filter === cat.id;
               return (
@@ -219,8 +221,8 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                   style={{
                     paddingHorizontal: 12,
                     paddingVertical: 6,
-                    borderRadius: 16,
-                    backgroundColor: active ? palette.accent : palette.elevated,
+                    borderRadius: 10,
+                    backgroundColor: active ? '#1768b8' : palette.elevated,
                     borderWidth: 1,
                     borderColor: active ? palette.accent : palette.border,
                   }}
@@ -237,7 +239,7 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                 </Pressable>
               );
             })}
-          </ScrollView>
+          </View>
 
           {/* Items Grid */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
@@ -250,7 +252,8 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                   key={item.id}
                   style={{
                     flexGrow: 1,
-                    minWidth: 220,
+                    minWidth: 210,
+                    flexBasis: 215,
                     maxWidth: '100%',
                     padding: 14,
                     borderRadius: 8,
@@ -263,14 +266,14 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                 >
                   <View style={{ gap: 4 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={{ color: palette.muted, fontSize: 10.5, fontWeight: '700', textTransform: 'uppercase' }}>
-                        {item.category} • {item.rarity}
+                      <Text style={{ color: palette.muted, fontSize: 10.5, fontWeight: '600', textTransform: 'uppercase' }}>
+                        {CATEGORIES.find(cat => cat.id === item.category)?.label}
                       </Text>
-                      <Text style={{ color: owned ? palette.success : palette.warning, fontSize: 12, fontWeight: '700' }}>
+                      <Text style={{ color: owned ? palette.success : palette.warning, fontSize: 12, fontWeight: '600' }}>
                         {item.costExp === 0 ? 'Padrão' : `${item.costExp} EXP`}
                       </Text>
                     </View>
-                    <Text style={{ color: palette.text, fontSize: 14, fontWeight: '700' }}>
+                    <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>
                       {item.name}
                     </Text>
                     <Text style={{ color: palette.muted, fontSize: 12, lineHeight: 17 }}>
@@ -291,7 +294,7 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                       }}
                     >
                       <Check size={14} color={palette.success} aria-hidden="true" />
-                      <Text style={{ color: palette.success, fontSize: 12.5, fontWeight: '700' }}>
+                      <Text style={{ color: palette.success, fontSize: 12.5, fontWeight: '600' }}>
                         Equipado
                       </Text>
                     </View>
@@ -312,7 +315,7 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                       }}
                     >
                       <Text style={{ color: palette.text, fontSize: 12.5, fontWeight: '600' }}>
-                        Equipar no Perfil
+                        Usar no perfil
                       </Text>
                     </Pressable>
                   ) : (
@@ -329,7 +332,7 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                         paddingVertical: 7,
                         borderRadius: 6,
                         backgroundColor:
-                          progress.availableExp >= item.costExp ? '#238636' : palette.elevated,
+                          progress.availableExp >= item.costExp ? '#137459' : palette.elevated,
                         borderWidth: 1,
                         borderColor: palette.border,
                         flexDirection: 'row',
@@ -347,7 +350,7 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                         style={{
                           color: progress.availableExp >= item.costExp ? '#ffffff' : palette.muted,
                           fontSize: 12.5,
-                          fontWeight: '700',
+                          fontWeight: '600',
                         }}
                       >
                         Desbloquear ({item.costExp} EXP)

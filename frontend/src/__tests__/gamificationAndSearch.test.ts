@@ -1,3 +1,4 @@
+import { AccountError, accountMessage } from '../utils/accountError.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -148,5 +149,38 @@ test('React Native guides lead from the original Java API to a complete backend 
   const files = integration.lessons.at(-1)!.codeExamples.map(example => example.title);
   for (const file of ['pom.xml', 'DiarioApplication.java', 'ApiTest.java', 'SessoesController.java', 'application.properties']) {
     assert.ok(files.some(path => path.endsWith(file)), file);
+  }
+});
+
+test('account notices only expose messages written for the interface', () => {
+  const fallback = 'Tente novamente.';
+  assert.equal(accountMessage(new Error('service failure: internal id'), fallback), fallback);
+  assert.equal(accountMessage({ message: 'private' }, fallback), fallback);
+  assert.equal(accountMessage(new AccountError('Confira a senha.'), fallback), 'Confira a senha.');
+});
+
+test('weekly progress rolls forward before crediting a new activity', () => {
+  const initial = createInitialProgressState();
+  const today = initial.weeklyHistory[6].isoDate;
+  initial.weeklyHistory.pop();
+  initial.weeklyHistory[5].expEarned = 80;
+  initial.weeklyHistory.unshift({ ...initial.weeklyHistory[0], isoDate: '2000-01-01' });
+  const { state } = applyActivityCompletion(initial, 'lesson:java-entrada', 120);
+  assert.equal(state.weeklyHistory.length, 7);
+  assert.equal(state.weeklyHistory[5].expEarned, 80);
+  assert.equal(state.weeklyHistory[6].isoDate, today);
+  assert.equal(state.weeklyHistory[6].expEarned, 120);
+});
+
+test('each Java lab includes two runnable examples with explanations and expected output', () => {
+  const java = TRACKS.find(track => track.id === 'java-backend')!;
+  const labs = java.lessons.filter(lesson => lesson.practice && lesson.moduleId !== 'java-mod-4');
+  assert.equal(labs.length, 23);
+  for (const lab of labs) {
+    const runnable = lab.codeExamples.filter(example =>
+      example.language === 'java' && example.code.includes('public static void main') &&
+      example.description && example.expectedOutput
+    );
+    assert.ok(runnable.length >= 2, lab.title);
   }
 });

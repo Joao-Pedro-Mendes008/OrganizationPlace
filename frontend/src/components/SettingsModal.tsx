@@ -1,3 +1,4 @@
+import { accountMessage } from '../utils/accountError';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import {
@@ -5,7 +6,6 @@ import {
   Globe,
   LogOut,
   Moon,
-  Server,
   ShieldCheck,
   Sun,
   X,
@@ -16,7 +16,6 @@ import {
 } from '../context/ThemeAndA11yContext';
 import { useAuth } from '../context/AuthContext';
 import type { SupportedLanguage } from '../types/domain';
-import { computeTotpCodeClient } from '../utils/totpClient';
 import { AccessibleDialog } from './AccessibleDialog';
 
 interface SettingsModalProps {
@@ -50,19 +49,14 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
 
   const {
     user,
-    springOnline,
-    springMemoryMb,
     beginTwoFactorSetup,
     confirmTwoFactorEnable,
     disableTwoFactor,
     updatePreferredLanguage,
-    refreshBackendStatus,
     logout,
   } = useAuth();
 
   const [setupSecret, setSetupSecret] = useState<string | null>(null);
-  const [setupUri, setSetupUri] = useState<string | null>(null);
-  const [sampleOtp, setSampleOtp] = useState<string | null>(null);
   const [otpInput, setOtpInput] = useState('');
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
   const [twoFactorNotice, setTwoFactorNotice] = useState<string | null>(null);
@@ -75,11 +69,8 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
     try {
       const res = await beginTwoFactorSetup();
       setSetupSecret(res.secret);
-      setSetupUri(res.otpauthUri);
-      const currentCode = await computeTotpCodeClient(res.secret);
-      setSampleOtp(currentCode);
     } catch (err: unknown) {
-      setTwoFactorNotice((err as Error)?.message || 'Erro ao iniciar 2FA.');
+      setTwoFactorNotice(accountMessage(err, 'Não foi possível iniciar a verificação.'));
     }
   };
 
@@ -90,11 +81,10 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
       const res = await confirmTwoFactorEnable(setupSecret, otpInput);
       setBackupCodes(res.backupCodes);
       setSetupSecret(null);
-      setSetupUri(null);
       setOtpInput('');
-      setTwoFactorNotice('Verificação em 2 fatores (TOTP) ativada! Guarde seus códigos de reserva.');
+      setTwoFactorNotice('Verificação ativada. Guarde seus códigos de reserva.');
     } catch (err: unknown) {
-      setTwoFactorNotice((err as Error)?.message || 'Código inválido.');
+      setTwoFactorNotice(accountMessage(err, 'Código inválido.'));
     }
   };
 
@@ -106,7 +96,7 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
       setBackupCodes(null);
       setTwoFactorNotice('Verificação em 2 fatores desativada.');
     } catch (err: unknown) {
-      setTwoFactorNotice((err as Error)?.message || 'Informe o código TOTP atual para desativar.');
+      setTwoFactorNotice(accountMessage(err, 'Informe o código TOTP atual para desativar.'));
     }
   };
 
@@ -129,8 +119,8 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
             justifyContent: 'space-between',
           }}
         >
-          <Text style={{ color: palette.text, fontSize: 16.5, fontWeight: '700' }}>
-            Configurações, Acessibilidade & Segurança
+          <Text style={{ color: palette.text, fontSize: 16.5, fontWeight: '600' }}>
+            Configurações
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -164,11 +154,11 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                 <Sun size={18} color={palette.warning} aria-hidden="true" />
               )}
               <View style={{ flex: 1 }}>
-                <Text style={{ color: palette.text, fontSize: 14, fontWeight: '700' }}>
-                  Tema da Interface ({isDark ? 'Modo Escuro GitHub Dark' : 'Modo Claro GitHub Light'})
+                <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>
+                  Tema {isDark ? 'escuro' : 'claro'}
                 </Text>
                 <Text style={{ color: palette.muted, fontSize: 12 }}>
-                  Adapta paleta, barras de rolagem nativas e blocos de código sem cintilação (FOUC).
+                  A preferência fica salva neste dispositivo.
                 </Text>
               </View>
             </View>
@@ -185,8 +175,8 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                 borderColor: palette.border,
               }}
             >
-              <Text style={{ color: palette.text, fontSize: 12.5, fontWeight: '700' }}>
-                Alternar para {isDark ? 'Claro' : 'Escuro'}
+              <Text style={{ color: palette.text, fontSize: 12.5, fontWeight: '600' }}>
+                Usar tema {isDark ? 'claro' : 'escuro'}
               </Text>
             </Pressable>
           </View>
@@ -204,15 +194,15 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Accessibility size={18} color={palette.accent} aria-hidden="true" />
-              <Text style={{ color: palette.text, fontSize: 14.5, fontWeight: '700' }}>
-                Acessibilidade & Dispositivos Antigos/Fracos
+              <Text style={{ color: palette.text, fontSize: 14.5, fontWeight: '600' }}>
+                Acessibilidade
               </Text>
             </View>
 
             {/* Font Scale */}
             <View style={{ gap: 6 }}>
               <Text style={{ color: palette.muted, fontSize: 12.5, fontWeight: '600' }}>
-                Escala Tipográfica Global
+                Tamanho do texto
               </Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {([1, 1.12, 1.25] as FontScaleOption[]).map((scale) => {
@@ -226,7 +216,7 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                         flex: 1,
                         paddingVertical: 8,
                         borderRadius: 6,
-                        backgroundColor: active ? palette.accent : palette.elevated,
+                        backgroundColor: active ? '#1768b8' : palette.elevated,
                         borderWidth: 1,
                         borderColor: active ? palette.accent : palette.border,
                         alignItems: 'center',
@@ -236,7 +226,7 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                         style={{
                           color: active ? '#ffffff' : palette.text,
                           fontSize: 12.5,
-                          fontWeight: '700',
+                          fontWeight: '600',
                         }}
                       >
                         {Math.round(scale * 100)}%
@@ -248,24 +238,24 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
             </View>
 
             <A11ySwitchRow
-              label="Alto Contraste (WCAG AAA)"
-              description="Reforça bordas e contraste textual para baixa visão ou ambientes externos."
+              label="Alto contraste"
+              description="Dá mais contraste ao texto e às bordas."
               checked={highContrast}
               onToggle={() => setHighContrast(!highContrast)}
               palette={palette}
             />
 
             <A11ySwitchRow
-              label="Modo Econômico / Reduzir Animações"
-              description="Elimina transições de GPU/CPU para máxima fluidez em aparelhos antigos e fracos."
+              label="Reduzir movimento"
+              description="Reduz animações e transições."
               checked={reducedMotion}
               onToggle={() => setReducedMotion(!reducedMotion)}
               palette={palette}
             />
 
             <A11ySwitchRow
-              label="Espaçamento Confortável de Leitura"
-              description="Amplia a entrelinha dos textos didáticos para leitura prolongada sem fadiga."
+              label="Espaçamento de leitura"
+              description="Aumenta o espaço entre as linhas das aulas."
               checked={comfortableSpacing}
               onToggle={() => setComfortableSpacing(!comfortableSpacing)}
               palette={palette}
@@ -285,8 +275,8 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Globe size={17} color={palette.success} aria-hidden="true" />
-              <Text style={{ color: palette.text, fontSize: 14, fontWeight: '700' }}>
-                Idioma de Leitura para Tradução Automática no Chat E2EE
+              <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>
+                Idioma das traduções no chat
               </Text>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -301,7 +291,7 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                       paddingHorizontal: 10,
                       paddingVertical: 6,
                       borderRadius: 6,
-                      backgroundColor: active ? palette.accent : palette.elevated,
+                      backgroundColor: active ? '#1768b8' : palette.elevated,
                       borderWidth: 1,
                       borderColor: active ? palette.accent : palette.border,
                     }}
@@ -321,7 +311,7 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
             </View>
           </View>
 
-          {/* 4. Optional Two-Factor Authentication (2FA TOTP) */}
+          {/* 4. Optional Two-Factor Authentication */}
           <View
             style={{
               padding: 14,
@@ -335,25 +325,25 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <ShieldCheck size={18} color={palette.success} aria-hidden="true" />
-                <Text style={{ color: palette.text, fontSize: 14.5, fontWeight: '700' }}>
-                  Verificação por 2 Fatores Opcional (TOTP RFC 6238)
+                <Text style={{ color: palette.text, fontSize: 14.5, fontWeight: '600' }}>
+                  Verificação em duas etapas
                 </Text>
               </View>
               <Text
                 style={{
                   color: user?.twoFactorEnabled ? palette.success : palette.muted,
                   fontSize: 12,
-                  fontWeight: '700',
+                  fontWeight: '600',
                 }}
               >
-                {user?.twoFactorEnabled ? 'ATIVADO' : 'OPCIONAL / INATIVO'}
+                {user?.twoFactorEnabled ? 'Ativa' : 'Inativa'}
               </Text>
             </View>
 
             {!user ? (
               <Pressable accessibilityRole="button" onPress={onOpenAuth}>
                 <Text style={{ color: palette.accent, fontSize: 13, fontWeight: '600' }}>
-                  Entre na sua conta para ativar a proteção opcional de 2 fatores →
+                  Entre para configurar a verificação em duas etapas.
                 </Text>
               </Pressable>
             ) : !user.twoFactorEnabled ? (
@@ -367,17 +357,17 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                       paddingHorizontal: 12,
                       paddingVertical: 8,
                       borderRadius: 6,
-                      backgroundColor: '#238636',
+                      backgroundColor: '#137459',
                     }}
                   >
-                    <Text style={{ color: '#ffffff', fontSize: 12.5, fontWeight: '700' }}>
-                      Configurar Autenticador 2FA
+                    <Text style={{ color: '#ffffff', fontSize: 12.5, fontWeight: '600' }}>
+                      Configurar autenticador
                     </Text>
                   </Pressable>
                 ) : (
                   <View style={{ gap: 8 }}>
                     <Text style={{ color: palette.muted, fontSize: 12 }}>
-                      Adicione a chave Base32 abaixo no Google Authenticator / Authy:
+                      Insira esta chave no seu aplicativo autenticador.
                     </Text>
                     <View
                       style={{
@@ -389,19 +379,9 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                         gap: 4,
                       }}
                     >
-                      <Text selectable style={{ color: '#3fb950', fontSize: 13, fontFamily: 'monospace', fontWeight: '700' }}>
+                      <Text selectable style={{ color: '#3fb950', fontSize: 13, fontFamily: 'monospace', fontWeight: '600' }}>
                         {setupSecret}
                       </Text>
-                      {setupUri ? (
-                        <Text selectable numberOfLines={1} style={{ color: '#8b949e', fontSize: 11, fontFamily: 'monospace' }}>
-                          {setupUri}
-                        </Text>
-                      ) : null}
-                      {sampleOtp ? (
-                        <Text style={{ color: '#d29922', fontSize: 11.5, marginTop: 2 }}>
-                          Código TOTP atual do ciclo 30s (auxílio de verificação): {sampleOtp}
-                        </Text>
-                      ) : null}
                     </View>
 
                     <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -431,11 +411,11 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                           paddingHorizontal: 14,
                           justifyContent: 'center',
                           borderRadius: 6,
-                          backgroundColor: '#238636',
+                          backgroundColor: '#137459',
                         }}
                       >
-                        <Text style={{ color: '#ffffff', fontSize: 12.5, fontWeight: '700' }}>
-                          Ativar 2FA
+                        <Text style={{ color: '#ffffff', fontSize: 12.5, fontWeight: '600' }}>
+                          Ativar verificação
                         </Text>
                       </Pressable>
                     </View>
@@ -447,7 +427,7 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                 <TextInput
                   value={otpInput}
                   onChangeText={setOtpInput}
-                  placeholder="Código TOTP atual para desativar"
+                  placeholder="Código do autenticador"
                   placeholderTextColor={palette.muted}
                   maxLength={6}
                   style={{
@@ -473,8 +453,8 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                     borderColor: palette.danger,
                   }}
                 >
-                  <Text style={{ color: palette.danger, fontSize: 12.5, fontWeight: '700' }}>
-                    Desativar 2FA
+                  <Text style={{ color: palette.danger, fontSize: 12.5, fontWeight: '600' }}>
+                    Desativar verificação
                   </Text>
                 </Pressable>
               </View>
@@ -497,8 +477,8 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                   gap: 4,
                 }}
               >
-                <Text style={{ color: '#3fb950', fontSize: 12, fontWeight: '700' }}>
-                  Códigos de Reserva Únicos (guarde em local seguro):
+                <Text style={{ color: '#3fb950', fontSize: 12, fontWeight: '600' }}>
+                  Guarde estes códigos de reserva em um lugar seguro.
                 </Text>
                 <Text selectable style={{ color: '#e6edf3', fontSize: 12.5, fontFamily: 'monospace' }}>
                   {backupCodes.join('   ')}
@@ -507,77 +487,29 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
             ) : null}
           </View>
 
-          {/* 5. Infrastructure Status & Sign Out */}
-          <View
-            style={{
-              padding: 14,
-              borderRadius: 8,
-              backgroundColor: palette.bg,
-              borderWidth: 1,
-              borderColor: palette.border,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 10,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Server size={16} color={springOnline ? palette.success : palette.accent} aria-hidden="true" />
-              <View>
-                <Text style={{ color: palette.text, fontSize: 12.5, fontWeight: '700' }}>
-                  Firebase Firestore: Conectado (organization-place-2026)
-                </Text>
-                <Text style={{ color: palette.muted, fontSize: 11.5 }}>
-                  Spring Boot Render:{' '}
-                  {springOnline
-                    ? `Online (${springMemoryMb ?? '~120'} MB RAM)`
-                    : 'Modo Híbrido Serverless Ativo (Zero latência de cold-start)'}
-                </Text>
-              </View>
-            </View>
-
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={refreshBackendStatus}
-                style={{
-                  paddingHorizontal: 10,
-                  paddingVertical: 7,
-                  borderRadius: 6,
-                  backgroundColor: palette.elevated,
-                  borderWidth: 1,
-                  borderColor: palette.border,
-                }}
-              >
-                <Text style={{ color: palette.text, fontSize: 12, fontWeight: '600' }}>Testar Ping</Text>
-              </Pressable>
-
-              {user ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={async () => {
-                    await logout();
-                    onClose();
-                  }}
-                  style={{
-                    paddingHorizontal: 12,
-                    paddingVertical: 7,
-                    borderRadius: 6,
-                    backgroundColor: palette.elevated,
-                    borderWidth: 1,
-                    borderColor: palette.danger,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 5,
-                  }}
-                >
-                  <LogOut size={13} color={palette.danger} aria-hidden="true" />
-                  <Text style={{ color: palette.danger, fontSize: 12, fontWeight: '700' }}>Sair</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
+          {user ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={async () => {
+                await logout();
+                onClose();
+              }}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 6,
+                backgroundColor: palette.elevated,
+                borderWidth: 1,
+                borderColor: palette.danger,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+              }}
+            >
+              <LogOut size={13} color={palette.danger} aria-hidden="true" />
+              <Text style={{ color: palette.danger, fontSize: 12, fontWeight: '600' }}>Sair</Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
       </View>
     </AccessibleDialog>
@@ -611,15 +543,15 @@ function A11ySwitchRow({
           paddingHorizontal: 10,
           paddingVertical: 6,
           borderRadius: 6,
-          backgroundColor: checked ? palette.accent : palette.elevated,
+          backgroundColor: checked ? '#1768b8' : palette.elevated,
           borderWidth: 1,
           borderColor: checked ? palette.accent : palette.border,
           minWidth: 64,
           alignItems: 'center',
         }}
       >
-        <Text style={{ color: checked ? '#ffffff' : palette.text, fontSize: 12, fontWeight: '700' }}>
-          {checked ? 'ATIVO' : 'OFF'}
+        <Text style={{ color: checked ? '#ffffff' : palette.text, fontSize: 12, fontWeight: '600' }}>
+          {checked ? 'Sim' : 'Não'}
         </Text>
       </Pressable>
     </View>

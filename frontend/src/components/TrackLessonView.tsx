@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Clock,
   ExternalLink,
   Layers,
   Lightbulb,
@@ -41,7 +40,8 @@ export function TrackLessonView({
   onSelectLesson,
   onBackToDashboard,
 }: TrackLessonViewProps) {
-  const { palette } = useThemeAndA11y();
+  const { palette, fontScale, comfortableSpacing } = useThemeAndA11y();
+  const bodyStyle = { color: palette.text, fontSize: 15 * fontScale, lineHeight: (comfortableSpacing ? 30 : 25) * fontScale };
   const { progress, completeLesson, completeChallenge } = useStudy();
   const { width } = useWindowDimensions();
   const isDesktopSplit = width >= 1060;
@@ -124,10 +124,10 @@ export function TrackLessonView({
           <View
             key={mod.id}
             style={{
-              borderRadius: 14,
+              borderRadius: 9,
               backgroundColor: palette.surface,
               borderWidth: 1,
-              borderColor: mod.id === activeModule.id ? track.accentColor : palette.border,
+              borderColor: palette.border,
               overflow: 'hidden',
             }}
           >
@@ -157,7 +157,7 @@ export function TrackLessonView({
                       borderColor: levelColor,
                     }}
                   >
-                    <Text style={{ color: levelColor, fontSize: 10.5, fontWeight: '700' }}>
+                    <Text style={{ color: levelColor, fontSize: 10.5, fontWeight: '600' }}>
                       {mod.level}
                     </Text>
                   </View>
@@ -165,7 +165,7 @@ export function TrackLessonView({
                     {modDoneCount}/{mod.lessons.length} aulas
                   </Text>
                 </View>
-                <Text style={{ color: palette.text, fontSize: 13, fontWeight: '700', lineHeight: 18 }}>
+                <Text style={{ color: palette.text, fontSize: 13, fontWeight: '600', lineHeight: 18 }}>
                   {mod.title}
                 </Text>
               </View>
@@ -253,64 +253,17 @@ export function TrackLessonView({
         gap: 16,
       }}
     >
-      {/* Repository Breadcrumb & Track Banner */}
-      <View
-        style={{
-          padding: isCompact ? 14 : 18,
-          borderRadius: 14,
-          backgroundColor: palette.surface,
-          borderWidth: 1,
-          borderColor: palette.border,
-          gap: 10,
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 5 }}>
+      <View style={{ gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <Pressable accessibilityRole="button" onPress={onBackToDashboard}>
-            <Text style={{ color: palette.accent, fontSize: 12.5, fontWeight: '600' }}>
-              organization-place
-            </Text>
+            <Text style={{ color: palette.accent, fontSize: 14 }}>Meus estudos</Text>
           </Pressable>
-          <ChevronRight size={13} color={palette.muted} aria-hidden="true" />
-          <Text style={{ color: palette.text, fontSize: 12.5, fontWeight: '700' }}>{track.id}</Text>
-          <ChevronRight size={13} color={palette.muted} aria-hidden="true" />
-          <Text style={{ color: getLevelColor(activeModule.level, palette), fontSize: 12.5, fontWeight: '700' }}>
-            {activeModule.level}
+          <ChevronRight size={14} color={palette.muted} />
+          <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>{track.shortName}</Text>
+          <View style={{ flex: 1 }} />
+          <Text style={{ color: palette.muted, fontSize: 13 }}>
+            {trackCompletedLessons}/{track.lessons.length} aulas · {track.modules.length} módulos
           </Text>
-        </View>
-
-        <View
-          style={{
-            flexDirection: isCompact ? 'column' : 'row',
-            alignItems: isCompact ? 'flex-start' : 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-          }}
-        >
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text
-              accessibilityRole="header"
-              style={{ color: palette.text, fontSize: isCompact ? 17 : 20, fontWeight: '700' }}
-            >
-              {track.title}
-            </Text>
-            <Text style={{ color: palette.muted, fontSize: 12.5, marginTop: 3, lineHeight: 18 }}>
-              {track.marketFocus}
-            </Text>
-          </View>
-          <View
-            style={{
-              paddingHorizontal: 10,
-              paddingVertical: 4,
-              borderRadius: 12,
-              borderWidth: 1,
-              borderColor: track.accentColor,
-              backgroundColor: palette.bg,
-            }}
-          >
-            <Text style={{ color: track.accentColor, fontSize: 11.5, fontWeight: '700' }}>
-              {trackCompletedLessons}/{track.lessons.length} aulas • {track.modules.length} Módulos
-            </Text>
-          </View>
         </View>
 
         {/* Mobile / Tablet Collapsible Syllabus Toggle */}
@@ -334,8 +287,8 @@ export function TrackLessonView({
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Layers size={15} color={palette.accent} aria-hidden="true" />
-                <Text style={{ color: palette.text, fontSize: 13, fontWeight: '700' }}>
-                  Módulos e Aulas ({trackCompletedLessons}/{track.lessons.length})
+                <Text style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>
+                  Módulos e aulas ({trackCompletedLessons}/{track.lessons.length})
                 </Text>
               </View>
               {mobileSyllabusOpen ? (
@@ -359,18 +312,18 @@ export function TrackLessonView({
         }}
       >
         {isDesktopSplit ? (
-          <View style={{ width: 310, flexShrink: 0, gap: 10 }}>
+          <View style={{ width: 275, flexShrink: 0, gap: 10 }}>
             <Text
               style={{
                 color: palette.muted,
                 fontSize: 11.5,
-                fontWeight: '700',
+                fontWeight: '600',
                 textTransform: 'uppercase',
                 letterSpacing: 0.5,
                 paddingHorizontal: 4,
               }}
             >
-              Trilha Modular (Do Zero ao Avançado)
+              Conteúdo da trilha
             </Text>
             {renderModuleSyllabus()}
           </View>
@@ -382,7 +335,7 @@ export function TrackLessonView({
           <View
             style={{
               padding: isCompact ? 14 : 22,
-              borderRadius: 14,
+              borderRadius: 9,
               backgroundColor: palette.surface,
               borderWidth: 1,
               borderColor: palette.border,
@@ -390,83 +343,37 @@ export function TrackLessonView({
             }}
           >
             <View style={{ borderBottomWidth: 1, borderBottomColor: palette.border, paddingBottom: 14, gap: 8 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                <View
-                  style={{
-                    paddingHorizontal: 8,
-                    paddingVertical: 2,
-                    borderRadius: 4,
-                    backgroundColor: palette.bg,
-                    borderWidth: 1,
-                    borderColor: getLevelColor(activeModule.level, palette),
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: getLevelColor(activeModule.level, palette),
-                      fontSize: 11,
-                      fontWeight: '700',
-                    }}
-                  >
-                    Módulo {activeModule.order} • {activeModule.level}
-                  </Text>
-                </View>
-
-                <View
-                  style={{
-                    paddingHorizontal: 8,
-                    paddingVertical: 2,
-                    borderRadius: 4,
-                    backgroundColor: palette.elevated,
-                    borderWidth: 1,
-                    borderColor: palette.border,
-                  }}
-                >
-                  <Text style={{ color: palette.accent, fontSize: 11, fontWeight: '700' }}>
-                    {activeLesson.category}
-                  </Text>
-                </View>
-
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Clock size={13} color={palette.muted} aria-hidden="true" />
-                  <Text style={{ color: palette.muted, fontSize: 12 }}>
-                    {activeLesson.estimatedMinutes} min
-                  </Text>
-                </View>
-
-                <Text style={{ color: palette.success, fontSize: 12, fontWeight: '700' }}>
-                  +{activeLesson.expReward} EXP Aula • +{activeLesson.challenge.expReward} EXP Desafio
-                </Text>
-              </View>
-
-              <Text style={{ color: palette.text, fontSize: isCompact ? 18 : 21, fontWeight: '700', lineHeight: 27 }}>
-                {String(activeLesson.order).padStart(2, '0')}. {activeLesson.title}
+              <Text style={{ color: palette.muted, fontSize: 13 }}>
+                Módulo {activeModule.order} · Aula {activeLesson.order} · {activeLesson.estimatedMinutes} min
+              </Text>
+              <Text style={{ color: palette.text, fontSize: isCompact ? 22 : 26, fontWeight: '600', lineHeight: 32 }}>
+                {activeLesson.title}
               </Text>
               <Text style={{ color: palette.muted, fontSize: 13.5, lineHeight: 20 }}>
                 {activeLesson.summary}
               </Text>
             </View>
 
-            {/* Explicando do zero (didático) */}
+            {/* Antes de começar (didático) */}
             {primer ? (
               <View
                 style={{
                   padding: 16,
-                  borderRadius: 14,
+                  borderRadius: 9,
                   backgroundColor: palette.bg,
                   borderWidth: 1,
-                  borderColor: palette.success,
+                  borderColor: palette.border,
                   gap: 10,
                 }}
               >
-                <Text style={{ color: palette.success, fontSize: 13, fontWeight: '700' }}>
-                  Explicando do zero
+                <Text style={{ color: palette.success, fontSize: 13, fontWeight: '600' }}>
+                  Antes de começar
                 </Text>
-                <Text style={{ color: palette.text, fontSize: 15, lineHeight: 24 }}>{primer.analogy}</Text>
+                <Text style={bodyStyle}>{primer.analogy}</Text>
                 <View style={{ gap: 6 }}>
                   {primer.glossary.map((g) => (
                     <Text key={g.term} style={{ color: palette.muted, fontSize: 13.5, lineHeight: 21 }}>
-                      <Text style={{ color: palette.text, fontWeight: '700' }}>{g.term}: </Text>
+                      <Text style={{ color: palette.text, fontWeight: '600' }}>{g.term}: </Text>
                       {g.meaning}
                     </Text>
                   ))}
@@ -480,10 +387,10 @@ export function TrackLessonView({
             {/* Deep Dive Sections */}
             {activeLesson.deepDiveSections.map((section) => (
               <View key={section.heading} style={{ gap: 10 }}>
-                <Text style={{ color: palette.text, fontSize: 16, fontWeight: '700' }}>
+                <Text style={{ color: palette.text, fontSize: 16, fontWeight: '600' }}>
                   {section.heading}
                 </Text>
-                <Text style={{ color: palette.text, fontSize: 15, lineHeight: 26 }}>
+                <Text style={bodyStyle}>
                   {section.content}
                 </Text>
 
@@ -498,8 +405,8 @@ export function TrackLessonView({
                       gap: 6,
                     }}
                   >
-                    <Text style={{ color: palette.accent, fontSize: 11.5, fontWeight: '700', textTransform: 'uppercase' }}>
-                      Regras Práticas de Engenharia
+                    <Text style={{ color: palette.accent, fontSize: 11.5, fontWeight: '600', textTransform: 'uppercase' }}>
+                      Na prática
                     </Text>
                     {section.keyTakeaways.map((point) => (
                       <Text key={point} style={{ color: palette.text, fontSize: 13, lineHeight: 20 }}>
@@ -517,7 +424,7 @@ export function TrackLessonView({
             <View style={{ gap: 8, minWidth: 0 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <TerminalSquare size={17} color={palette.success} aria-hidden="true" />
-                <Text style={{ color: palette.text, fontSize: 16, fontWeight: '700' }}>
+                <Text style={{ color: palette.text, fontSize: 16, fontWeight: '600' }}>
                   {activeLesson.practice ? 'Prática guiada' : 'Código de referência'}
                 </Text>
               </View>
@@ -528,7 +435,7 @@ export function TrackLessonView({
 
             {activeLesson.practice ? (
               <View style={{ padding: 16, backgroundColor: palette.bg, borderRadius: 10, gap: 12 }}>
-                <Text style={{ color: palette.text, fontWeight: '700', fontSize: 16 }}>Agora é sua vez</Text>
+                <Text style={{ color: palette.text, fontWeight: '600', fontSize: 16 }}>Agora é sua vez</Text>
                 <Text style={{ color: palette.text, lineHeight: 22 }}>{activeLesson.practice.prompt}</Text>
                 <Pressable
                   accessibilityRole="button"
@@ -537,7 +444,7 @@ export function TrackLessonView({
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
                 >
                   <Lightbulb size={16} color={palette.warning} aria-hidden="true" />
-                  <Text style={{ color: palette.accent, fontWeight: '700' }}>
+                  <Text style={{ color: palette.accent, fontWeight: '600' }}>
                     {showSolution ? 'Ocultar solução' : 'Conferir solução'}
                   </Text>
                 </Pressable>
@@ -549,7 +456,7 @@ export function TrackLessonView({
               <View
                 style={{
                   padding: 14,
-                  borderRadius: 14,
+                  borderRadius: 9,
                   backgroundColor: palette.bg,
                   borderWidth: 1,
                   borderColor: palette.border,
@@ -558,8 +465,8 @@ export function TrackLessonView({
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Lightbulb size={16} color={palette.warning} aria-hidden="true" />
-                  <Text style={{ color: palette.text, fontSize: 14, fontWeight: '700' }}>
-                    Macetes de Produção & Otimização
+                  <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>
+                    Dicas
                   </Text>
                 </View>
                 {activeLesson.proTips.map((tip) => (
@@ -572,8 +479,8 @@ export function TrackLessonView({
 
             {/* Official Docs */}
             <View style={{ gap: 8 }}>
-              <Text style={{ color: palette.text, fontSize: 14, fontWeight: '700' }}>
-                Documentações Oficiais de Referência
+              <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>
+                Referências
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {activeLesson.officialDocs.map((docItem) => (
@@ -612,7 +519,7 @@ export function TrackLessonView({
                 paddingHorizontal: 16,
                 paddingVertical: 11,
                 borderRadius: 6,
-                backgroundColor: isLessonCompleted ? palette.elevated : '#238636',
+                backgroundColor: isLessonCompleted ? palette.elevated : '#137459',
                 borderWidth: 1,
                 borderColor: isLessonCompleted ? palette.success : '#2ea043',
                 flexDirection: 'row',
@@ -626,12 +533,12 @@ export function TrackLessonView({
                 style={{
                   color: isLessonCompleted ? palette.success : '#ffffff',
                   fontSize: 13.5,
-                  fontWeight: '700',
+                  fontWeight: '600',
                 }}
               >
                 {isLessonCompleted
-                  ? 'Aula Concluída (+120 EXP Garantidos)'
-                  : `Concluir Estudo da Aula (+${activeLesson.expReward} EXP)`}
+                  ? 'Aula concluída'
+                  : `Concluir aula (+${activeLesson.expReward} EXP)`}
               </Text>
             </Pressable>
           </View>
@@ -640,7 +547,7 @@ export function TrackLessonView({
           <View
             style={{
               padding: isCompact ? 14 : 22,
-              borderRadius: 14,
+              borderRadius: 9,
               backgroundColor: palette.surface,
               borderWidth: 1,
               borderColor: isChallengeSolved ? palette.success : palette.border,
@@ -650,8 +557,8 @@ export function TrackLessonView({
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <ShieldCheck size={18} color={palette.accent} aria-hidden="true" />
-                <Text style={{ color: palette.text, fontSize: 16, fontWeight: '700' }}>
-                  Desafio Prático de Arquitetura & Segurança
+                <Text style={{ color: palette.text, fontSize: 16, fontWeight: '600' }}>
+                  Desafio da aula
                 </Text>
               </View>
               <View
@@ -664,8 +571,8 @@ export function TrackLessonView({
                   borderColor: palette.border,
                 }}
               >
-                <Text style={{ color: palette.success, fontSize: 12, fontWeight: '700' }}>
-                  {isChallengeSolved ? '✓ Desafio Aprovado' : `+${activeLesson.challenge.expReward} EXP`}
+                <Text style={{ color: palette.success, fontSize: 12, fontWeight: '600' }}>
+                  {isChallengeSolved ? '✓ Desafio concluído' : `+${activeLesson.challenge.expReward} EXP`}
                 </Text>
               </View>
             </View>
@@ -744,12 +651,12 @@ export function TrackLessonView({
                 paddingHorizontal: 16,
                 paddingVertical: 11,
                 borderRadius: 6,
-                backgroundColor: palette.accent,
+                backgroundColor: '#1768b8',
                 alignItems: 'center',
               }}
             >
-              <Text style={{ color: '#ffffff', fontSize: 13.5, fontWeight: '700' }}>
-                Validar Resposta Técnica
+              <Text style={{ color: '#ffffff', fontSize: 13.5, fontWeight: '600' }}>
+                Verificar resposta
               </Text>
             </Pressable>
           </View>
@@ -771,7 +678,7 @@ export function TrackLessonView({
                 style={{
                   flex: 1,
                   padding: 12,
-                  borderRadius: 14,
+                  borderRadius: 9,
                   backgroundColor: palette.surface,
                   borderWidth: 1,
                   borderColor: palette.border,
@@ -782,14 +689,14 @@ export function TrackLessonView({
               >
                 <ArrowLeft size={16} color={palette.muted} aria-hidden="true" />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: palette.muted, fontSize: 11 }}>Aula Anterior</Text>
+                  <Text style={{ color: palette.muted, fontSize: 11 }}>Aula anterior</Text>
                   <Text numberOfLines={1} style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>
                     {String(prevLesson.order).padStart(2, '0')}. {prevLesson.title}
                   </Text>
                 </View>
               </Pressable>
             ) : (
-              <View style={{ flex: 1 }} />
+              <View />
             )}
 
             {nextLesson ? (
@@ -799,7 +706,7 @@ export function TrackLessonView({
                 style={{
                   flex: 1,
                   padding: 12,
-                  borderRadius: 14,
+                  borderRadius: 9,
                   backgroundColor: palette.surface,
                   borderWidth: 1,
                   borderColor: palette.accent,
@@ -811,7 +718,7 @@ export function TrackLessonView({
               >
                 <View style={{ flex: 1, alignItems: 'flex-end' }}>
                   <Text style={{ color: palette.accent, fontSize: 11, fontWeight: '600' }}>
-                    Próxima Aula
+                    Próxima aula
                   </Text>
                   <Text numberOfLines={1} style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>
                     {String(nextLesson.order).padStart(2, '0')}. {nextLesson.title}

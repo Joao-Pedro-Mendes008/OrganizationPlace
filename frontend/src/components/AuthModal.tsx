@@ -1,3 +1,4 @@
+import { accountMessage } from '../utils/accountError';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, X } from 'lucide-react';
@@ -33,6 +34,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
   const [showPassword, setShowPassword] = useState(false);
 
   const [otpCode, setOtpCode] = useState('');
+  const [showReset, setShowReset] = useState(false);
   const [resetTokenInput, setResetTokenInput] = useState('');
   const [newResetPassword, setNewResetPassword] = useState('');
 
@@ -73,7 +75,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
         onClose();
       }
     } catch (err: unknown) {
-      setErrorMsg((err as Error)?.message || 'Falha na autenticação.');
+      setErrorMsg(accountMessage(err, 'Falha na autenticação.'));
     } finally {
       setBusy(false);
     }
@@ -92,7 +94,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
       await registerAccount({ fullName, email, password, phone });
       onClose();
     } catch (err: unknown) {
-      setErrorMsg((err as Error)?.message || 'Falha ao criar conta.');
+      setErrorMsg(accountMessage(err, 'Falha ao criar conta.'));
     } finally {
       setBusy(false);
     }
@@ -111,10 +113,10 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
       const msg = (err as { code?: string; message?: string })?.code || '';
       if (msg.includes('unauthorized-domain')) {
         setErrorMsg(
-          'Domínio aguardando autorização OAuth no Console Firebase (Authentication > Settings > Authorized domains).'
+          'O login com Google está indisponível aqui. Tente entrar com e-mail e senha.'
         );
       } else if (!msg.includes('popup-closed-by-user')) {
-        setErrorMsg((err as Error)?.message || 'Não foi possível concluir o login com Google.');
+        setErrorMsg(accountMessage(err, 'Não foi possível concluir o login com Google.'));
       }
     } finally {
       setBusy(false);
@@ -130,7 +132,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
       setOtpCode('');
       onClose();
     } catch (err: unknown) {
-      setErrorMsg((err as Error)?.message || 'Código 2FA inválido.');
+      setErrorMsg(accountMessage(err, 'Código 2FA inválido.'));
     } finally {
       setBusy(false);
     }
@@ -144,11 +146,10 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
     try {
       const res = await requestPasswordRecovery(email);
       setInfoMsg(res.message);
-      if (res.springResetToken) {
-        setResetTokenInput(res.springResetToken);
-      }
+      setShowReset(false);
+      setResetTokenInput('');
     } catch (err: unknown) {
-      setErrorMsg((err as Error)?.message || 'Não foi possível iniciar recuperação.');
+      setErrorMsg(accountMessage(err, 'Não foi possível iniciar recuperação.'));
     } finally {
       setBusy(false);
     }
@@ -160,10 +161,13 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
     setBusy(true);
     try {
       await completeSpringPasswordReset(resetTokenInput, newResetPassword);
+      setShowReset(false);
+      setResetTokenInput('');
+      setNewResetPassword('');
       setInfoMsg('Senha redefinida e sessões antigas revogadas! Faça login com a nova senha.');
       setTab('login');
     } catch (err: unknown) {
-      setErrorMsg((err as Error)?.message || 'Token inválido.');
+      setErrorMsg(accountMessage(err, 'Confira o código de recuperação.'));
     } finally {
       setBusy(false);
     }
@@ -172,7 +176,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
   return (
     <AccessibleDialog
       visible={Boolean(visible || pendingTwoFactor)}
-      ariaLabel="Autenticação Segura OrganizationPlace"
+      ariaLabel="Acesso à conta"
       maxWidth={440}
       onClose={() => {
         cancelTwoFactorChallenge();
@@ -194,13 +198,13 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Lock size={17} color={palette.success} aria-hidden="true" />
-            <Text style={{ color: palette.text, fontSize: 16, fontWeight: '700' }}>
+            <Text style={{ color: palette.text, fontSize: 16, fontWeight: '600' }}>
               {pendingTwoFactor
-                ? 'Verificação em 2 Fatores (2FA)'
+                ? 'Verificação em duas etapas'
                 : tab === 'register'
-                  ? 'Criar Conta Profissional'
+                  ? 'Criar conta'
                   : tab === 'recovery'
-                    ? 'Recuperação de Senha'
+                    ? 'Recuperar senha'
                     : 'Entrar no OrganizationPlace'}
             </Text>
           </View>
@@ -293,14 +297,14 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                   height: 40,
                   borderRadius: 6,
                   border: 'none',
-                  backgroundColor: '#238636',
+                  backgroundColor: '#137459',
                   color: '#ffffff',
                   fontWeight: 700,
                   fontSize: 13.5,
                   cursor: 'pointer',
                 }}
               >
-                {busy ? 'Verificando...' : 'Confirmar Código 2FA'}
+                {busy ? 'Verificando...' : 'Confirmar código'}
               </button>
             </form>
           ) : (
@@ -370,7 +374,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                 >
                   <ShieldCheck size={16} color={palette.accent} aria-hidden="true" />
                   <Text style={{ color: palette.text, fontSize: 13.5, fontWeight: '600' }}>
-                    Continuar com Google (Importa Perfil Automaticamente)
+                    Continuar com Google
                   </Text>
                 </Pressable>
               ) : null}
@@ -452,7 +456,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                       height: 40,
                       borderRadius: 6,
                       border: 'none',
-                      backgroundColor: '#238636',
+                      backgroundColor: '#137459',
                       color: '#ffffff',
                       fontWeight: 700,
                       fontSize: 14,
@@ -510,7 +514,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                       id="reg-pwd-hint"
                       style={{ display: 'block', color: palette.muted, fontSize: 11.5, marginBottom: 4 }}
                     >
-                      Mínimo de 8 caracteres (protegida com BCrypt no backend).
+                      Use pelo menos 8 caracteres.
                     </span>
                     <div style={{ position: 'relative' }}>
                       <input
@@ -552,7 +556,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                       id="reg-phone-hint"
                       style={{ display: 'block', color: palette.muted, fontSize: 11.5, marginBottom: 4 }}
                     >
-                      Armazenado com hash HMAC-SHA256 e criptografia AES-256-GCM.
+                      Inclua o DDD.
                     </span>
                     <input
                       id="reg-phone"
@@ -575,7 +579,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                       height: 40,
                       borderRadius: 6,
                       border: 'none',
-                      backgroundColor: '#238636',
+                      backgroundColor: '#137459',
                       color: '#ffffff',
                       fontWeight: 700,
                       fontSize: 14,
@@ -583,7 +587,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                       marginTop: 4,
                     }}
                   >
-                    {busy ? 'Protegendo dados e criando conta...' : 'Criar Conta Segura'}
+                    {busy ? 'Criando conta…' : 'Criar conta'}
                   </button>
                 </form>
               ) : null}
@@ -614,7 +618,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                         height: 38,
                         borderRadius: 6,
                         border: 'none',
-                        backgroundColor: palette.accent,
+                        backgroundColor: '#1768b8',
                         color: '#ffffff',
                         fontWeight: 700,
                         fontSize: 13.5,
@@ -622,11 +626,16 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                       }}
                     >
                       <Mail size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                      Enviar E-mail / Gerar Token de Recuperação
+                      Enviar instruções
                     </button>
                   </form>
 
-                  {resetTokenInput ? (
+                  {!showReset && (
+                    <Pressable accessibilityRole="button" onPress={() => setShowReset(true)}>
+                      <Text style={{ color: palette.accent, paddingVertical: 8 }}>Já tenho um código de recuperação</Text>
+                    </Pressable>
+                  )}
+                  {showReset ? (
                     <form
                       onSubmit={handleCompleteSpringReset}
                       style={{
@@ -639,7 +648,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                     >
                       <div>
                         <label htmlFor="rec-token" style={labelStyle}>
-                          Token de Redefinição Spring Boot (15 min)
+                          Código de recuperação
                         </label>
                         <input
                           id="rec-token"
@@ -652,7 +661,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                       </div>
                       <div>
                         <label htmlFor="rec-new-pwd" style={labelStyle}>
-                          Nova Senha (revoga tokens JWT anteriores)
+                          Nova senha
                         </label>
                         <input
                           id="rec-new-pwd"
@@ -672,7 +681,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                           height: 38,
                           borderRadius: 6,
                           border: 'none',
-                          backgroundColor: '#238636',
+                          backgroundColor: '#137459',
                           color: '#ffffff',
                           fontWeight: 700,
                           fontSize: 13.5,
@@ -680,7 +689,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                         }}
                       >
                         <KeyRound size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                        Redefinir Senha Agora
+                        Salvar nova senha
                       </button>
                     </form>
                   ) : null}

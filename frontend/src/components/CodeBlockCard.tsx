@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Check, Copy, ShieldAlert, TerminalSquare } from 'lucide-react';
+import { Check, Copy, TerminalSquare } from 'lucide-react';
 import type { CodeExample } from '../types/domain';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 
@@ -27,9 +27,9 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
         onPress={() => setExpanded(true)}
         style={{ gap: 8, padding: 14, borderRadius: 8, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.bg }}
       >
-        <Text style={{ fontWeight: '700', color: palette.text }}>{example.title}</Text>
+        <Text style={{ fontWeight: '600', color: palette.text }}>{example.title}</Text>
         <Text style={{ lineHeight: 21, color: palette.muted }}>{example.description}</Text>
-        <Text style={{ color: palette.accent, fontWeight: '700' }}>Ver implementação</Text>
+        <Text style={{ color: palette.accent, fontWeight: '600' }}>Ver implementação</Text>
       </Pressable>
     );
   }
@@ -47,7 +47,7 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
         marginVertical: 8,
       }}
     >
-      {/* GitHub file-header style bar */}
+      {/* File header */}
       <View
         style={{
           paddingHorizontal: 14,
@@ -61,7 +61,7 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
           gap: 10,
         }}
       >
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View
               style={{
@@ -73,7 +73,7 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
                 borderColor: palette.border,
               }}
             >
-              <Text style={{ color: palette.accent, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>
+              <Text style={{ color: palette.accent, fontSize: 11, fontWeight: '600', textTransform: 'uppercase' }}>
                 {example.language}
               </Text>
             </View>
@@ -81,7 +81,6 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
               {example.title}
             </Text>
           </View>
-          <Text style={{ color: palette.muted, fontSize: 12, marginTop: 3 }}>{example.description}</Text>
         </View>
 
         <Pressable
@@ -115,10 +114,11 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
         </Pressable>
       </View>
 
+      <Text style={{ color: palette.text, fontSize: 14, lineHeight: 22, padding: 14 }}>{example.description}</Text>
       {example.hideSolution && (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: true }}
           onPress={() => setExpanded(false)} style={{ padding: 12 }}>
-          <Text style={{ color: palette.accent, fontWeight: '700' }}>Ocultar implementação</Text>
+          <Text style={{ color: palette.accent, fontWeight: '600' }}>Ocultar implementação</Text>
         </Pressable>
       )}
 
@@ -142,30 +142,22 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
         </Text>
       </ScrollView>
 
-      {/* Production Security Callout */}
-      <View
-        style={{
-          paddingHorizontal: 14,
-          paddingVertical: 10,
-          backgroundColor: palette.bg,
-          borderTopWidth: 1,
-          borderTopColor: palette.border,
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          gap: 8,
-        }}
-      >
-        {example.expectedOutput !== undefined ? (
-          <TerminalSquare size={16} color={palette.success} aria-hidden="true" />
-        ) : (
-          <ShieldAlert size={16} color={palette.warning} style={{ marginTop: 2 }} aria-hidden="true" />
-        )}
-        <Text style={{ color: palette.text, fontSize: 12.5, lineHeight: 18, flex: 1 }}>
-          {example.expectedOutput !== undefined && 'Saída esperada: ' + example.expectedOutput}
-          {example.expectedOutput !== undefined && example.securityTip && '\n\n'}
-          {example.securityTip}
-        </Text>
-      </View>
+      {example.expectedOutput !== undefined && (
+        <View style={{ padding: 14, gap: 8, backgroundColor: palette.bg, borderTopWidth: 1, borderColor: palette.border }}>
+          <View style={{ flexDirection: 'row', gap: 7, alignItems: 'center' }}>
+            <TerminalSquare size={15} color={palette.success} aria-hidden="true" />
+            <Text style={{ color: palette.success, fontWeight: '600', fontSize: 13 }}>Saída esperada</Text>
+          </View>
+          <Text selectable style={{ fontFamily: 'monospace', color: palette.text, fontSize: 14, lineHeight: 21 }}>
+            {example.expectedOutput}
+          </Text>
+        </View>
+      )}
+      {example.securityTip && (
+        <View style={{ padding: 14, borderTopWidth: 1, borderColor: palette.border }}>
+          <Text style={{ color: palette.muted, fontSize: 13.5, lineHeight: 21 }}>{example.securityTip}</Text>
+        </View>
+      )}
     </View>
   );
 });

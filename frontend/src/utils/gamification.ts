@@ -25,6 +25,12 @@ export function buildLast7DaysSkeleton(): DailyPerformance[] {
   return days;
 }
 
+export function recentActivity(history: DailyPerformance[] = []): DailyPerformance[] {
+  return buildLast7DaysSkeleton().map(day =>
+    history.find(item => item.isoDate === day.isoDate) ?? day
+  );
+}
+
 export function createInitialProgressState(): StudyProgressState {
   return {
     totalExp: 0,
@@ -80,21 +86,14 @@ export function applyActivityCompletion(
     return { awarded: false, state: current };
   }
 
-  const todayIso = new Date().toISOString().slice(0, 10);
   const isChallenge = activityId.startsWith('challenge:');
-  const baseHistory =
-    current.weeklyHistory && current.weeklyHistory.length === 7
-      ? current.weeklyHistory
-      : buildLast7DaysSkeleton();
-
-  let matchedToday = false;
-  const updatedHistory = baseHistory.map((day, idx) => {
-    if (day.isoDate === todayIso || (idx === baseHistory.length - 1 && !matchedToday)) {
-      matchedToday = true;
+  const history = recentActivity(current.weeklyHistory);
+  const updatedHistory = history.map((day, idx) => {
+    if (idx === history.length - 1) {
       return {
         ...day,
         expEarned: day.expEarned + rewardExp,
-        lessonsCompleted: day.lessonsCompleted + (isChallenge ? 0 : 1),
+        lessonsCompleted: day.lessonsCompleted + (activityId.startsWith('lesson:') ? 1 : 0),
         challengesSolved: day.challengesSolved + (isChallenge ? 1 : 0),
       };
     }

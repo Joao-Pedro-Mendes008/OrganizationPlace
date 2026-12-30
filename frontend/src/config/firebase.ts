@@ -1,10 +1,12 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
+import { initializeApp, setLogLevel, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 
-export const FIREBASE_CONFIG = {
+setLogLevel('silent');
+
+const FIREBASE_CONFIG = {
   apiKey: env.VITE_FIREBASE_API_KEY || 'AIzaSyDI6_ZNI1LRweyEu_4wdC04Hfj69NYJAcc',
   authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || 'organization-place-2026.firebaseapp.com',
   projectId: env.VITE_FIREBASE_PROJECT_ID || 'organization-place-2026',

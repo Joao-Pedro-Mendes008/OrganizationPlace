@@ -452,7 +452,7 @@ gh release create v2.0.0 --generate-notes`,
 
 # Arquivos críticos de segurança exigem aprovação obrigatória de AppSec
 /firestore.rules                                            @org-security-team
-/backend/src/main/java/com/organizationplace/security/      @org-security-team
+/backend/src/main/java/com/estudo/security/      @org-security-team
 /.github/workflows/                                         @org-devops-team`,
             securityTip: 'Sem proteção em `/.github/workflows/`, qualquer pessoa poderia abrir um PR alterando o CI para roubar secrets ou desativar testes!',
           },
@@ -616,8 +616,8 @@ updates:
             id: 'github-actions-ci-yaml',
             title: 'Workflow Real .github/workflows/ci.yml (Spring Boot 21 + React Native Web)',
             language: 'yaml',
-            description: 'Pipeline exato que valida cada commit no repositório OrganizationPlace.',
-            code: `name: OrganizationPlace CI
+            description: 'Exemplo de pipeline para o repositório Diario.',
+            code: `name: Diario CI
 
 on:
   push:
@@ -727,7 +727,7 @@ jobs:
             description: 'Arquivo declarativo versionado no Git que provisiona o backend Spring Boot no Render com 1 clique.',
             code: `services:
   - type: web
-    name: organizationplace-backend
+    name: estudo-backend
     runtime: docker
     rootDir: backend
     dockerfilePath: ./Dockerfile
@@ -741,7 +741,7 @@ jobs:
       - key: PII_AES_KEY
         generateValue: true
       - key: ALLOWED_ORIGINS
-        value: "https://organization-place.vercel.app"`,
+        value: "https://app.example.com"`,
             securityTip: 'Usar `generateValue: true` no `render.yaml` cria segredos criptográficos únicos de 256 bits direto na nuvem sem que nenhum humano precise copiá-los no Git!',
           },
         ],
@@ -758,7 +758,7 @@ jobs:
         challenge: {
           id: 'challenge:git-09',
           prompt: 'Por que versionar `render.yaml`, `vercel.json` e `firestore.rules` no Git (Infrastructure as Code) é superior a configurar tudo manualmente clicando em painéis web?',
-          codeContext: '// IaC no monorepo OrganizationPlace',
+          codeContext: '// IaC no monorepo Diario',
           options: [
             {
               id: 'a',

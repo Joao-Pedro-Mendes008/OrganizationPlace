@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (autonomous inline execution with specialist subagent delegation for Firestore Security Rules and final whole-branch code review) to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build, test, verify, and deploy OrganizationPlace—a GitHub-inspired backend engineering learning platform with 5 market-ready tracks, weekly performance dashboard, EXP profile customization store, hardened Spring Boot 3 security (JWT, BCrypt, PII hashing/encryption, optional TOTP 2FA, password recovery, Google OAuth), Firebase Firestore persistence, and E2EE auto-translated WebSocket chat.
+**Goal:** Build, test, verify, and deploy OrganizationPlace—a backend engineering learning platform with 5 market-ready tracks, weekly performance dashboard, EXP profile customization store, hardened Spring Boot 3 security (JWT, BCrypt, PII hashing/encryption, optional TOTP 2FA, password recovery, Google OAuth), Firebase Firestore persistence, and E2EE auto-translated WebSocket chat.
 
 **Architecture:** Monorepo containing `backend/` (Spring Boot 3.4, Java 21 target, Spring Security 6, WebSocket E2EE relay, Firestore REST/Admin adapter, Render Docker Blueprint), `frontend/` (Expo React Native + React Native Web + NativeWind Tailwind CSS, deployed as a static SPA to Vercel with dual-transport Spring + Firebase sync), and root Firebase configuration (`firebase.json`, `firestore.rules`, `firestore.indexes.json`).
 
@@ -16,7 +16,7 @@
 - Registration form MUST ask ONLY for Full Name (`fullName`), Email (`email`), Password (`password`), and Phone Number (`phone`), plus Google Sign-In option, Optional 2FA, and Password Recovery.
 - Header MUST contain ONLY profile info, search box, and settings icon (`no header só terá informações do perfil, caixa de pesquisa e um ícone de configurações`).
 - Left Drawer MUST show ONLY track/navigation icons when collapsed (`reduzido`) and icons + language/track names when expanded (`ampliado`).
-- UI MUST look authentic, responsive, modern, GitHub Primer-inspired, with Dark Mode and Accessibility controls, and ZERO "AI Slop".
+- Use responsive layouts with dark mode and accessibility controls.
 - Chat MUST use WebSockets with End-to-End Encryption (server rejects plaintext payloads) + invite system + automatic translation option for foreign peers.
 - Backend MUST compile with `--release 21` (no Lombok annotation processors so JDK 27 builds cleanly) and use Render Free Tier memory/CPU optimizations (`UseSerialGC`, `MaxRAMPercentage=68.0`, `TieredStopAtLevel=1`).
 
@@ -119,7 +119,7 @@ OrganizationPlace/
 - Produces: GitHub remote `https://github.com/Joao-Pedro-Mendes008/OrganizationPlace.git`, Firebase project config (Web SDK keys & Firestore rules deployed).
 
 - [ ] **Step 1: Create public GitHub repository `OrganizationPlace` via `gh.cmd`**
-  Run: `gh.cmd repo create Joao-Pedro-Mendes008/OrganizationPlace --public --description "GitHub-inspired Backend Engineering, Security & Architecture Study Platform"`
+  Run: `gh.cmd repo create Joao-Pedro-Mendes008/OrganizationPlace --public --description "Backend Engineering, Security & Architecture Study Platform"`
   Expected: Repository created URL printed.
 
 - [ ] **Step 2: Provision/select Firebase project and Web App via `npx.cmd -y firebase-tools@latest`**
@@ -216,7 +216,7 @@ OrganizationPlace/
 
 ---
 
-### Task 6: GitHub-Inspired UI, Strict Drawer & Header, Accessibility, Auth/2FA & E2EE Chat
+### Task 6: Study UI, Strict Drawer & Header, Accessibility, Auth/2FA & E2EE Chat
 
 **Files:**
 - Create: `frontend/src/config/firebase.ts`, `frontend/src/services/apiClient.ts`, `frontend/src/services/chatSocket.ts`

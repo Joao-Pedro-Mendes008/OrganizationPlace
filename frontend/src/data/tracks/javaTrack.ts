@@ -50,7 +50,7 @@ const modules: TrackModule[] = [
             title: 'Cálculo Financeiro Preciso e Controle de Fluxo Moderno (Switch Expression)',
             language: 'java',
             description: 'Exemplo introdutório com padrões de mercado: BigDecimal, switch expression do Java 21 e validação de entrada.',
-            code: `package com.organizationplace.java.basics;
+            code: `package br.estudo.java.basics;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -147,7 +147,7 @@ public final class InvoiceCalculator {
             title: 'Domínio Modelado com Sealed Interface, Records e Pattern Matching (Java 21)',
             language: 'java',
             description: 'Evita hierarquias frágeis e garante que o compilador valide todos os cenários de retorno de pagamento.',
-            code: `package com.organizationplace.java.oop;
+            code: `package br.estudo.java.oop;
 
 import java.math.BigDecimal;
 
@@ -260,7 +260,7 @@ public sealed interface PaymentResult
             title: 'Agrupamento O(n) com Streams, Collectors e Lookup Seguro',
             language: 'java',
             description: 'Agrupa métricas de estudo por trilha em uma única passagem linear sem mutação externa.',
-            code: `package com.organizationplace.java.collections;
+            code: `package br.estudo.java.collections;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -446,7 +446,7 @@ public class CourseController {
 
     // 1 única query SQL com projeção direta para Record imutável (zero overhead de dirty-checking!)
     @Query("""
-        SELECT new com.organizationplace.dto.TrackProgressView(
+        SELECT new br.estudo.dto.TrackProgressView(
             e.id, t.slug, t.title, e.completedLessons, e.updatedAt
         )
         FROM Enrollment e
@@ -752,7 +752,7 @@ public class HardenedJwtFilter extends OncePerRequestFilter {
             title: 'Agregação Paralela Segura com Virtual Threads e Timeout (Java 21)',
             language: 'java',
             description: 'Executa múltiplas consultas I/O em paralelo com limites de espera. As consultas simuladas retornam valores fixos.',
-            code: `package com.organizationplace.examples;
+            code: `package br.estudo.examples;
 
 import java.math.BigDecimal;
 import java.util.concurrent.*;
@@ -834,7 +834,7 @@ public final class AccountAggregatorService implements AutoCloseable {
         deepDiveSections: [
           {
             heading: 'Comece com uma regressão',
-            content: 'No backend do projeto, execute ./mvnw test. Com MockMvc, prepare um pedido sem credencial para uma rota privada e verifique o status com andExpect(status().isUnauthorized()). Repita com uma identidade válida sem permissão e espere 403. No projeto final você testará validação e persistência com a mesma ferramenta.',
+            content: 'Em um projeto Spring com autenticação, execute ./mvnw test. Com MockMvc, prepare um pedido sem credencial para uma rota privada e verifique o status com andExpect(status().isUnauthorized()). Repita com uma identidade válida sem permissão e espere 403. No projeto final você testará validação e persistência com a mesma ferramenta.',
             keyTakeaways: ['Compare a mesma carga com e sem as flags da imagem. Registre tempo de inicialização, memória máxima e latência no percentil 95.'],
           },
           {
@@ -852,7 +852,7 @@ public final class AccountAggregatorService implements AutoCloseable {
             id: 'java-render-dockerfile-code',
             title: 'Dockerfile Multi-Stage Java 21 Otimizado para 512 MB RAM (Non-Root)',
             language: 'bash',
-            description: 'Exemplo para o artefato Maven do OrganizationPlace. Rode os testes antes de construir a imagem.',
+            description: 'Exemplo para um projeto Maven com finalName definido como diario. Rode os testes antes de construir a imagem.',
             code: `# Stage 1: Build enxuto
 FROM eclipse-temurin:21-jdk-alpine AS builder
 WORKDIR /workspace
@@ -866,7 +866,7 @@ RUN ./mvnw -B clean package -DskipTests
 FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S orgplace && adduser -S orgplace -G orgplace
 WORKDIR /app
-COPY --from=builder /workspace/target/organizationplace-backend.jar /app/app.jar
+COPY --from=builder /workspace/target/diario.jar /app/app.jar
 USER orgplace
 
 ENV JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -XX:MaxRAMPercentage=68.0 -XX:TieredStopAtLevel=1 -Xss256k -XX:MaxMetaspaceSize=96m -Dspring.jmx.enabled=false"

@@ -6,7 +6,7 @@ import {
   Database,
   GitBranch,
   LayoutDashboard,
-  Lock,
+  MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
   Terminal,
@@ -28,7 +28,7 @@ interface CollapsibleLeftDrawerProps {
   onNavigate: (route: ActiveRoute) => void;
 }
 
-function renderTrackIcon(iconKey: Track['iconKey'], color: string, size = 20) {
+export function renderTrackIcon(iconKey: Track['iconKey'], color: string, size = 20) {
   switch (iconKey) {
     case 'java':
       return <Coffee size={size} color={color} aria-hidden="true" />;
@@ -54,7 +54,8 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
 
-  const drawerWidth = expanded ? 260 : isMobile ? 50 : 66;
+  if (isMobile && !expanded) return null;
+  const drawerWidth = expanded ? 238 : isMobile ? 50 : 66;
 
   const handleSelect = (route: ActiveRoute) => {
     onNavigate(route);
@@ -104,7 +105,7 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
         {/* Top Drawer Expand / Collapse Header */}
         <View
           style={{
-            height: 56,
+            height: 62,
             paddingHorizontal: expanded ? 14 : 0,
             flexDirection: 'row',
             alignItems: 'center',
@@ -115,12 +116,12 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
         >
           {expanded ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <GitBranch size={18} color={palette.accent} aria-hidden="true" />
+              <img alt="" width={26} height={26} src="/mark.svg" />
               <Text
                 style={{
                   color: palette.text,
                   fontWeight: '700',
-                  fontSize: 14,
+                  fontSize: 15,
                   letterSpacing: -0.2,
                 }}
               >
@@ -135,14 +136,14 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
             aria-expanded={expanded}
             onPress={onToggleExpanded}
             style={{
-              minWidth: 38,
-              minHeight: 38,
+              minWidth: 30,
+              minHeight: 32,
               borderRadius: 6,
               alignItems: 'center',
               justifyContent: 'center',
-              borderWidth: 1,
+              borderWidth: 0,
               borderColor: palette.border,
-              backgroundColor: palette.elevated,
+              backgroundColor: 'transparent',
             }}
           >
             {expanded ? (
@@ -158,14 +159,14 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
           <DrawerNavButton
             expanded={expanded}
             active={activeRoute.kind === 'dashboard'}
-            label="Dashboard Semanal"
+            label="Visão geral"
             badgeText={undefined}
-            accentColor={palette.accent}
+            accentColor={palette.success}
             palette={palette}
             icon={
               <LayoutDashboard
                 size={20}
-                color={activeRoute.kind === 'dashboard' ? palette.accent : palette.muted}
+                color={activeRoute.kind === 'dashboard' ? palette.success : palette.muted}
                 aria-hidden="true"
               />
             }
@@ -175,7 +176,7 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
           {/* Divider for Study Tracks */}
           <View
             style={{
-              marginVertical: 8,
+              marginVertical: 12,
               paddingHorizontal: expanded ? 8 : 0,
               borderTopWidth: 1,
               borderTopColor: palette.border,
@@ -189,11 +190,11 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
                   fontSize: 11,
                   fontWeight: '700',
                   textTransform: 'uppercase',
-                  letterSpacing: 0.6,
+                  letterSpacing: 1.1,
                   marginBottom: 4,
                 }}
               >
-                Trilhas de Engenharia
+                Trilhas
               </Text>
             ) : null}
           </View>
@@ -210,14 +211,14 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
                 key={track.id}
                 expanded={expanded}
                 active={isActive}
-                label={`Backend ${track.shortName}`.replace('Backend MySQL & Dados', 'MySQL & Bancos').replace('Backend Git & GitHub', 'Git & GitHub')}
+                label={track.shortName}
                 badgeText={`${completedCount}/${track.lessons.length}`}
                 accentColor={track.accentColor}
                 palette={palette}
                 icon={renderTrackIcon(
                   track.iconKey,
-                  isActive ? track.accentColor : palette.text,
-                  20
+                  isActive ? track.accentColor : palette.muted,
+                  17
                 )}
                 onPress={() =>
                   handleSelect({
@@ -233,7 +234,7 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
           {/* Divider for E2EE Study Chat */}
           <View
             style={{
-              marginVertical: 8,
+              marginVertical: 12,
               paddingHorizontal: expanded ? 8 : 0,
               borderTopWidth: 1,
               borderTopColor: palette.border,
@@ -247,11 +248,11 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
                   fontSize: 11,
                   fontWeight: '700',
                   textTransform: 'uppercase',
-                  letterSpacing: 0.6,
+                  letterSpacing: 1.1,
                   marginBottom: 4,
                 }}
               >
-                Colaboração Segura
+                Comunidade
               </Text>
             ) : null}
           </View>
@@ -259,12 +260,12 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
           <DrawerNavButton
             expanded={expanded}
             active={activeRoute.kind === 'chat'}
-            label="Chat de Estudo E2EE"
-            badgeText="E2EE"
+            label="Conversas"
+            badgeText={undefined}
             accentColor={palette.success}
             palette={palette}
             icon={
-              <Lock
+              <MessageSquare
                 size={19}
                 color={activeRoute.kind === 'chat' ? palette.success : palette.muted}
                 aria-hidden="true"
@@ -306,7 +307,7 @@ function DrawerNavButton({
       accessibilityState={{ selected: active }}
       onPress={onPress}
       style={{
-        minHeight: 42,
+        minHeight: 39,
         paddingHorizontal: expanded ? 10 : 0,
         borderRadius: 6,
         flexDirection: 'row',
@@ -331,9 +332,9 @@ function DrawerNavButton({
           <Text
             numberOfLines={1}
             style={{
-              color: active ? palette.text : palette.muted,
+              color: palette.text,
               fontWeight: active ? '600' : '500',
-              fontSize: 13.5,
+              fontSize: 14,
               flex: 1,
             }}
           >
@@ -345,11 +346,11 @@ function DrawerNavButton({
       {expanded && badgeText ? (
         <View
           style={{
-            paddingHorizontal: 6,
+            paddingHorizontal: 2,
             paddingVertical: 1,
             borderRadius: 10,
-            backgroundColor: palette.bg,
-            borderWidth: 1,
+            backgroundColor: 'transparent',
+            borderWidth: 0,
             borderColor: palette.border,
           }}
         >

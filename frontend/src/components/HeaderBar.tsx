@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { Search, Settings, ShieldCheck, KeyRound, GitCommit } from 'lucide-react';
+import { Search, Settings, Menu, ShieldCheck, KeyRound, GitCommit } from 'lucide-react';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 import { useAuth } from '../context/AuthContext';
 import { useStudy } from '../context/StudyContext';
@@ -10,20 +10,14 @@ import { searchCurriculum, type SearchHit } from '../data/curriculum';
 import type { TrackId } from '../types/domain';
 
 interface HeaderBarProps {
+  onOpenMenu: () => void;
   onSelectSearchResult: (trackId: TrackId, lessonId: string) => void;
   onOpenProfileOrAuth: () => void;
   onOpenSettings: () => void;
 }
 
-/**
- * STRICT SPECIFICATION COMPLIANCE:
- * "no header só tera informações do perfil, caixa de pesquisa e um ícone de configurações."
- * Contains ONLY:
- *  1) Informações do Perfil (Avatar c/ moldura customizável, Nome/Título, Nível e EXP)
- *  2) Caixa de Pesquisa (Busca global de aulas, segurança, ETL, WebSockets, MySQL, etc.)
- *  3) Ícone de Configurações (Tema escuro, acessibilidade, 2FA, conta)
- */
 export const HeaderBar = React.memo(function HeaderBar({
+  onOpenMenu,
   onSelectSearchResult,
   onOpenProfileOrAuth,
   onOpenSettings,
@@ -32,7 +26,7 @@ export const HeaderBar = React.memo(function HeaderBar({
   const { user } = useAuth();
   const { progress } = useStudy();
   const { width } = useWindowDimensions();
-  const isCompact = width < 720;
+  const isCompact = width < 768;
 
   const [queryText, setQueryText] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -93,95 +87,24 @@ export const HeaderBar = React.memo(function HeaderBar({
     <View
       accessibilityRole={'banner' as never}
       style={{
-        height: 56,
-        paddingHorizontal: isCompact ? 10 : 18,
+        height: 62,
+        paddingHorizontal: isCompact ? 10 : 32,
         backgroundColor: palette.surface,
         borderBottomWidth: 1,
         borderBottomColor: palette.border,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 12,
+        gap: isCompact ? 4 : 15,
         zIndex: 30,
       }}
     >
-      {/* 1. INFORMAÇÕES DO PERFIL */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          user
-            ? `Perfil de ${user.fullName}, Nível ${levelInfo.level}, ${progress.availableExp} EXP disponíveis. Abrir personalização de perfil.`
-            : 'Entrar ou criar conta e personalizar perfil'
-        }
-        onPress={onOpenProfileOrAuth}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          paddingVertical: 4,
-          paddingHorizontal: 8,
-          borderRadius: 6,
-          backgroundColor: palette.bg,
-          borderWidth: 1,
-          borderColor: palette.border,
-          minHeight: 40,
-        }}
-      >
-        <View
-          style={{
-            width: 30,
-            height: 30,
-            borderRadius: 15,
-            borderWidth: 2,
-            borderColor: frameItem?.previewToken || palette.border,
-            backgroundColor: palette.elevated,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text style={{ color: palette.text, fontSize: 11, fontWeight: '700' }}>{initials}</Text>
-        </View>
-
-        {!isCompact ? (
-          <View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Text
-                numberOfLines={1}
-                style={{
-                  color: palette.text,
-                  fontSize: 13,
-                  fontWeight: '600',
-                  maxWidth: 150,
-                }}
-              >
-                {user ? user.fullName : 'Entrar / Criar Conta'}
-              </Text>
-              {renderBadgeIcon()}
-            </View>
-            <Text style={{ color: palette.muted, fontSize: 11 }}>
-              {titleItem?.previewToken || 'Dev em Formação'} • Nv.{levelInfo.level}
-            </Text>
-          </View>
-        ) : null}
-
-        <View
-          style={{
-            paddingHorizontal: 7,
-            paddingVertical: 2,
-            borderRadius: 12,
-            backgroundColor: palette.elevated,
-            borderWidth: 1,
-            borderColor: palette.border,
-          }}
-        >
-          <Text style={{ color: palette.success, fontSize: 11.5, fontWeight: '700' }}>
-            {progress.availableExp} EXP
-          </Text>
-        </View>
-      </Pressable>
-
-      {/* 2. CAIXA DE PESQUISA */}
-      <View style={{ flex: 1, minWidth: 0, maxWidth: 520, position: 'relative' }}>
+      {width < 768 && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Abrir menu" onPress={onOpenMenu} style={{ padding: 6 }}>
+          <Menu size={21} color={palette.text} />
+        </Pressable>
+      )}
+      <View style={{ flex: 1, minWidth: 0, maxWidth: 470, position: 'relative' }}>
         <View
           style={{
             flexDirection: 'row',
@@ -206,8 +129,8 @@ export const HeaderBar = React.memo(function HeaderBar({
             onFocus={() => setSearchFocused(true)}
             placeholder={
               isCompact
-                ? 'Pesquisar aulas, SQL, JWT...'
-                : 'Pesquisar trilhas, ETL, WebSockets, MySQL, BCrypt... ( / )'
+                ? 'Buscar aulas…'
+                : 'Buscar aulas, temas ou código…'
             }
             placeholderTextColor={palette.muted}
             accessibilityLabel="Pesquisar conteúdos, códigos e trilhas"
@@ -218,6 +141,8 @@ export const HeaderBar = React.memo(function HeaderBar({
               paddingVertical: 4,
             }}
           />
+          {!isCompact && !queryText && <Text style={{ color: palette.muted, fontSize: 12, paddingHorizontal: 6,
+            borderWidth: 1, borderColor: palette.border, borderRadius: 4 }}>/</Text>}
           {queryText.length > 0 ? (
             <Pressable
               accessibilityRole="button"
@@ -236,17 +161,15 @@ export const HeaderBar = React.memo(function HeaderBar({
             style={{
               position: 'absolute',
               top: 42,
-              left: 0,
-              right: 0,
+              left: isCompact ? -34 : 0,
+              right: isCompact ? -105 : 0,
               backgroundColor: palette.surface,
               borderWidth: 1,
               borderColor: palette.border,
               borderRadius: 8,
               padding: 6,
               zIndex: 100,
-              shadowColor: '#000',
-              shadowOpacity: 0.35,
-              shadowRadius: 12,
+              boxShadow: '0 6px 20px rgba(0,0,0,0.18)',
             }}
           >
             {searchResults.length === 0 ? (
@@ -295,17 +218,36 @@ export const HeaderBar = React.memo(function HeaderBar({
         ) : null}
       </View>
 
-      {/* 3. ÍCONE DE CONFIGURAÇÕES */}
+      <View style={{ flex: isCompact ? 0 : 1 }} />
+      <Pressable accessibilityRole="button" onPress={onOpenProfileOrAuth}
+        accessibilityLabel={user ? 'Meu perfil' : 'Entrar ou criar conta'}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 36 }}>
+        {user ? (
+          <>
+            <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: frameItem?.previewToken || palette.border,
+              backgroundColor: palette.elevated, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: palette.text, fontSize: 12, fontWeight: '600' }}>{initials}</Text>
+            </View>
+            {!isCompact && <View>
+              <Text numberOfLines={1} style={{ color: palette.text, fontSize: 13, fontWeight: '600', maxWidth: 170 }}>{user.fullName}</Text>
+              <Text style={{ color: palette.muted, fontSize: 11 }}>{titleItem?.previewToken} · Nível {levelInfo.level}</Text>
+            </View>}
+            {!isCompact && renderBadgeIcon()}
+          </>
+        ) : (
+          <Text style={{ fontSize: 14, fontWeight: '600', color: palette.text, paddingHorizontal: 6 }}>Entrar</Text>
+        )}
+      </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Configurações, Modo Escuro, Acessibilidade e Segurança 2FA"
+        accessibilityLabel="Configurações"
         onPress={onOpenSettings}
         style={{
-          minWidth: 38,
-          minHeight: 38,
+          minWidth: 32,
+          minHeight: 34,
           borderRadius: 6,
-          backgroundColor: palette.bg,
-          borderWidth: 1,
+          backgroundColor: palette.surface,
+          borderWidth: 0,
           borderColor: palette.border,
           alignItems: 'center',
           justifyContent: 'center',

@@ -1,26 +1,14 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import {
-  Award,
-  ArrowRight,
-  CheckCircle2,
-  Cpu,
-  Database,
-  Flame,
-  GitBranch,
-  Layers,
-  Lock,
-  Radio,
-  Shield,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronRight, Clock, MessageSquare, ShoppingBag } from 'lucide-react';
 import { TRACKS } from '../data/curriculum';
-import { SHOP_CATALOG } from '../data/shopCatalog';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 import { useStudy } from '../context/StudyContext';
 import { useAuth } from '../context/AuthContext';
-import { computeLevelInfo } from '../utils/gamification';
+import { recentActivity, computeLevelInfo } from '../utils/gamification';
 import type { TrackId } from '../types/domain';
+import { renderTrackIcon } from './CollapsibleLeftDrawer';
+import { StudyIllustration } from './StudyIllustration';
 
 interface DashboardViewProps {
   onOpenTrackLesson: (trackId: TrackId, lessonId?: string) => void;
@@ -29,660 +17,176 @@ interface DashboardViewProps {
   onOpenAuth: () => void;
 }
 
-const CORE_CONCEPT_SHORTCUTS: {
-  label: string;
-  tag: string;
-  trackId: TrackId;
-  lessonId: string;
-  color: string;
-}[] = [
-  {
-    label: 'Segurança Backend: JWT, BCrypt & PII',
-    tag: 'OWASP & Criptografia',
-    trackId: 'java-backend',
-    lessonId: 'java-spring-security-jwt-pii',
-    color: '#d29922',
-  },
-  {
-    label: 'Pipelines ETL & Tratamento LGPD',
-    tag: 'Engenharia de Dados',
-    trackId: 'python-backend',
-    lessonId: 'python-etl-data-security',
-    color: '#3fb950',
-  },
-  {
-    label: 'WebSockets & Criptografia E2EE',
-    tag: 'Tempo Real RFC 6455',
-    trackId: 'js-backend',
-    lessonId: 'js-websockets-e2ee-realtime',
-    color: '#2f81f7',
-  },
-  {
-    label: 'Paralelismo vs Concorrência',
-    tag: 'Virtual Threads & GIL',
-    trackId: 'java-backend',
-    lessonId: 'java-foundations-parallelism',
-    color: '#a371f7',
-  },
-  {
-    label: 'MySQL 8 Relacional, B+Tree & ACID',
-    tag: 'Banco de Dados',
-    trackId: 'databases-mysql',
-    lessonId: 'mysql-innodb-indexes-explain',
-    color: '#39c5cf',
-  },
-  {
-    label: 'GitHub Flow, PRs & Actions CI/CD',
-    tag: 'Mercado de Trabalho',
-    trackId: 'github-workflow',
-    lessonId: 'github-prs-codereview-market',
-    color: '#8b949e',
-  },
+const topics: Record<TrackId, string> = {
+  'java-backend': 'Java 21, Spring Boot e React Native',
+  'python-backend': 'FastAPI, automação e análise de dados',
+  'js-backend': 'Node.js, TypeScript e WebSockets',
+  'databases-mysql': 'Consultas, índices e modelagem de dados',
+  'github-workflow': 'Versionamento, revisão de código e entregas',
+};
+
+const shortcuts = [
+  ['java-spring-security-jwt-pii', 'Autenticação com Java'],
+  ['python-etl-data-security', 'Pipelines de dados'],
+  ['js-websockets-e2ee-realtime', 'WebSockets'],
+  ['java-foundations-parallelism', 'Concorrência em Java'],
+  ['mysql-innodb-indexes-explain', 'Índices no MySQL'],
+  ['github-prs-codereview-market', 'Revisão de código'],
 ];
 
-export function DashboardView({
-  onOpenTrackLesson,
-  onOpenShop,
-  onOpenChat,
-  onOpenAuth,
-}: DashboardViewProps) {
-  const { palette } = useThemeAndA11y();
+export function DashboardView({ onOpenTrackLesson, onOpenShop, onOpenChat, onOpenAuth }: DashboardViewProps) {
+  const { palette, isDark } = useThemeAndA11y();
   const { progress } = useStudy();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
-  const isWide = width >= 980;
-
-  const levelInfo = useMemo(() => computeLevelInfo(progress.totalExp), [progress.totalExp]);
-  const totalLessons = useMemo(
-    () => TRACKS.reduce((acc, t) => acc + t.lessons.length, 0),
-    []
-  );
-  const completedLessonsCount = useMemo(
-    () => progress.completedActivities.filter((a) => a.startsWith('lesson:')).length,
-    [progress.completedActivities]
-  );
-  const solvedChallengesCount = useMemo(
-    () => progress.completedActivities.filter((a) => a.startsWith('challenge:')).length,
-    [progress.completedActivities]
-  );
-
-  const weeklyExpTotal = useMemo(
-    () => progress.weeklyHistory.reduce((sum, d) => sum + d.expEarned, 0),
-    [progress.weeklyHistory]
-  );
-  const weeklyGoalExp = 700;
-  const maxDailyExp = useMemo(
-    () => Math.max(250, ...progress.weeklyHistory.map((d) => d.expEarned)),
-    [progress.weeklyHistory]
-  );
-
-  const equippedTitleObj = useMemo(
-    () => SHOP_CATALOG.find((i) => i.id === progress.equippedTitle),
-    [progress.equippedTitle]
-  );
-
-  // 28-day GitHub-style contribution cells derived deterministically + real weekly history
-  const contributionCells = useMemo(() => {
-    const cells: { key: string; level: 0 | 1 | 2 | 3 }[] = [];
-    for (let i = 0; i < 21; i++) {
-      const hasSeedActivity = completedLessonsCount > 0 && (i * 7) % 5 === 0;
-      cells.push({ key: `hist_${i}`, level: hasSeedActivity ? 1 : 0 });
-    }
-    for (const day of progress.weeklyHistory) {
-      let lv: 0 | 1 | 2 | 3 = 0;
-      if (day.expEarned >= 350) lv = 3;
-      else if (day.expEarned >= 150) lv = 2;
-      else if (day.expEarned > 0) lv = 1;
-      cells.push({ key: day.isoDate, level: lv });
-    }
-    return cells;
-  }, [progress.weeklyHistory, completedLessonsCount]);
+  const wide = width >= 1140;
+  const small = width < 680;
+  const completed = new Set(progress.completedActivities);
+  const tracks = TRACKS.map(track => {
+    const done = track.lessons.filter(l => completed.has('lesson:' + l.id)).length;
+    const solved = track.lessons.filter(l => completed.has(l.challenge.id)).length;
+    const next = track.lessons.find(l => !completed.has('lesson:' + l.id))
+      ?? track.lessons.find(l => !completed.has(l.challenge.id));
+    return { ...track, done, solved, next };
+  });
+  const recent = [...completed].reverse().find(id => id.startsWith('lesson:'));
+  const current = tracks.find(t => t.next && t.lessons.some(l => 'lesson:' + l.id === recent))
+    ?? tracks.find(t => t.next) ?? tracks[0];
+  const lesson = current.next ?? current.lessons[0];
+  const level = computeLevelInfo(progress.totalExp);
+  const days = recentActivity(progress.weeklyHistory);
+  const weekly = days.reduce((sum, day) => sum + day.expEarned, 0);
+  const peak = Math.max(1, ...days.map(day => day.expEarned));
+  const heading = { color: palette.text, fontSize: 17, fontWeight: '600' as const, letterSpacing: -0.3 };
+  const muted = { color: palette.muted, fontSize: 13, lineHeight: 20 };
+  const panel = { borderColor: palette.border, borderWidth: 1, borderRadius: 10, backgroundColor: palette.surface };
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: palette.bg }}
-      contentContainerStyle={{ padding: width < 640 ? 14 : 24, maxWidth: 1240, width: '100%', alignSelf: 'center', gap: 20 }}
-    >
-      {/* Top Engineering Overview Header */}
-      <View
-        style={{
-          padding: 18,
-          borderRadius: 14,
-          backgroundColor: palette.surface,
-          borderWidth: 1,
-          borderColor: palette.border,
-          flexDirection: isWide ? 'row' : 'column',
-          alignItems: isWide ? 'center' : 'flex-start',
-          justifyContent: 'space-between',
-          gap: 16,
-        }}
-      >
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <Text
-              accessibilityRole="header"
-              style={{ color: palette.text, fontSize: 20, fontWeight: '700', letterSpacing: -0.3 }}
-            >
-              {user ? `Workspace de ${user.fullName}` : 'OrganizationPlace — Engenharia Backend'}
-            </Text>
-            <View
-              style={{
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: palette.border,
-                backgroundColor: palette.elevated,
-              }}
-            >
-              <Text style={{ color: palette.accent, fontSize: 11.5, fontWeight: '600' }}>
-                {equippedTitleObj?.previewToken || levelInfo.rankLabel}
+    <ScrollView style={{ flex: 1, backgroundColor: palette.bg }}
+      contentContainerStyle={{ width: '100%', maxWidth: 1240, alignSelf: 'center', padding: small ? 14 : 32, gap: 24 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <Text accessibilityRole="header" style={{ ...heading, fontSize: small ? 22 : 27, letterSpacing: -0.8 }}>Meus estudos</Text>
+        <Pressable onPress={onOpenShop} accessibilityRole="button" accessibilityLabel="Abrir personalização do perfil"
+          style={{ ...panel, borderRadius: 7, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+          <ShoppingBag size={15} color={palette.muted} />
+          <Text style={{ color: palette.text, fontSize: 13, fontWeight: '500' }}>Loja{small ? '' : ' de perfil'}</Text>
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 24, alignItems: 'flex-start' }}>
+        <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0, gap: 26 }}>
+          <View style={{ ...panel, padding: small ? 18 : 24, paddingRight: small ? 18 : 212, gap: 13,
+            overflow: 'hidden', backgroundColor: isDark ? '#112724' : '#e9f7f0', borderColor: isDark ? '#255048' : '#b7dbce' }}>
+            {!small && <StudyIllustration />}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <BookOpen size={16} color={palette.success} />
+              <Text style={{ color: palette.success, fontSize: 13, fontWeight: '600' }}>
+                {current.shortName} · Aula {lesson.order} de {current.lessons.length}
               </Text>
             </View>
-          </View>
-          <Text style={{ color: palette.muted, fontSize: 13.5, marginTop: 6, lineHeight: 20 }}>
-            Estudo técnico orientado ao mercado: fundamentos de linguagens, integração segura Backend ↔ Frontend, MySQL relacional, ETL, WebSockets E2EE e fluxo profissional no GitHub.
-          </Text>
-        </View>
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {!user ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={onOpenAuth}
-              style={{
-                paddingHorizontal: 14,
-                paddingVertical: 9,
-                borderRadius: 6,
-                backgroundColor: '#238636',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-              }}
-            >
-              <Shield size={15} color="#ffffff" aria-hidden="true" />
-              <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '600' }}>
-                Sincronizar Conta / Google
+            <Text style={{ ...heading, fontSize: small ? 20 : 23, lineHeight: small ? 26 : 30, letterSpacing: -0.6 }}>{lesson.title}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Clock size={14} color={palette.muted} />
+              <Text style={muted}>{lesson.estimatedMinutes} min  ·  {current.modules.find(m => m.id === lesson.moduleId)?.level}</Text>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => onOpenTrackLesson(current.id, lesson.id)}
+              style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10,
+                paddingHorizontal: 15, backgroundColor: isDark ? '#79dfbd' : '#116b53', borderRadius: 7, marginTop: 5 }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: isDark ? '#0c2922' : '#fff' }}>
+                {!current.next ? 'Revisar aulas' : recent ? 'Continuar estudos' : 'Começar aula'}
               </Text>
+              <ArrowRight size={16} color={isDark ? '#0c2922' : '#fff'} />
             </Pressable>
-          ) : null}
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={onOpenShop}
-            style={{
-              paddingHorizontal: 14,
-              paddingVertical: 9,
-              borderRadius: 6,
-              backgroundColor: palette.elevated,
-              borderWidth: 1,
-              borderColor: palette.border,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <Award size={15} color={palette.warning} aria-hidden="true" />
-            <Text style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>
-              Loja de Perfil ({progress.availableExp} EXP)
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={onOpenChat}
-            style={{
-              paddingHorizontal: 14,
-              paddingVertical: 9,
-              borderRadius: 6,
-              backgroundColor: palette.elevated,
-              borderWidth: 1,
-              borderColor: palette.border,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <Lock size={15} color={palette.success} aria-hidden="true" />
-            <Text style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>
-              Salas E2EE
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-
-      {/* KPI Metrics Row */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <MetricCard
-          palette={palette}
-          label="Nível & EXP Total"
-          value={`Nv. ${levelInfo.level} • ${progress.totalExp} EXP`}
-          subtext={`Faltam ${levelInfo.nextLevelExp - levelInfo.currentLevelExp} EXP para Nv. ${levelInfo.level + 1}`}
-          icon={<Sparkles size={17} color={palette.accent} aria-hidden="true" />}
-        />
-        <MetricCard
-          palette={palette}
-          label="Meta Semanal"
-          value={`${weeklyExpTotal} / ${weeklyGoalExp} EXP`}
-          subtext={`${Math.min(100, Math.round((weeklyExpTotal / weeklyGoalExp) * 100))}% da meta da semana atingida`}
-          icon={<Flame size={17} color={palette.warning} aria-hidden="true" />}
-        />
-        <MetricCard
-          palette={palette}
-          label="Aulas Concluídas"
-          value={`${completedLessonsCount} / ${totalLessons}`}
-          subtext="+120 EXP por aula estudada"
-          icon={<CheckCircle2 size={17} color={palette.success} aria-hidden="true" />}
-        />
-        <MetricCard
-          palette={palette}
-          label="Desafios de Mercado"
-          value={`${solvedChallengesCount} / ${totalLessons}`}
-          subtext="+250 EXP por desafio aprovado"
-          icon={<Cpu size={17} color={palette.accent} aria-hidden="true" />}
-        />
-      </View>
-
-      {/* Weekly Performance Chart + GitHub Contribution Matrix */}
-      <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 16 }}>
-        {/* Weekly Bar Chart */}
-        <View
-          style={{
-            flex: 1.4,
-            padding: 18,
-            borderRadius: 14,
-            backgroundColor: palette.surface,
-            borderWidth: 1,
-            borderColor: palette.border,
-          }}
-        >
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <View>
-              <Text style={{ color: palette.text, fontSize: 15, fontWeight: '700' }}>
-                Desempenho Semanal (Desafios & Trilhas)
-              </Text>
-              <Text style={{ color: palette.muted, fontSize: 12, marginTop: 2 }}>
-                EXP conquistado nos últimos 7 dias ao concluir aulas e desafios práticos
-              </Text>
-            </View>
-            <Text style={{ color: palette.success, fontSize: 13, fontWeight: '700' }}>
-              +{weeklyExpTotal} EXP
-            </Text>
           </View>
+          <View style={{ gap: 13 }}>
+            <Text style={heading}>Trilhas de estudo</Text>
+            <View style={{ ...panel, overflow: 'hidden' }}>
+              {tracks.map((track, index) => (
+                <Pressable key={track.id} accessibilityRole="button"
+                  accessibilityLabel={`${track.shortName}, ${track.done} aulas concluídas, ${track.solved} desafios resolvidos`}
+                  onPress={() => onOpenTrackLesson(track.id, track.next?.id ?? track.lessons[0].id)}
+                  style={{ padding: small ? 12 : 17, flexDirection: 'row', alignItems: 'center', gap: small ? 9 : 15,
+                    borderTopWidth: index ? 1 : 0, borderColor: palette.border }}>
+                  <View style={{ width: small ? 32 : 40, height: small ? 32 : 40, borderRadius: 8, alignItems: 'center',
+                    justifyContent: 'center', backgroundColor: track.accentColor + '18' }}>
+                    {renderTrackIcon(track.iconKey, isDark ? track.accentColor : palette.text, 21)}
+                  </View>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={{ ...heading, fontSize: 15 }}>{track.shortName}</Text>
+                    <Text style={{ ...muted, fontSize: small ? 12 : 13 }}>
+                      {small ? `${track.done}/${track.lessons.length} aulas · ${track.solved} desafios` : topics[track.id]}
+                    </Text>
+                  </View>
+                  {!small && (
+                    <View style={{ gap: 7, width: 100 }}>
+                      <Text style={{ ...muted, fontSize: 12 }}>{track.done}/{track.lessons.length} aulas</Text>
+                      <View style={{ backgroundColor: palette.elevated, height: 4, borderRadius: 4 }}>
+                        <View style={{ width: `${100 * track.done / track.lessons.length}%`, height: 4, borderRadius: 4, backgroundColor: palette.success }} />
+                      </View>
+                    </View>
+                  )}
+                  <ChevronRight color={palette.muted} size={16} />
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </View>
 
-          <View
-            accessibilityLabel={`Gráfico semanal de desempenho: ${weeklyExpTotal} EXP acumulados na semana`}
-            style={{
-              height: 156,
-              flexDirection: 'row',
-              alignItems: 'flex-end',
-              justifyContent: 'space-between',
-              gap: 10,
-              paddingTop: 18,
-              borderBottomWidth: 1,
-              borderBottomColor: palette.border,
-              paddingBottom: 10,
-            }}
-          >
-            {progress.weeklyHistory.map((day) => {
-              const ratio = Math.max(0.06, Math.min(1, day.expEarned / maxDailyExp));
-              const barHeight = Math.round(ratio * 108);
-              const active = day.expEarned > 0;
-              return (
-                <View key={day.isoDate} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-                  <Text style={{ color: active ? palette.text : palette.muted, fontSize: 10.5, fontWeight: '600' }}>
-                    {day.expEarned > 0 ? `${day.expEarned}` : '0'}
-                  </Text>
-                  <View
-                    style={{
-                      width: '100%',
-                      maxWidth: 38,
-                      height: barHeight,
-                      borderRadius: 4,
-                      backgroundColor: active ? palette.success : palette.elevated,
-                      borderWidth: 1,
-                      borderColor: active ? palette.success : palette.border,
-                    }}
-                  />
-                  <Text style={{ color: palette.muted, fontSize: 11, fontWeight: '600' }}>
-                    {day.dayLabel}
-                  </Text>
+        <View style={{ width: wide ? 285 : '100%', gap: 24 }}>
+          <View style={{ ...panel, padding: 18, gap: 16 }}>
+            <Text style={heading}>Últimos 7 dias</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
+              <Text style={{ ...heading, fontSize: 24 }}>{weekly} EXP</Text>
+              <Text style={muted}>/ 700 EXP</Text>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              {days.map(day => (
+                <View key={day.isoDate} accessibilityLabel={`${day.dayLabel}, ${day.expEarned} EXP`} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+                  <Text style={{ color: palette.muted, fontSize: 10 }}>{day.expEarned}</Text>
+                  <View style={{ height: 56, width: '75%', maxWidth: 32, backgroundColor: palette.elevated, justifyContent: 'flex-end', borderRadius: 4 }}>
+                    <View style={{ height: `${day.expEarned * 100 / peak}%`, borderRadius: 4, backgroundColor: palette.success }} />
+                  </View>
+                  <Text style={{ ...muted, fontSize: 11 }}>{day.dayLabel}</Text>
                 </View>
+              ))}
+            </View>
+            <View style={{ borderTopWidth: 1, borderColor: palette.border, paddingTop: 14, gap: 10 }}>
+              {[
+                ['Aulas concluídas', tracks.reduce((n, t) => n + t.done, 0)],
+                ['Desafios resolvidos', tracks.reduce((n, t) => n + t.solved, 0)],
+                ['Nível ' + level.level, progress.totalExp + ' EXP'],
+              ].map(([label, value]) => (
+                <View key={label} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={muted}>{label}</Text>
+                  <Text style={{ ...muted, color: palette.text, fontWeight: '600' }}>{value}</Text>
+                </View>
+              ))}
+              <Text style={{ ...muted, fontSize: 12 }}>Faltam {level.nextLevelExp - level.currentLevelExp} EXP para o nível {level.level + 1}.</Text>
+            </View>
+          </View>
+          <View style={{ gap: 5 }}>
+            <Text style={{ ...heading, marginBottom: 6 }}>Atalhos para aulas</Text>
+            {shortcuts.map(([id, label]) => {
+              const track = tracks.find(t => t.lessons.some(l => l.id === id));
+              return track && (
+                <Pressable key={id} accessibilityRole="button" onPress={() => onOpenTrackLesson(track.id, id)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
+                  {renderTrackIcon(track.iconKey, palette.muted, 16)}
+                  <Text style={{ fontSize: 14, color: palette.text, flex: 1 }}>{label}</Text>
+                  <ArrowRight size={14} color={palette.muted} />
+                </Pressable>
               );
             })}
           </View>
-        </View>
-
-        {/* GitHub-style Contribution Matrix & Level Progression */}
-        <View
-          style={{
-            flex: 1,
-            padding: 18,
-            borderRadius: 14,
-            backgroundColor: palette.surface,
-            borderWidth: 1,
-            borderColor: palette.border,
-            justifyContent: 'space-between',
-            gap: 14,
-          }}
-        >
-          <View>
-            <Text style={{ color: palette.text, fontSize: 15, fontWeight: '700' }}>
-              Matriz de Consistência (Estilo GitHub)
-            </Text>
-            <Text style={{ color: palette.muted, fontSize: 12, marginTop: 2 }}>
-              Frequência de commits de estudo nas últimas 4 semanas ({progress.streakDays} dia(s) de sequência)
-            </Text>
-
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: 6,
-                marginTop: 14,
-              }}
-            >
-              {contributionCells.map((cell) => {
-                const bg =
-                  cell.level === 3
-                    ? '#39d353'
-                    : cell.level === 2
-                      ? '#26a641'
-                      : cell.level === 1
-                        ? '#006d32'
-                        : palette.elevated;
-                return (
-                  <View
-                    key={cell.key}
-                    style={{
-                      width: 18,
-                      height: 18,
-                      borderRadius: 3,
-                      backgroundColor: bg,
-                      borderWidth: 1,
-                      borderColor: palette.border,
-                    }}
-                  />
-                );
-              })}
-            </View>
-          </View>
-
-          <View
-            style={{
-              padding: 12,
-              borderRadius: 6,
-              backgroundColor: palette.bg,
-              borderWidth: 1,
-              borderColor: palette.border,
-            }}
-          >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-              <Text style={{ color: palette.text, fontSize: 12.5, fontWeight: '600' }}>
-                Progresso para {levelInfo.rankLabel} (Nv. {levelInfo.level + 1})
-              </Text>
-              <Text style={{ color: palette.accent, fontSize: 12, fontWeight: '700' }}>
-                {levelInfo.progressPercent}%
-              </Text>
-            </View>
-            <View
-              style={{
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: palette.elevated,
-                overflow: 'hidden',
-              }}
-            >
-              <View
-                style={{
-                  width: `${levelInfo.progressPercent}%`,
-                  height: '100%',
-                  backgroundColor: palette.accent,
-                }}
-              />
-            </View>
-          </View>
-        </View>
-      </View>
-
-      {/* Deep-Dive Pillars (Security, ETL, WebSockets, Parallelism, MySQL, GitHub) */}
-      <View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <Layers size={17} color={palette.accent} aria-hidden="true" />
-          <Text style={{ color: palette.text, fontSize: 16, fontWeight: '700' }}>
-            Pilares de Engenharia & Segurança (Acesso Direto com Código Real)
-          </Text>
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {CORE_CONCEPT_SHORTCUTS.map((item) => (
-            <Pressable
-              key={item.lessonId + item.label}
-              accessibilityRole="button"
-              onPress={() => onOpenTrackLesson(item.trackId, item.lessonId)}
-              style={{
-                flexGrow: 1,
-                minWidth: 260,
-                padding: 12,
-                borderRadius: 14,
-                backgroundColor: palette.surface,
-                borderWidth: 1,
-                borderColor: palette.border,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-              }}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: item.color, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>
-                  {item.tag}
-                </Text>
-                <Text style={{ color: palette.text, fontSize: 13.5, fontWeight: '600', marginTop: 2 }}>
-                  {item.label}
-                </Text>
-              </View>
-              <ArrowRight size={16} color={palette.muted} aria-hidden="true" />
+          <View style={{ borderTopWidth: 1, borderColor: palette.border, paddingVertical: 12, gap: 6 }}>
+            <Pressable accessibilityRole="button" onPress={onOpenChat} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 8 }}>
+              <MessageSquare size={16} color={palette.accent} /><Text style={{ color: palette.accent, fontWeight: '500' }}>Conversar com colegas</Text>
             </Pressable>
-          ))}
-        </View>
-      </View>
-
-      {/* All 5 Tracks Repository-Style Grid */}
-      <View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <Radio size={17} color={palette.success} aria-hidden="true" />
-          <Text style={{ color: palette.text, fontSize: 16, fontWeight: '700' }}>
-            Trilhas Profissionais ({TRACKS.length} Repositórios de Estudo)
-          </Text>
-        </View>
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-          {TRACKS.map((track) => {
-            const doneLessons = track.lessons.filter((l) =>
-              progress.completedActivities.includes(`lesson:${l.id}`)
-            ).length;
-            const doneChallenges = track.lessons.filter((l) =>
-              progress.completedActivities.includes(l.challenge.id)
-            ).length;
-            const totalItems = track.lessons.length * 2;
-            const pct = Math.round(((doneLessons + doneChallenges) / totalItems) * 100);
-
-            return (
-              <View
-                key={track.id}
-                style={{
-                  width: isWide ? '48.8%' : '100%',
-                  padding: 16,
-                  borderRadius: 14,
-                  backgroundColor: palette.surface,
-                  borderWidth: 1,
-                  borderColor: palette.border,
-                  justifyContent: 'space-between',
-                  gap: 12,
-                }}
-              >
-                <View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <View
-                        style={{
-                          width: 10,
-                          height: 10,
-                          borderRadius: 5,
-                          backgroundColor: track.accentColor,
-                        }}
-                      />
-                      <Text style={{ color: palette.accent, fontSize: 15, fontWeight: '700' }}>
-                        {track.title}
-                      </Text>
-                    </View>
-                    <View
-                      style={{
-                        paddingHorizontal: 7,
-                        paddingVertical: 2,
-                        borderRadius: 10,
-                        borderWidth: 1,
-                        borderColor: palette.border,
-                        backgroundColor: palette.bg,
-                      }}
-                    >
-                      <Text style={{ color: palette.muted, fontSize: 11, fontWeight: '600' }}>
-                        {track.badgeLabel}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text style={{ color: palette.muted, fontSize: 13, marginTop: 6, lineHeight: 19 }}>
-                    {track.subtitle}
-                  </Text>
-
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-                    {track.modules.map((mod) => {
-                      const modDone = mod.lessons.filter((l) =>
-                        progress.completedActivities.includes(`lesson:${l.id}`)
-                      ).length;
-                      return (
-                        <View
-                          key={mod.id}
-                          style={{
-                            paddingHorizontal: 8,
-                            paddingVertical: 3,
-                            borderRadius: 6,
-                            backgroundColor: palette.bg,
-                            borderWidth: 1,
-                            borderColor: palette.border,
-                          }}
-                        >
-                          <Text style={{ color: palette.text, fontSize: 11, fontWeight: '600' }}>
-                            M{mod.order} {mod.level} ({modDone}/{mod.lessons.length})
-                          </Text>
-                        </View>
-                      );
-                    })}
-                  </View>
-
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                    {track.coreTechnologies.map((tech) => (
-                      <View
-                        key={tech}
-                        style={{
-                          paddingHorizontal: 8,
-                          paddingVertical: 2,
-                          borderRadius: 12,
-                          backgroundColor: palette.elevated,
-                          borderWidth: 1,
-                          borderColor: palette.border,
-                        }}
-                      >
-                        <Text style={{ color: palette.muted, fontSize: 11 }}>{tech}</Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-
-                <View style={{ gap: 8 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ color: palette.muted, fontSize: 12 }}>
-                      {doneLessons}/{track.lessons.length} aulas • {doneChallenges}/{track.lessons.length} desafios
-                    </Text>
-                    <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>{pct}%</Text>
-                  </View>
-                  <View style={{ height: 6, borderRadius: 3, backgroundColor: palette.elevated, overflow: 'hidden' }}>
-                    <View
-                      style={{
-                        width: `${pct}%`,
-                        height: '100%',
-                        backgroundColor: track.accentColor,
-                      }}
-                    />
-                  </View>
-
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => onOpenTrackLesson(track.id, track.lessons[0]?.id)}
-                    style={{
-                      marginTop: 4,
-                      paddingVertical: 9,
-                      paddingHorizontal: 12,
-                      borderRadius: 6,
-                      backgroundColor: palette.elevated,
-                      borderWidth: 1,
-                      borderColor: palette.border,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                    }}
-                  >
-                    <Text style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>
-                      {pct > 0 ? 'Continuar Trilha' : 'Explorar Repositório da Trilha'}
-                    </Text>
-                    <ArrowRight size={14} color={palette.text} aria-hidden="true" />
-                  </Pressable>
-                </View>
-              </View>
-            );
-          })}
+            {!user && <Pressable accessibilityRole="button" onPress={onOpenAuth}>
+              <Text style={muted}>Entre para sincronizar seus estudos.</Text>
+            </Pressable>}
+          </View>
         </View>
       </View>
     </ScrollView>
-  );
-}
-
-function MetricCard({
-  palette,
-  label,
-  value,
-  subtext,
-  icon,
-}: {
-  palette: ReturnType<typeof useThemeAndA11y>['palette'];
-  label: string;
-  value: string;
-  subtext: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <View
-      style={{
-        flexGrow: 1,
-        minWidth: 210,
-        padding: 14,
-        borderRadius: 14,
-        backgroundColor: palette.surface,
-        borderWidth: 1,
-        borderColor: palette.border,
-        gap: 4,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ color: palette.muted, fontSize: 12, fontWeight: '600' }}>{label}</Text>
-        {icon}
-      </View>
-      <Text style={{ color: palette.text, fontSize: 18, fontWeight: '700', marginTop: 2 }}>
-        {value}
-      </Text>
-      <Text style={{ color: palette.muted, fontSize: 11.5 }}>{subtext}</Text>
-    </View>
   );
 }
