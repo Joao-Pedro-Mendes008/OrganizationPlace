@@ -351,8 +351,15 @@ export function TrackLessonView({
               <Text style={{ color: palette.text, fontSize: isCompact ? 22 : 26, fontWeight: '600', lineHeight: 32 }}>
                 {activeLesson.title}
               </Text>
+              {activeLesson.introduction && (
+                <View style={{ gap: 10, paddingVertical: 6 }}>
+                  <Text style={{ ...bodyStyle, fontWeight: '600' }}>{activeLesson.introduction.question}</Text>
+                  <Text selectable style={bodyStyle}>{activeLesson.introduction.definition}</Text>
+                  <Text selectable style={bodyStyle}>{activeLesson.introduction.example}</Text>
+                </View>
+              )}
               <Text style={{ color: palette.muted, fontSize: 13.5, lineHeight: 20 }}>
-                {activeLesson.summary}
+                {activeLesson.introduction ? 'Objetivo da aula · ' : ''}{activeLesson.summary}
               </Text>
             </View>
 

@@ -140,6 +140,22 @@ test('Java preserves progression, challenge identity, rewards and searchable pra
   }
 });
 
+test('Each Java lesson introduces its subject with a searchable definition and example', () => {
+  const lessons = TRACKS.find(track => track.id === 'java-backend')!.lessons;
+  for (const lesson of lessons) {
+    const intro = lesson.introduction;
+    assert.ok(intro, lesson.id);
+    assert.ok(intro.question.endsWith('?'), lesson.id);
+    assert.ok(intro.definition.trim() && intro.example.trim(), lesson.id);
+    assert.notEqual(intro.definition, lesson.summary);
+    assert.notEqual(intro.example, intro.definition);
+  }
+  assert.equal(new Set(lessons.map(l => l.introduction?.definition)).size, lessons.length);
+  for (const query of ['O que são Generics', 'Generics, ou tipos genéricos', 'lista de nomes declarada']) {
+    assert.ok(searchCurriculum(query).some(hit => hit.lessonId === 'java-generics'), query);
+  }
+});
+
 test('Java introduces tools before using them and indexes practical guidance', () => {
   const lessons = TRACKS.find(track => track.id === 'java-backend')!.lessons;
   for (const [intro, next] of [

@@ -38,6 +38,9 @@ export function searchCurriculum(rawQuery: string): SearchHit[] {
           mod.level,
           lesson.title,
           lesson.summary,
+          lesson.introduction?.question,
+          lesson.introduction?.definition,
+          lesson.introduction?.example,
           ...lesson.deepDiveSections.map(
             (s) => `${s.heading} ${s.content} ${s.keyTakeaways.join(' ')}`
           ),

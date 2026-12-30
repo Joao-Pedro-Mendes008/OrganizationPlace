@@ -342,9 +342,15 @@ System.out.println(soma);`, output: 'inválido 7',
 export const functional = [
   lab(2, {
     slug: 'generics', title: 'Generics, limites, curingas e apagamento de tipos',
-    goal: 'Copie inteiros para uma coleção de números mantendo verificação estática.',
+    goal: 'Copie inteiros para uma lista de números e descubra por que o compilador impede a cópia no sentido inverso.',
     analogy: 'Uma origem fornece dados e um destino aceita dados. Cada lado exige uma garantia diferente.',
-    terms: [['T', 'Parâmetro de tipo.'], ['PECS', 'Produtor usa extends e consumidor usa super.'], ['Curinga', 'O símbolo ? representa um tipo desconhecido.']],
+    terms: [
+      ['Parâmetro de tipo', 'A letra T dá nome ao tipo que será definido pelo uso. Assim podemos exigir o mesmo tipo em vários pontos do método.'],
+      ['Limite', 'É uma restrição sobre os tipos permitidos. Em <T extends Number>, T precisa ser Number ou um de seus subtipos, como Integer. String fica de fora.'],
+      ['Curinga', 'O sinal ? representa um tipo desconhecido. List<?> permite receber tanto uma lista de nomes quanto uma lista de notas, sem presumir que podemos misturá-las.'],
+      ['PECS', 'Producer Extends, Consumer Super é uma regra para escolher limites. A origem produz os valores que lemos (extends). O destino consome os que escrevemos (super).'],
+      ['Apagamento de tipos', 'Ao compilar, Java substitui parâmetros de tipo pelo seu limite ou por Object se não houver limite explícito. Duas instâncias de ArrayList, uma de nomes e outra de notas, têm a mesma classe em execução.'],
+    ],
     theory: 'List<Integer> não é subtipo de List<Number>. Se fosse, seria possível inserir um Double em uma lista de inteiros. O limite <T extends Number> restringe T. Um curinga ? representa um tipo desconhecido. Com extends T você lê como T. Com super T pode inserir T, mas só tem leitura garantida como Object. Primitivos usam wrappers como Integer.',
     trace: 'O compilador aceita Integer como T e Number como destino. No apagamento de tipos, os argumentos genéricos em geral não distinguem instâncias em execução. Por isso teste instanceof List<?> e valide os elementos separadamente.',
     mistake: 'Evite List sem parâmetro de tipo. Ela permite operações sem a verificação esperada.',

@@ -1,4 +1,5 @@
 import type { Lesson } from '../../types/domain.ts';
+import { javaIntroductions } from './javaIntroductions.ts';
 
 interface Guide {
   heading: string;
@@ -1379,6 +1380,8 @@ const guides: Record<string, Guide> = {
 };
 
 export function addJavaGuide(lesson: Lesson) {
+  lesson.introduction = javaIntroductions[lesson.id];
+  if (!lesson.introduction) throw new Error('Introdução ausente em ' + lesson.id);
   const guide = guides[lesson.id];
   if (!guide) throw new Error('Guia ausente em ' + lesson.id);
   lesson.deepDiveSections.unshift({

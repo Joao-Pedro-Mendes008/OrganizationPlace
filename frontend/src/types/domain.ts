@@ -48,6 +48,7 @@ export interface Lesson {
   estimatedMinutes: number;
   expReward: number;
   summary: string;
+  introduction?: { question: string; definition: string; example: string };
   deepDiveSections: {
     heading: string;
     content: string;
