@@ -128,10 +128,12 @@ test('Java preserves progression, challenge identity, rewards and searchable pra
       }
       const { options, correctOptionId } = lesson.challenge;
       assert.equal(options.filter(option => option.id === correctOptionId).length, 1);
-      if (lesson.practice) {
-        if (lesson.moduleId !== 'java-mod-4') assert.ok(lesson.codeExamples[0].expectedOutput);
-        assert.ok(lesson.practice.solution);
-        assert.ok(searchCurriculum(lesson.practice.prompt).some(hit => hit.lessonId === lesson.id));
+      assert.ok(lesson.practice?.hint, lesson.id);
+      assert.ok(lesson.practice.solution);
+      assert.ok(searchCurriculum(lesson.practice.prompt).some(hit => hit.lessonId === lesson.id));
+      for (const example of lesson.codeExamples) {
+        assert.ok(example.explanationSteps && example.explanationSteps.length >= 2, example.id);
+        assert.ok(example.explanationSteps.every(step => step.trim() && step !== example.description));
       }
     }
   }
@@ -142,7 +144,7 @@ test('React Native guides lead from the original Java API to a complete backend 
   const integration = java.modules.at(-1)!;
   assert.equal(java.modules[2].lessons.at(-1)?.id, 'java-projeto-diario');
   assert.equal(integration.id, 'java-mod-4');
-  assert.equal(integration.lessons.filter(lesson => lesson.practice).length, 6);
+  assert.equal(integration.lessons.filter(lesson => lesson.practice).length, 7);
   assert.ok(integration.lessons.some(lesson => lesson.httpWalkthrough));
   assert.ok(searchCurriculum('onChangeText').some(hit => hit.lessonId === 'java-rn-estado'));
   const examples = java.lessons.flatMap(lesson => lesson.codeExamples);
@@ -175,9 +177,11 @@ test('weekly progress rolls forward before crediting a new activity', () => {
 
 test('each Java lab includes two runnable examples with explanations and expected output', () => {
   const java = TRACKS.find(track => track.id === 'java-backend')!;
-  const labs = java.lessons.filter(lesson => lesson.practice && lesson.moduleId !== 'java-mod-4');
+  const labs = java.lessons.filter(lesson =>
+    lesson.codeExamples.some(example => example.id === lesson.id + '-main') || lesson.moduleId === 'java-websockets');
   assert.equal(labs.length, 26);
   for (const lab of labs) {
+    assert.ok(lab.codeExamples[0].expectedOutput, lab.title);
     const runnable = lab.codeExamples.filter(example =>
       example.language === 'java' && example.code.includes('public static void main') &&
       example.description && example.expectedOutput

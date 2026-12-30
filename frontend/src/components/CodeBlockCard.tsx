@@ -7,6 +7,7 @@ import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { example: CodeExample }) {
   const { palette } = useThemeAndA11y();
   const [expanded, setExpanded] = useState(!example.hideSolution);
+  const [explaining, setExplaining] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -117,12 +118,11 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
       <Text style={{ color: palette.text, fontSize: 14, lineHeight: 22, padding: 14 }}>{example.description}</Text>
       {example.hideSolution && (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: true }}
-          onPress={() => setExpanded(false)} style={{ padding: 12 }}>
+          onPress={() => { setExplaining(false); setExpanded(false); }} style={{ padding: 12 }}>
           <Text style={{ color: palette.accent, fontWeight: '600' }}>Ocultar implementação</Text>
         </Pressable>
       )}
 
-      {/* Monospace Dark Code Canvas (component-specific dark surface per Modern Web Guidance) */}
       <ScrollView
         horizontal
         style={{ backgroundColor: '#0d1117' }}
@@ -140,6 +140,31 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
         </Text>
       </ScrollView>
 
+      {example.explanationSteps && (
+        <View style={{ paddingHorizontal: 14 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: explaining }}
+            accessibilityLabel={`${explaining ? 'Ocultar explicação' : 'Explicar código'} de ${example.title}`}
+            onPress={() => setExplaining(open => !open)}
+            style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
+          >
+            <Text style={{ color: palette.accent, fontWeight: '600', textDecorationLine: 'underline' }}>
+              {explaining ? 'Ocultar explicação' : 'Explicar código passo a passo'}
+            </Text>
+          </Pressable>
+          {explaining && (
+            <View style={{ gap: 10, paddingBottom: 16 }}>
+              {example.explanationSteps.map((step, index) => (
+                <View key={step} style={{ flexDirection: 'row', gap: 8 }}>
+                  <Text style={{ color: palette.accent, fontWeight: '600', lineHeight: 22 }}>{index + 1}.</Text>
+                  <Text selectable style={{ color: palette.text, flex: 1, lineHeight: 22 }}>{step}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+      )}
       {example.expectedOutput !== undefined && (
         <View style={{ padding: 14, gap: 8, backgroundColor: palette.bg, borderTopWidth: 1, borderColor: palette.border }}>
           <View style={{ flexDirection: 'row', gap: 7, alignItems: 'center' }}>

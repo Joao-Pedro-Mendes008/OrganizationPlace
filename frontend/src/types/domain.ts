@@ -22,6 +22,7 @@ export interface CodeExample {
   requiresProject?: boolean;
   hideSolution?: boolean;
   expectedOutput?: string;
+  explanationSteps?: string[];
   securityTip?: string;
 }
 
@@ -53,7 +54,7 @@ export interface Lesson {
   }[];
   codeExamples: CodeExample[];
   httpWalkthrough?: boolean;
-  practice?: { prompt: string; solution: string };
+  practice?: { prompt: string; solution: string; hint?: string };
   proTips: string[];
   officialDocs: DocReference[];
   challenge: InteractiveChallenge;

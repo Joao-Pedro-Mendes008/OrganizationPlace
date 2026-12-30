@@ -75,6 +75,7 @@ export function TrackLessonView({
   const [mobileSyllabusOpen, setMobileSyllabusOpen] = useState(false);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const scrollRef = React.useRef<ScrollView>(null);
+  const [showHint, setShowHint] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
   const [submittedChallenge, setSubmittedChallenge] = useState(false);
 
@@ -84,6 +85,7 @@ export function TrackLessonView({
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
+    setShowHint(false);
     setShowSolution(false);
     setSelectedOptionId(null);
     setSubmittedChallenge(false);
@@ -433,10 +435,22 @@ export function TrackLessonView({
               ))}
             </View>
 
-            {activeLesson.practice ? (
+            {activeLesson.practice && (
               <View style={{ padding: 16, backgroundColor: palette.bg, borderRadius: 10, gap: 12 }}>
                 <Text style={{ color: palette.text, fontWeight: '600', fontSize: 16 }}>Agora é sua vez</Text>
                 <Text style={{ color: palette.text, lineHeight: 22 }}>{activeLesson.practice.prompt}</Text>
+                {activeLesson.practice.hint && (
+                  <View>
+                    <Pressable accessibilityRole="button" accessibilityState={{ expanded: showHint }}
+                      onPress={() => setShowHint(open => !open)}
+                      style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+                      <Text style={{ color: palette.accent, fontWeight: '600' }}>
+                        {showHint ? 'Ocultar dica' : 'Quero uma dica'}
+                      </Text>
+                    </Pressable>
+                    {showHint && <Text style={bodyStyle}>{activeLesson.practice.hint}</Text>}
+                  </View>
+                )}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: showSolution }}
@@ -452,7 +466,8 @@ export function TrackLessonView({
                   <Text style={{ color: palette.text, lineHeight: 22 }}>{activeLesson.practice.solution}</Text>
                 )}
               </View>
-            ) : (
+            )}
+            {activeLesson.proTips.length > 0 && (
               <View
                 style={{
                   padding: 14,

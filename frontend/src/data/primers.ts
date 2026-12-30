@@ -22,7 +22,7 @@ export const PRIMERS: Record<string, LessonPrimer> = {
   ...socketPrimers,
   [javaProject.id]: projectPrimer,
   'java-01-sintaxe-tipos-memoria': p(
-    'Pense em variáveis como caixas etiquetadas. Primitivos são caixas que guardam o valor dentro; objetos são caixas que guardam só o endereço de onde o valor mora.',
+    'Pense em variáveis como caixas etiquetadas. Uma variável primitiva guarda o valor. Uma variável de referência guarda uma forma de chegar ao objeto. Duas referências podem apontar para o mesmo objeto.',
     [['JVM', 'Programa que roda seu código Java em qualquer computador.'], ['Stack/Heap', 'Stack: bloco de notas rápido e pequeno. Heap: armazém grande para objetos.'], ['BigDecimal', 'Número decimal exato, ideal para dinheiro.']],
     'Comparar textos com == em vez de .equals().'
   ),
@@ -47,17 +47,17 @@ export const PRIMERS: Record<string, LessonPrimer> = {
     'Deixar relacionamentos carregando sozinhos e disparar centenas de queries.'
   ),
   'java-06-integracao-cors-rfc9457': p(
-    'CORS é o porteiro do prédio: só deixa entrar sites que estão na lista. Validação é conferir o formulário antes de aceitar.',
-    [['CORS', 'Regra do navegador sobre quais sites podem chamar sua API.'], ['DTO', 'Caixa de dados que viaja entre front e back.'], ['HTTP 400', 'Erro: o pedido veio errado.']],
+    'A validação confere o formulário. CORS orienta o navegador sobre quando uma página pode ler a resposta de outra origem.',
+    [['CORS', 'Política de compartilhamento de respostas entre origens.'], ['DTO', 'Caixa de dados que viaja entre front e back.'], ['HTTP 400', 'Erro: o pedido veio errado.']],
     'Liberar CORS para "*" junto com credenciais.'
   ),
   'java-spring-security-jwt-pii': p(
-    'JWT é um crachá assinado: o servidor confere a assinatura, sem ligar para ninguém. BCrypt embaralha senhas sem volta, como um liquidificador.',
-    [['Hash', 'Impressão digital irreversível de um texto.'], ['JWT', 'Token assinado que prova quem você é.'], ['2FA', 'Segunda prova: código do celular.']],
+    'O token funciona como um crachá com validade e permissões. Neste exemplo, o servidor confere também se a conta ainda aceita a versão do crachá.',
+    [['Hash', 'Impressão digital irreversível de um texto.'], ['JWT', 'Formato de credencial que aqui contém declarações assinadas pelo servidor.'], ['2FA', 'Segunda prova: código do celular.']],
     'Guardar senha em texto puro ou com SHA-256 simples.'
   ),
   'java-foundations-parallelism': p(
-    'Concorrência é um garçom atendendo várias mesas enquanto a cozinha cozinha. Paralelismo é vários cozinheiros cozinhando ao mesmo tempo.',
+    'Um garçom atende outra mesa enquanto espera um prato. Isso ilustra concorrência. Dois cozinheiros preparando pratos ao mesmo tempo ilustram paralelismo.',
     [['Thread', 'Linha de execução do programa.'], ['Virtual Thread', 'Thread levíssima, milhares ao mesmo tempo.'], ['Timeout', 'Limite de espera.']],
     'Esperar uma API externa sem timeout.'
   ),

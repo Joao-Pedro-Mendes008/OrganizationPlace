@@ -1,3 +1,4 @@
+import { addJavaGuide } from './javaGuides.ts';
 import { socketModule } from './javaWebSockets.ts';
 import { mobileModule } from './javaMobile.ts';
 import { firstSteps, objects, dataStructures, functional, applications, engineering, advanced } from './javaLabs.ts';
@@ -27,7 +28,7 @@ const modules: TrackModule[] = [
         estimatedMinutes: 20,
         expReward: 120,
         summary:
-          'Domine a base da linguagem Java 21: variáveis tipadas, diferença real entre tipos primitivos e objetos, `BigDecimal` para finanças e como Stack e Heap funcionam na JVM.',
+          'Calcule o preço final de uma compra e entenda por que a forma de representar o valor muda o resultado.',
         deepDiveSections: [
           {
             heading: 'Faça a conta antes de executar',
@@ -96,7 +97,7 @@ public final class InvoiceCalculator {
           options: [
             {
               id: 'a',
-              text: 'Porque `double` usa representação binária IEEE 754 e acumula imprecisões em frações decimais; `BigDecimal` garante aritmética decimal exata.',
+              text: 'Porque o texto preserva os dígitos decimais fornecidos e algumas frações ficam aproximadas em double.',
               explanation: 'Correto! `BigDecimal` construído a partir de String preserva o valor decimal de entrada. Divisões podem exigir arredondamento.',
             },
             {
@@ -107,7 +108,7 @@ public final class InvoiceCalculator {
             {
               id: 'c',
               text: 'Porque `BigDecimal` desativa o Garbage Collector.',
-              explanation: 'Incorreto.',
+              explanation: 'BigDecimal representa números. A coleta de objetos sem uso continua sendo administrada pela JVM.',
             },
           ],
           correctOptionId: 'a',
@@ -125,7 +126,7 @@ public final class InvoiceCalculator {
         estimatedMinutes: 25,
         expReward: 120,
         summary:
-          'Escreva código orientado a objetos limpo e desacoplado: composição sobre herança, interfaces de contrato, DTOs imutáveis com `record` e modelagem de domínio com `sealed interface`.',
+          'Modele aprovação, recusa e revisão de pagamentos. Veja como o compilador ajuda a tratar cada resultado.',
         deepDiveSections: [
           {
             heading: 'Teste a imutabilidade superficial',
@@ -135,10 +136,10 @@ public final class InvoiceCalculator {
           {
             heading: 'Composição, Polimorfismo e Modelagem Imutável no Java 21',
             content:
-              'Herança profunda (`class A extends B extends C`) acopla classes e gera bugs frágeis. No mercado, usamos **interfaces** para definir contratos (ex: `PaymentGateway`) e **composição** para injetar implementações. Com **`record`** (Java 16+) criamos objetos de valor com componentes finais e métodos equals, hashCode e toString gerados, e com **`sealed interface`** (Java 17+) restringimos exatamente quais subtipos existem — permitindo Pattern Matching exaustivo no `switch` validado pelo compilador!',
+              'A classe Pedido da aula de tarifas usa composição porque guarda uma Tarifa e delega o cálculo a ela. Aqui o objetivo muda. Queremos representar alternativas de resposta. Um record fornece equals para comparar componentes, hashCode para organizar valores em tabelas de dispersão e toString para descrever o registro como texto. A interface selada reúne as alternativas em um único tipo.',
             keyTakeaways: [
-              'Mantenha campos `private final` sempre que possível: objetos imutáveis são naturalmente seguros entre threads (Thread-Safe).',
-              'Use Compact Constructor no `record` para garantir invariantes de domínio logo na criação.',
+              'final impede reatribuir o campo. Se o campo apontar para uma lista que outras pessoas ainda conseguem editar, os dados podem mudar.',
+              'Um construtor compacto verifica as regras antes de guardar os dados. Por exemplo, uma aprovação precisa ter um identificador preenchido.',
             ],
           },
         ],
@@ -174,7 +175,7 @@ public sealed interface PaymentResult
         };
     }
 }`,
-            securityTip: 'Retornar tipos explícitos (`Approved | Declined`) em vez de strings soltas ou `null` elimina NullPointerExceptions e falhas de autorização por estado inesperado.',
+            securityTip: 'Tipos explícitos ajudam a distinguir uma recusa de uma revisão pendente. Ainda é preciso validar os dados de cada caso e definir como tratar uma referência ausente.',
           },
         ],
         proTips: [
@@ -189,23 +190,23 @@ public sealed interface PaymentResult
         ],
         challenge: {
           id: 'challenge:java-02',
-          prompt: 'Qual a principal vantagem de usar `record` + `sealed interface` para modelar DTOs e resultados de domínio em Java 21?',
-          codeContext: 'public sealed interface AuthOutcome permits AuthOutcome.Success, AuthOutcome.MfaRequired {}',
+          prompt: 'Ao representar os três resultados de um pagamento com record e sealed interface, o que o compilador consegue verificar?',
+          codeContext: 'sealed interface PaymentResult permits Approved, Declined, PendingReview { … }',
           options: [
             {
               id: 'a',
-              text: 'Permite mutar qualquer campo livremente em tempo de execução sem validação.',
+              text: 'Permite alterar o identificador da aprovação depois da criação.',
               explanation: 'Os componentes são finais, mas um objeto referenciado ainda pode mudar.',
             },
             {
               id: 'b',
-              text: 'Oferece componentes finais, permite validar no construtor compacto e verificar a cobertura dos subtipos no switch.',
-              explanation: 'Correto! Se alguém adicionar um novo estado no futuro, o compilador aponta todos os lugares que precisam tratá-lo.',
+              text: 'O switch trata todos os tipos de resultado permitidos pela interface.',
+              explanation: 'Como as alternativas são conhecidas, o compilador detecta um caso ausente ao recompilar este switch sem default.',
             },
             {
               id: 'c',
               text: 'Substitui a necessidade de banco de dados relacional.',
-              explanation: 'Incorreto.',
+              explanation: 'Um record representa dados na memória. Guardar esses dados entre execuções exige uma forma de persistência.',
             },
           ],
           correctOptionId: 'b',
@@ -238,7 +239,7 @@ public sealed interface PaymentResult
         estimatedMinutes: 25,
         expReward: 120,
         summary:
-          'Escolha a estrutura certa (`ArrayList` vs `HashMap` vs `ConcurrentHashMap`), domine Generics, exceções de negócio e transformações funcionais limpas com Streams.',
+          'Some os pontos por trilha e compare duas maneiras de procurar identificadores em um lote.',
         deepDiveSections: [
           {
             heading: 'Simule o agrupamento',
@@ -251,7 +252,7 @@ public sealed interface PaymentResult
               'Procurar cada um de n identificadores em uma lista de m itens pode exigir n × m comparações. Construir um HashSet com os m itens custa espaço extra e reduz o tempo esperado total para O(n + m) com boa dispersão. Em mapas compartilhados use operações atômicas como ConcurrentHashMap.merge para combinar leitura e escrita.',
             keyTakeaways: [
               'Use `List.copyOf(...)` ou `Collections.unmodifiableList(...)` ao expor coleções internas para fora de uma classe.',
-              'Jamais engula exceções com `catch (Exception e) {}` vazio — registre o erro com SLF4J sem vazar dados sensíveis.',
+              'Se uma atividade for rejeitada, registre o motivo e a quantidade de linhas descartadas para que o responsável possa verificar o lote.',
             ],
           },
         ],
@@ -297,13 +298,13 @@ public final class StudyMetricsAggregator {
         ],
         challenge: {
           id: 'challenge:java-03',
-          prompt: 'Você precisa verificar se 10.000 IDs de usuários recebidos num lote estão em uma lista de 50.000 IDs bloqueados. Qual estrutura evita degradação `O(n*m)`?',
-          codeContext: '// 10.000 x 50.000 = 500 milhões de comparações em ArrayList!',
+          prompt: 'Você tem 10.000 identificadores para consultar e 50.000 bloqueados. Qual estrutura permite evitar uma busca linear a cada consulta?',
+          codeContext: '// 10.000 x 50.000 = até 500 milhões de comparações na busca linear',
           options: [
             {
               id: 'a',
-              text: 'Carregar os IDs bloqueados em um `HashSet<String>` (busca média O(1)) e consultar `blockedSet.contains(id)`.',
-              explanation: 'Correto! Reduz 500 milhões de comparações para ~10.000 lookups O(1), rodando em poucos milissegundos.',
+              text: 'Criar um HashSet com os identificadores bloqueados e consultar contains para cada candidato.',
+              explanation: 'O conjunto é montado uma vez com os 50 mil itens. Cada uma das 10 mil consultas tem custo constante em média.',
             },
             {
               id: 'b',
@@ -332,11 +333,11 @@ public final class StudyMetricsAggregator {
         estimatedMinutes: 25,
         expReward: 120,
         summary:
-          'Entenda o IoC Container do Spring, por que Injeção por Construtor vence `@Autowired` em campo, e como separar Controller, Service e Repository sem acoplamento.',
+          'Siga a busca por um curso desde o endereço da página até a resposta do servidor. Veja como testar a busca com um catálogo de teste.',
         deepDiveSections: [
           {
             heading: 'Do pedido ao retorno',
-            content: 'O exemplo é um trecho de controller. CourseCatalogService representa um serviço do projeto com o método Optional<CourseResponse> findPublicBySlug(String slug). O Spring liga GET /api/courses/java ao argumento java. O serviço procura os dados e o controller converte presença em 200 ou ausência em 404.',
+            content: 'No Spring, a sigla IoC significa inversão de controle. O framework, conjunto de ferramentas que organiza a aplicação, cuida de criar e ligar os componentes. O exemplo é um trecho de controlador. CourseCatalogService representa um serviço do projeto com o método Optional<CourseResponse> findPublicBySlug(String slug). O Spring liga GET /api/courses/java ao argumento java. O serviço procura os dados e o controller converte presença em 200 ou ausência em 404.',
             keyTakeaways: ['Desenhe dois testes com um serviço falso. Para java devolva Optional.of com um curso e para desconhecido devolva Optional.empty(). Confira os dois status.'],
           },
           {
@@ -354,7 +355,7 @@ public final class StudyMetricsAggregator {
             id: 'spring-constructor-di-code',
             title: 'Controller + Service Desacoplados com Injeção por Construtor',
             language: 'java',
-            description: 'Estrutura limpa que facilita testes rápidos e impede dependências circulares ocultas.',
+            description: 'Neste trecho de uma aplicação Spring, o construtor mostra qual serviço é necessário para atender ao pedido.',
             code: `@RestController
 @RequestMapping("/api/courses")
 public class CourseController {
@@ -376,7 +377,7 @@ public class CourseController {
           },
         ],
         proTips: [
-          'Ative `spring.main.lazy-initialization=true` em ambientes gratuitos (Render) para acelerar o boot inicial da aplicação.',
+          'Para testar a resposta de ausência, configure o catálogo de teste para devolver Optional.empty() e verifique se o status é 404.',
         ],
         officialDocs: [
           {
@@ -388,22 +389,22 @@ public class CourseController {
         challenge: {
           id: 'challenge:java-04',
           prompt: 'Que vantagem a injeção por construtor oferece em relação à injeção em campos?',
-          codeContext: 'private final PaymentRepository repo;\npublic PaymentService(PaymentRepository repo) { this.repo = repo; }',
+          codeContext: 'public CourseController(CourseCatalogService catalogService) { this.catalogService = catalogService; }',
           options: [
             {
               id: 'a',
-              text: 'Permite referências finais, expõe dependências excessivas imediatamente e habilita testes unitários puros sem reflexão.',
-              explanation: 'Correto! Além disso, impede NullPointerExceptions por objetos parcialmente inicializados.',
+              text: 'Permite guardar o serviço em um campo final e fornecer um serviço de teste ao criar o controlador.',
+              explanation: 'O construtor torna a dependência explícita. No teste você pode fornecer um catálogo de teste ao criar o controlador.',
             },
             {
               id: 'b',
               text: 'Porque `@Autowired` não funciona com bancos MySQL.',
-              explanation: 'Incorreto.',
+              explanation: 'A injeção de objetos é independente do banco escolhido. Um serviço pode ser injetado mesmo sem usar um banco.',
             },
             {
               id: 'c',
               text: 'Para desabilitar o Spring Security.',
-              explanation: 'Incorreto.',
+              explanation: 'Fornecer o serviço ao construtor não muda as permissões de acesso às rotas.',
             },
           ],
           correctOptionId: 'a',
@@ -420,7 +421,7 @@ public class CourseController {
         estimatedMinutes: 25,
         expReward: 120,
         summary:
-          'Domine Hibernate/JPA sem destruir o banco MySQL: `FetchType.LAZY`, `JOIN FETCH`, Projeções DTO imutáveis, desativando OSIV e ajustando o pool HikariCP.',
+          'Monte cartões de progresso com uma consulta e entenda por que o carregamento de dados relacionados pode multiplicar o trabalho do banco.',
         deepDiveSections: [
           {
             heading: 'Da linha à entidade',
@@ -430,7 +431,7 @@ public class CourseController {
           {
             heading: 'Eliminando o Problema N+1 e Configurando HikariCP',
             content:
-              'Relacionamentos `@OneToMany` ou `@ManyToOne` mal carregados disparam 1 query para listar N registros e mais N queries individuais para buscar os filhos — derrubando o banco em produção. Defina `FetchType.LAZY` em todos os relacionamentos e use **`JOIN FETCH`**, `@EntityGraph` ou Projeções DTO (`SELECT new com.app.Dto(...)`) exatamente nas consultas que precisam dos dados.',
+              'Uma consulta traz N matrículas. Se o código fizer outra consulta para cada trilha ao acessar os títulos, serão N + 1 consultas. LAZY adia o carregamento até o acesso e pode produzir esse padrão. JOIN FETCH carrega a relação junto com a entidade. Quando o painel usa poucos campos, a projeção abaixo busca diretamente os valores do cartão.',
             keyTakeaways: [
               'Configure spring.jpa.open-in-view=false e carregue os dados necessários dentro da transação para evitar consultas durante a serialização.',
               'Use paginação por cursor (`WHERE id > :lastId LIMIT 20`) em listas grandes.',
@@ -442,10 +443,10 @@ public class CourseController {
             id: 'spring-jpa-join-fetch',
             title: 'Projeção Imutável e Prevenção de N+1 no Spring Data JPA',
             language: 'java',
-            description: 'Consulta otimizada que traz apenas as colunas necessárias em 1 único roundtrip SQL.',
+            description: 'Este trecho de repositório usa as classes de matrícula e de cartão do painel para buscar os cinco campos em uma consulta.',
             code: `public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
-    // 1 única query SQL com projeção direta para Record imutável (zero overhead de dirty-checking!)
+    // O construtor do cartão recebe os campos selecionados na consulta.
     @Query("""
         SELECT new br.estudo.dto.TrackProgressView(
             e.id, t.slug, t.title, e.completedLessons, e.updatedAt
@@ -472,18 +473,18 @@ public class CourseController {
         ],
         challenge: {
           id: 'challenge:java-3',
-          prompt: 'Para evitar a vulnerabilidade IDOR (OWASP API #1) ao atualizar o perfil de um usuário no endpoint PUT /api/profile, de onde o backend deve obter o identificador do usuário?',
-          codeContext: '@PutMapping("/api/profile") public ProfileDto update(...) { ... }',
+          prompt: 'Na consulta do painel pessoal, de onde deve vir o valor de userId para impedir que alguém consulte as matrículas de outra pessoa?',
+          codeContext: 'WHERE e.userId = :userId ORDER BY e.updatedAt DESC',
           options: [
             {
               id: 'a',
               text: 'De um campo userId enviado no corpo JSON pelo frontend.',
-              explanation: 'Inseguro! Qualquer usuário autenticado poderia trocar o userId no JSON e alterar a conta de outra pessoa.',
+              explanation: 'Inseguro! Qualquer usuário autenticado poderia trocar o userId no JSON e pedir os dados de outra pessoa.',
             },
             {
               id: 'b',
-              text: 'Exclusivamente do objeto Authentication validado pelo filtro JWT no servidor (authentication.getName()).',
-              explanation: 'Correto! A identidade vem da assinatura criptográfica do token validado no servidor.',
+              text: 'Da identidade do usuário já autenticado pelo servidor.',
+              explanation: 'O servidor deve vincular a consulta a quem entrou na conta. O filtro só protege os dados se receber o identificador correto.',
             },
             {
               id: 'c',
@@ -505,7 +506,7 @@ public class CourseController {
         estimatedMinutes: 25,
         expReward: 120,
         summary:
-          'Padronize a comunicação entre React/React Native (Vercel) e Spring Boot (Render): CORS restrito, validação declarativa com `@Valid`, compressão GZIP e tratamento global com `@RestControllerAdvice`.',
+          'Transforme os problemas de um formulário em uma resposta que a tela consiga associar a cada campo.',
         deepDiveSections: [
           {
             heading: 'Valide o contrato no servidor',
@@ -515,10 +516,10 @@ public class CourseController {
           {
             heading: 'Contratos HTTP Previsíveis e CORS Sem Brechas',
             content:
-              'Frontends modernos precisam de contratos determinísticos. Com `jakarta.validation` (`@NotBlank`, `@Email`, `@Size`) no DTO e `@RestControllerAdvice` retornando `ProblemDetail` (RFC 9457), o frontend exibe mensagens claras por campo sem vazar stacktraces Java! Para CORS entre Vercel e Render, jamais use `allowedOrigins("*")` junto com `allowCredentials(true)` — configure `allowedOriginPatterns` explícitos e ative compressão GZIP (`server.compression.enabled=true`) para economizar até 75% de banda em redes móveis.',
+              'No objeto de entrada, @NotBlank exige texto preenchido, @Email checa o formato de um endereço e @Size restringe o tamanho. @Valid ativa essas verificações. O formato ProblemDetail é descrito na especificação RFC 9457. CORS controla quais origens podem ler respostas no navegador. Para pedidos com credenciais, autorize origens específicas. GZIP comprime respostas para transmissão quando o cliente oferece suporte.',
             keyTakeaways: [
               'Nunca retorne stacktraces ou mensagens SQL brutas em respostas HTTP 500 de produção.',
-              'Use cabeçalho `Cache-Control: public, max-age=3600` em rotas estáticas de catálogo.',
+              'Escolha uma mensagem que ajude o aluno a corrigir o campo, como “Informe de 1 a 999 minutos”.',
             ],
           },
         ],
@@ -563,23 +564,23 @@ public class GlobalProblemHandler {
         ],
         challenge: {
           id: 'challenge:java-06',
-          prompt: 'Por que um backend Spring Boot em produção deve ocultar stacktraces Java e retornar um `ProblemDetail` (RFC 9457) controlado?',
-          codeContext: '@RestControllerAdvice -> ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR)',
+          prompt: 'Por que devolver os erros de validação em fields, dentro de ProblemDetail, em vez de enviar o stack trace?',
+          codeContext: 'problem.setProperty("fields", fieldErrors);',
           options: [
             {
               id: 'a',
-              text: 'Para impedir vazamento de detalhes internos (estrutura SQL, classes, versões) a atacantes, mantendo um contrato JSON estável para o frontend.',
+              text: 'Para a tela identificar os campos inválidos sem expor as chamadas internas do servidor.',
               explanation: 'Correto! Informações internas ficam apenas nos logs privados do servidor.',
             },
             {
               id: 'b',
               text: 'Porque o JSON não suporta strings com mais de 10 linhas.',
-              explanation: 'Incorreto.',
+              explanation: 'O formato JSON aceita textos extensos. O cuidado aqui é comunicar o erro com precisão e proteger detalhes internos.',
             },
             {
               id: 'c',
               text: 'Para desabilitar a validação CORS no navegador.',
-              explanation: 'Incorreto.',
+              explanation: 'CORS trata do acesso entre origens no navegador. O corpo de um erro de validação não altera essas permissões.',
             },
           ],
           correctOptionId: 'a',
@@ -621,19 +622,19 @@ public class GlobalProblemHandler {
           {
             heading: 'Senhas com BCrypt vs Dados Pessoais (PII) com Blind Index + AES-256-GCM',
             content:
-              'Para **senhas**, utilize `BCryptPasswordEncoder(10)` ou `Argon2`: o salt aleatório embutido torna cada hash único. Já para **informações pessoais (CPF, telefone, e-mail)** sob LGPD/GDPR, usamos um **Blind Index** `HMAC-SHA256(pepperSecreto, emailNormalizado)` para busca por igualdade com índice e **AES-256-GCM** com IV de 96 bits único por chave para armazenar o dado criptografado e autenticado.',
+              'BCrypt e Argon2 permitem conferir uma senha sem armazenar o texto original. Cada cadastro recebe um valor aleatório chamado salt, para que senhas iguais não gerem sempre o mesmo resultado armazenado. Já um e-mail que precisa ser recuperado exige outra estratégia. Uma aplicação pode guardar o texto protegido com AES-GCM e um índice separado calculado com HMAC sobre o e-mail normalizado para buscas por igualdade. O índice revela repetições e também requer proteção.',
             keyTakeaways: [
-              'Nunca use modo `AES/ECB`! Use sempre `AES/GCM/NoPadding` que garante confidencialidade + integridade (AEAD).',
+              'Use uma biblioteca de criptografia autenticada. No AES-GCM, cada gravação exige um valor de inicialização único para aquela chave. A verificação de integridade permite detectar alterações antes de aceitar os dados.',
               'Separe chaves (`JWT_SECRET`, `PII_PEPPER`, `PII_AES_KEY`) via variáveis de ambiente — jamais no Git.',
             ],
           },
           {
             heading: 'Arquitetura JWT Stateless com Escopo de 2FA e Token Versioning',
             content:
-              'Inclua uma claim `ver` (`tokenVersion`) no JWT e compare com o contador do usuário. Ao redefinir senha ou detectar invasão, incrementar `tokenVersion` invalida todos os tokens antigos instantaneamente. Para **2FA opcional**, o login primário emite um `preAuthToken` (`scope: "2fa_pending"`) recusado (`403 Forbidden`) pelas rotas de negócio até o TOTP ser validado.',
+              'Uma declaração do token pode incluir a versão da conta. O servidor compara esse número com a versão atual a cada pedido. Após uma redefinição de senha, incrementar a versão faz a próxima comparação rejeitar os tokens antigos. Para uma conta com duas etapas, a senha correta pode gerar uma credencial provisória de cinco minutos com escopo 2fa_pending. A confirmação do código temporário libera a emissão do token completo.',
             keyTakeaways: [
-              'Access Tokens curtos (15 min) + Refresh Tokens rotativos reduzem drasticamente a janela de exposição.',
-              'Valide sempre o algoritmo (`verifyWith(secretKey)`) para impedir ataques `alg: none`.',
+              'Um token de acesso de curta duração reduz o tempo em que uma credencial perdida pode ser usada. O token de renovação permite solicitar outro e deve ser protegido e substituído após o uso.',
+              'Configure o algoritmo e a chave esperados no servidor. Só aceite os campos após validar assinatura, validade, emissor e destinatário.',
             ],
           },
         ],
@@ -681,7 +682,7 @@ public class HardenedJwtFilter extends OncePerRequestFilter {
           },
         ],
         proTips: [
-          'Aplique Rate Limiting por IP/rota antes do BCrypt nas rotas `/api/auth/**` para evitar saturação de CPU por Credential Stuffing.',
+          'Limite a quantidade de tentativas de login por intervalo. Verificar uma senha consome processamento mesmo quando ela está errada.',
         ],
         officialDocs: [
           {
@@ -708,7 +709,7 @@ public class HardenedJwtFilter extends OncePerRequestFilter {
             {
               id: 'b',
               text: 'Emitir apenas um preAuthToken de 5 min com escopo restrito (2fa_pending), recusado pelas rotas protegidas até validar o TOTP.',
-              explanation: 'Perfeito! A autoridade fica 100% no servidor.',
+              explanation: 'A credencial restrita permite completar o segundo fator sem conceder acesso antecipado ao diário.',
             },
             {
               id: 'c',
@@ -730,7 +731,7 @@ public class HardenedJwtFilter extends OncePerRequestFilter {
         estimatedMinutes: 30,
         expReward: 120,
         summary:
-          'Domine a diferença real entre Concorrência I/O (Virtual Threads / Project Loom) e Paralelismo de CPU, evitando Thread Pinning e efeitos cascata sem timeout.',
+          'Combine duas consultas independentes e defina quanto tempo o aplicativo pode esperar por cada uma.',
         deepDiveSections: [
           {
             heading: 'Componha resultados sem mascarar falhas',
@@ -798,7 +799,7 @@ public final class AccountAggregatorService implements AutoCloseable {
         ],
         challenge: {
           id: 'challenge:java-1',
-          prompt: 'Em um microsserviço Spring Boot rodando em container com 512MB RAM, qual abordagem reduz o risco de esgotamento de recursos ao consultar 3 APIs externas lentas por requisição?',
+          prompt: 'No serviço que monta o resumo financeiro, qual abordagem reduz o risco de esgotamento de recursos ao consultar saldo e risco em serviços lentos durante a mesma requisição?',
           codeContext: '// Escolha a estratégia mais segura de concorrência na JVM 21',
           options: [
             {
@@ -834,12 +835,12 @@ public final class AccountAggregatorService implements AutoCloseable {
           'Planeje testes com MockMvc e meça os custos de uma imagem Docker com memória limitada.',
         deepDiveSections: [
           {
-            heading: 'Comece com uma regressão',
-            content: 'Em um projeto Spring com autenticação, execute ./mvnw test. Com MockMvc, prepare um pedido sem credencial para uma rota privada e verifique o status com andExpect(status().isUnauthorized()). Repita com uma identidade válida sem permissão e espere 403. No projeto final você testará validação e persistência com a mesma ferramenta.',
+            heading: 'Como detectar se uma mudança quebrou a autenticação',
+            content: 'Em um projeto Spring com autenticação, execute ./mvnw test. MockMvc é um cliente de teste que simula chamadas sem abrir uma porta de rede. Com ele, prepare um pedido sem credencial para uma rota privada e verifique o status com andExpect(status().isUnauthorized()). Repita com uma identidade válida sem permissão e espere 403. No projeto final você testará validação e persistência com a mesma ferramenta.',
             keyTakeaways: ['Compare a mesma carga com e sem as flags da imagem. Registre tempo de inicialização, memória máxima e latência no percentil 95.'],
           },
           {
-            heading: 'Tuning Cirúrgico da JVM para Containers de 512 MB (Render / Fly.io)',
+            heading: 'Como medir o consumo de memória do contêiner',
             content:
               'JVMs modernas reconhecem limites de containers. Compare o padrão com SerialGC e compilação limitada ao primeiro nível em testes equivalentes. Essas opções podem reduzir custo de inicialização e também diminuir desempenho sustentado. MaxRAMPercentage dimensiona o heap, sem impor teto ao processo. Pilhas pequenas podem causar StackOverflowError. Meça memória residente, pausas e latência antes de alterar limites.',
             keyTakeaways: [
@@ -876,7 +877,7 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]`,
           },
         ],
         proTips: [
-          'Exponha um endpoint `/api/health` levíssimo (<2ms, sem consultar banco em cada ping de liveness) para o health check do Render.',
+          'Compare o tempo de início com o tempo por pedido depois de o serviço aquecer. Uma configuração pode melhorar o primeiro e piorar o segundo.',
         ],
         officialDocs: [
           {
@@ -903,7 +904,7 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]`,
             {
               id: 'c',
               text: 'Porque o Java 21 não funciona em Linux Alpine sem essas flags.',
-              explanation: 'Incorreto.',
+              explanation: 'As opções ajustam o uso de recursos. Uma imagem compatível com Alpine já contém o ambiente Java necessário.',
             },
           ],
           correctOptionId: 'a',
@@ -918,7 +919,10 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]`,
 ];
 
 const lessons = modules.flatMap(module => module.lessons);
-lessons.forEach((lesson, index) => { lesson.order = index + 1; });
+lessons.forEach((lesson, index) => {
+  lesson.order = index + 1;
+  addJavaGuide(lesson);
+});
 
 export const javaTrack: Track = {
   id: 'java-backend',

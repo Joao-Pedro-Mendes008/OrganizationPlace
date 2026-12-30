@@ -111,8 +111,9 @@ double media = (double) pontos / dias;
 System.out.println(media + " resto " + pontos % dias);`, output: '3.5 resto 1',
     exercise: 'Troque 7 por 10 e dias por 4. Compare o resultado com e sem o cast.',
     solution: 'Com cast a média é 2.5. Sem ele o inteiro 2 é convertido para 2.0. O resto é 2 em ambos.',
-    api: 'java.base/java/lang/Math', question: 'Como detectar estouro em uma soma de inteiros?', context: 'int n = Integer.MAX_VALUE;',
-    answers: [['n + 1', 'O resultado volta ao menor int.'], ['(long) (n + 1)', 'A soma já transbordou antes do cast.'], ['Math.addExact(n, 1)', 'Lança ArithmeticException se o resultado não couber.']], correct: 'c',
+    api: 'java.base/java/lang/Math', question: 'O que a impressão mostra quando a conversão acontece antes da divisão?',
+    context: 'int pontos = 9; int dias = 2;\nSystem.out.println((double) pontos / dias + " resto " + pontos % dias);',
+    answers: [['4.0 resto 1', 'A parte fracionária só seria perdida se os dois valores ainda fossem inteiros durante a divisão.'], ['4.5 resto 0', 'A conversão vale apenas para a divisão. Na operação de resto os dois valores continuam inteiros.'], ['4.5 resto 1', '9.0 dividido por 2 dá 4.5. Na conta inteira, 2 vezes 4 dá 8 e sobra 1.']], correct: 'c',
   }),
   lab(1, {
     slug: 'entrada', title: 'Entrada pelo terminal, String e condições',

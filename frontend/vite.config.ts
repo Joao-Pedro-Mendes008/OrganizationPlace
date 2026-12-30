@@ -19,6 +19,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
+          'java-guides': ['./src/data/tracks/javaGuides.ts'],
           'react-vendor': ['react', 'react-dom', 'react-native-web'],
           'firebase-vendor': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
         },
