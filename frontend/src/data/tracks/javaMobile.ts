@@ -156,7 +156,7 @@ function lesson(data: MobileLesson): Lesson {
       heading, content, keyTakeaways: [check],
     })),
     codeExamples: data.examples,
-    httpWalkthrough: ['post', 'lista', 'diagnostico'].includes(data.slug),
+    httpWalkthrough: data.slug === 'post' || data.slug === 'lista' || data.slug === 'diagnostico' ? data.slug : undefined,
     practice: { prompt: data.exercise, solution: data.solution }, proTips: [],
     officialDocs: [{ title: data.title, provider: new URL(data.docs).hostname, url: data.docs }],
     challenge: {

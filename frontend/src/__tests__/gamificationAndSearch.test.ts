@@ -261,3 +261,23 @@ test('Java diagrams connect the build, interface and business rules to searchabl
     assert.ok(diagram.steps.every(([, title, detail]) => title && detail.length > 20));
   }
 });
+
+test('Each illustrated Java lesson has its own drawing, explanation and HTTP context', () => {
+  const lessons = TRACKS.find(track=>track.id==='java-backend')!.lessons;
+  const diagrams = lessons.flatMap(lesson=>lesson.diagram?[lesson.diagram]:[]);
+  const layouts=diagrams.map(d=>d.steps.flatMap(([marks])=>marks.flatMap(mark=>'d' in mark?[mark.d]:[])).join(' '));
+  assert.equal(new Set(layouts).size,diagrams.length);
+  assert.equal(new Set(diagrams.map(d=>d.title)).size,diagrams.length);
+  const explanations=diagrams.flatMap(d=>d.steps.map(([marks,,detail])=>{
+    assert.ok(marks.length);
+    return detail;
+  }));
+  assert.equal(new Set(explanations).size,explanations.length);
+  for(const topic of ['post','lista','diagnostico']){
+    assert.equal(lessons.find(l=>l.id==='java-rn-'+topic)?.httpWalkthrough,topic);
+  }
+  for(const [slug,term] of [['http','GET /sessoes'],['04-spring-di-arquitetura','/api/courses/java'],['ws-servidor','Eco oi'],['jdbc','rollback'],['testes','29'],['jvm','1024'],['rn-post','salvar(30)']]){
+    const drawing=lessons.find(l=>l.id==='java-'+slug)?.diagram;
+    assert.ok(drawing?.steps.some(([marks])=>marks.some(mark=>'label' in mark && mark.label.includes(term))),slug);
+  }
+});

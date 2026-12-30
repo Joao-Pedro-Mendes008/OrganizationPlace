@@ -3,70 +3,78 @@
   background: var(--diagram-inset);
   border: 1px solid var(--diagram-border);
   border-radius: 10px;
-  padding: 16px;
+  padding: clamp(10px, 2vw, 18px);
   color: var(--diagram-text);
-  font:
-    500 0.9rem/var (--app-line-height) 'Montserrat Variable',
-    sans-serif;
+  font-family: 'Montserrat Variable', sans-serif;
+  font-size: 0.9rem;
+  line-height: var(--app-line-height, 1.55);
 }
 .lesson-map figcaption {
   font-weight: 650;
   font-size: 1rem;
 }
-.lesson-map ol,
-.lesson-map li,
+.diagram-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 24%);
+  align-items: center;
+  margin: 18px 0;
+  gap: 18px;
+}
+.diagram-stage > svg {
+  width: 100%;
+  max-width: 600px;
+  justify-self: center;
+  font:
+    500 12px ui-monospace,
+    monospace;
+  stroke-width: 1.35;
+}
+.diagram-stage g {
+  color: var(--diagram-text);
+}
+.diagram-stage g path {
+  color: var(--diagram-success);
+}
+.diagram-stage .current,
+.diagram-stage .current path {
+  color: var(--diagram-accent);
+  stroke-width: 2.3;
+  font-weight: 700;
+}
+.lesson-map ol {
+  display: grid;
+  gap: 6px;
+}
 .diagram-controls,
 .lesson-map button {
   display: flex;
   align-items: center;
-  gap: 7px;
-}
-.lesson-map ol {
-  margin: 20px 0;
-}
-.lesson-map li {
-  flex: 1;
-  color: var(--diagram-muted);
-  min-width: 0;
-}
-.lesson-map li:last-child {
-  flex: 0.85;
-}
-.lesson-map li > svg {
-  flex: none;
+  gap: 8px;
 }
 .lesson-map button {
   border-radius: 7px;
   padding: 9px;
-  font-size: 0.79rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  color: var(--diagram-muted);
+  color: var(--diagram-text);
   border: 1px solid var(--diagram-border);
   background: var(--diagram-bg);
 }
 .lesson-map li button {
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
+  width: 100%;
   overflow-wrap: anywhere;
-  min-width: 0;
-  min-height: 108px;
-  padding: 8px 3px;
+  text-align: left;
 }
-.lesson-map li button svg {
-  width: 50px;
-  height: 50px;
+.lesson-map li span {
+  font-variant-numeric: tabular-nums;
   color: var(--diagram-success);
 }
 .lesson-map button[aria-pressed='true'],
 .lesson-map button:enabled:hover {
-  color: var(--diagram-accent);
   background: var(--diagram-elevated);
-  border-color: currentColor;
+  border-color: var(--diagram-accent);
 }
-.lesson-map button[aria-pressed='true'] svg {
-  color: inherit;
-}
+.lesson-map button[aria-pressed='true'] span,
 .diagram-detail strong {
   color: var(--diagram-accent);
 }
@@ -75,30 +83,25 @@
 }
 .diagram-controls {
   justify-content: space-between;
+  flex-wrap: wrap;
 }
 .diagram-controls button:disabled {
   opacity: 0.5;
 }
-@container (max-width:630px) {
-  .lesson-map ol,
+@container (max-width:615px) {
+  .diagram-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson-map ol {
+    display: flex;
+    flex-wrap: wrap;
+  }
   .lesson-map li {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1px;
+    flex: auto;
   }
   .lesson-map li button {
-    flex-direction: row;
-    justify-content: flex-start;
-    min-height: 0;
-    padding: 5px 12px;
-    gap: 14px;
-  }
-  .lesson-map li button svg {
-    width: 30px;
-    height: 30px;
-  }
-  .lesson-map li > svg {
-    margin-left: 19px;
-    transform: rotate(90deg);
+    justify-content: center;
+    min-height: 42px;
+    padding: 6px;
   }
 }

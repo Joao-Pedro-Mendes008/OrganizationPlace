@@ -40,7 +40,10 @@ export interface InteractiveChallenge {
 export type ModuleLevel = 'Iniciante' | 'Intermediário' | 'Avançado';
 
 export interface Lesson {
-  diagram?: { title: string; steps: ['file'|'phone'|'screen'|'box'|'gear'|'db'|'route'|'check'|'book'|'lock'|'stop', string, string][] };
+  diagram?: {
+    title: string;
+    steps: [marks: ({ d: string } | { x: number; y: number; label: string })[], name: string, detail: string][];
+  };
   primer?: import('../data/primers').LessonPrimer;
   id: string;
   trackId: TrackId;
@@ -59,7 +62,7 @@ export interface Lesson {
     keyTakeaways: string[];
   }[];
   codeExamples: CodeExample[];
-  httpWalkthrough?: boolean;
+  httpWalkthrough?: 'post' | 'lista' | 'diagnostico';
   practice?: { prompt: string; solution: string; hint?: string };
   proTips: string[];
   officialDocs: DocReference[];

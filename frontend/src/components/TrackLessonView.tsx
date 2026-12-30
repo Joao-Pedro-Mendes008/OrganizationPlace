@@ -428,7 +428,7 @@ export function TrackLessonView({
               </View>
             ))}
 
-            {activeLesson.httpWalkthrough && <HttpWalkthrough key={activeLesson.id} />}
+            {activeLesson.httpWalkthrough && <HttpWalkthrough key={activeLesson.id} topic={activeLesson.httpWalkthrough} />}
 
             {activeLesson.review && (
               <View style={{ backgroundColor: palette.inset, borderRadius: 8, padding: 16, gap: 10 }}>
