@@ -3,14 +3,9 @@ import {
   getDoc,
   setDoc,
   serverTimestamp,
-  collection,
-  addDoc,
-  query,
-  where,
-  getDocs,
 } from 'firebase/firestore';
 import { firestoreDb } from '../config/firebase';
-import type { ChatRoom, EncryptedChatFrame, StudyProgressState, SupportedLanguage, UserProfile } from '../types/domain';
+import type { StudyProgressState, UserProfile } from '../types/domain';
 import { computeLevelInfo, createInitialProgressState } from '../utils/gamification';
 import { hmacPiiClient } from '../utils/totpClient';
 
@@ -127,7 +122,7 @@ export async function fetchRemoteTwoFactorFlag(uid: string): Promise<boolean> {
   }
 }
 
-export async function syncUserAndInviteToFirestore(
+export async function syncUserProfileToFirestore(
   uid: string,
   profile: UserProfile,
   rawPhoneOrEmpty: string,
@@ -194,21 +189,6 @@ export async function syncUserAndInviteToFirestore(
       equippedBadge: effectiveProgress.equippedBadge,
       updatedAt: serverTimestamp(),
     });
-
-    if (profile.publicKeyJwk && profile.keyFingerprint) {
-      const inviteCodeToUse = existingUser?.inviteCode || profile.inviteCode;
-      const inviteRef = doc(firestoreDb, 'invites', inviteCodeToUse);
-      const existingInvite = await getDoc(inviteRef);
-      await setDoc(inviteRef, {
-        inviteCode: inviteCodeToUse,
-        ownerUid: uid,
-        displayName: profile.fullName.slice(0, 120),
-        publicKeyJwk: profile.publicKeyJwk,
-        keyFingerprint: profile.keyFingerprint,
-        preferredLang: profile.preferredLang,
-        createdAt: existingInvite.exists() ? existingInvite.data().createdAt : serverTimestamp(),
-      });
-    }
   } catch {
     // Non-blocking when guest/offline
   }
@@ -256,93 +236,4 @@ export async function loadProgressFromFirestore(uid: string): Promise<Partial<St
   } catch {
     return null;
   }
-}
-
-export async function acceptInviteViaFirestore(
-  myUid: string,
-  myProfile: UserProfile,
-  inviteCodeRaw: string
-): Promise<ChatRoom | null> {
-  const code = inviteCodeRaw.trim().toUpperCase();
-  const invSnap = await getDoc(doc(firestoreDb, 'invites', code));
-  if (!invSnap.exists()) return null;
-  const inv = invSnap.data();
-  if (inv.ownerUid === myUid) {
-    throw new Error('Você não pode usar o seu próprio código de convite.');
-  }
-
-  const pair = [myUid, inv.ownerUid as string].sort();
-  const roomId = `room_${pair[0]}_${pair[1]}`;
-  const roomRef = doc(firestoreDb, 'rooms', roomId);
-  const roomSnap = await getDoc(roomRef);
-
-  if (!roomSnap.exists()) {
-    await setDoc(roomRef, {
-      roomId,
-      name: `${myProfile.fullName} & ${inv.displayName}`,
-      memberIds: pair,
-      memberNames: { [myUid]: myProfile.fullName, [inv.ownerUid]: inv.displayName },
-      memberPublicKeys: { [myUid]: myProfile.publicKeyJwk, [inv.ownerUid]: inv.publicKeyJwk },
-      memberLanguages: { [myUid]: myProfile.preferredLang, [inv.ownerUid]: inv.preferredLang || 'en' },
-      createdBy: myUid,
-      createdAt: serverTimestamp(),
-      lastMessageAt: serverTimestamp(),
-    });
-  }
-
-  return {
-    roomId,
-    name: `${myProfile.fullName} & ${inv.displayName}`,
-    peerName: inv.displayName as string,
-    peerInviteCode: code,
-    peerPublicKeyJwk: inv.publicKeyJwk as string,
-    peerKeyFingerprint: inv.keyFingerprint as string,
-    peerLang: (inv.preferredLang as SupportedLanguage) || 'en',
-    createdAt: new Date().toISOString(),
-  };
-}
-
-export async function listUserRoomsFromFirestore(myUid: string): Promise<ChatRoom[]> {
-  try {
-    const q = query(collection(firestoreDb, 'rooms'), where('memberIds', 'array-contains', myUid));
-    const snaps = await getDocs(q);
-    const rooms: ChatRoom[] = [];
-    snaps.forEach((docSnap) => {
-      const d = docSnap.data();
-      const peerId = (d.memberIds as string[]).find((id) => id !== myUid) || myUid;
-      rooms.push({
-        roomId: d.roomId,
-        name: d.name,
-        peerName: d.memberNames?.[peerId] || 'Colega de Estudo',
-        peerInviteCode: 'CONECTADO',
-        peerPublicKeyJwk: d.memberPublicKeys?.[peerId] || '',
-        peerKeyFingerprint: 'ECDH-P256',
-        peerLang: (d.memberLanguages?.[peerId] as SupportedLanguage) || 'en',
-        createdAt: new Date().toISOString(),
-      });
-    });
-    return rooms;
-  } catch {
-    return [];
-  }
-}
-
-export async function publishEncryptedFrameToFirestore(
-  uid: string,
-  frame: EncryptedChatFrame
-): Promise<void> {
-  try {
-    const msgRef = doc(firestoreDb, 'rooms', frame.roomId, 'messages', frame.messageId);
-    await setDoc(msgRef, {
-      messageId: frame.messageId,
-      roomId: frame.roomId,
-      senderId: uid,
-      senderName: frame.senderName.slice(0, 120),
-      ciphertext: frame.ciphertext,
-      iv: frame.iv,
-      keyFingerprint: frame.keyFingerprint,
-      sourceLang: frame.sourceLang,
-      sentAt: serverTimestamp(),
-    });
-  } catch {}
 }

@@ -283,7 +283,6 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                   required
                   style={{
                     ...inputStyle,
-                    fontFamily: 'ui-monospace, monospace',
                     fontSize: 18,
                     letterSpacing: '0.25em',
                     height: 46,
@@ -656,7 +655,7 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
                           value={resetTokenInput}
                           onChange={(e) => setResetTokenInput(e.target.value)}
                           required
-                          style={{ ...inputStyle, fontFamily: 'monospace', fontSize: 12 }}
+                          style={{ ...inputStyle, fontSize: 12 }}
                         />
                       </div>
                       <div>

@@ -1,4 +1,4 @@
-import { collection, onSnapshot, orderBy, query, limit } from 'firebase/firestore';
+import { collection, onSnapshot, orderBy, query, limitToLast } from 'firebase/firestore';
 import { firestoreDb } from '../config/firebase';
 import type { EncryptedChatFrame, SupportedLanguage } from '../types/domain';
 import { SPRING_API_BASE_URL, loadSpringTokensFromStorage } from './apiClient';
@@ -80,13 +80,13 @@ export class DualE2eeChatTransport {
       const q = query(
         collection(firestoreDb, 'rooms', roomId, 'messages'),
         orderBy('sentAt', 'asc'),
-        limit(100)
+        limitToLast(100)
       );
       this.firestoreUnsub = onSnapshot(
         q,
         (snapshot) => {
           snapshot.docChanges().forEach((change) => {
-            if (change.type === 'added') {
+            if (change.type !== 'removed' && !change.doc.metadata.hasPendingWrites) {
               const d = change.doc.data();
               if (d.ciphertext && d.iv) {
                 this.deliverOnce({
@@ -98,7 +98,7 @@ export class DualE2eeChatTransport {
                   iv: d.iv,
                   keyFingerprint: d.keyFingerprint || '',
                   sourceLang: (d.sourceLang as SupportedLanguage) || 'pt-BR',
-                  sentAt: new Date().toISOString(),
+                  sentAt: d.sentAt?.toDate()?.toISOString() ?? new Date().toISOString(),
                 });
               }
             }

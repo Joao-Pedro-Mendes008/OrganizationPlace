@@ -379,7 +379,7 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                         gap: 4,
                       }}
                     >
-                      <Text selectable style={{ color: '#3fb950', fontSize: 13, fontFamily: 'monospace', fontWeight: '600' }}>
+                      <Text selectable style={{ color: '#3fb950', fontSize: 13, fontWeight: '600' }}>
                         {setupSecret}
                       </Text>
                     </View>
@@ -401,7 +401,6 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                           borderWidth: 1,
                           borderColor: palette.border,
                           color: palette.text,
-                          fontFamily: 'monospace',
                         }}
                       />
                       <Pressable
@@ -480,7 +479,7 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
                 <Text style={{ color: '#3fb950', fontSize: 12, fontWeight: '600' }}>
                   Guarde estes códigos de reserva em um lugar seguro.
                 </Text>
-                <Text selectable style={{ color: '#e6edf3', fontSize: 12.5, fontFamily: 'monospace' }}>
+                <Text selectable style={{ color: '#e6edf3', fontSize: 12.5 }}>
                   {backupCodes.join('   ')}
                 </Text>
               </View>

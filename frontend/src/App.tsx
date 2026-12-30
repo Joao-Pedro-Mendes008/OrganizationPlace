@@ -91,7 +91,7 @@ function AppShell() {
               onOpenAuth={() => setAuthVisible(true)}
             />
           ) : activeRoute.kind === 'chat' ? (
-            <E2eeChatView onOpenAuth={() => setAuthVisible(true)} />
+            <E2eeChatView key={user?.userId} onOpenAuth={() => setAuthVisible(true)} />
           ) : (
             <TrackLessonView
               trackId={activeRoute.trackId}

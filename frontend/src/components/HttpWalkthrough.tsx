@@ -70,7 +70,7 @@ export function HttpWalkthrough() {
       </View>
       <View accessibilityLiveRegion="polite" style={{ gap: 10 }}>
         <Text style={{ fontWeight: '700', color: palette.accent }}>{index + 1} de {steps.length} • {layer}</Text>
-        <Text selectable style={{ padding: 12, backgroundColor: palette.surface, color: palette.text, fontFamily: 'monospace', lineHeight: 21 }}>{message}</Text>
+        <Text selectable style={{ padding: 12, backgroundColor: palette.surface, color: palette.text, lineHeight: 21 }}>{message}</Text>
         <Text style={{ color: palette.text, lineHeight: 22 }}>{explanation}</Text>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

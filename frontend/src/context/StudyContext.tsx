@@ -14,7 +14,7 @@ import {
   callSpringApi,
   loadProgressFromFirestore,
   syncProgressToFirestore,
-  syncUserAndInviteToFirestore,
+  syncUserProfileToFirestore,
 } from '../services/apiClient';
 import { useAuth } from './AuthContext';
 
@@ -68,7 +68,7 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
       if (firebaseUid) {
         await syncProgressToFirestore(firebaseUid, next);
         if (user) {
-          await syncUserAndInviteToFirestore(firebaseUid, user, '', next);
+          await syncUserProfileToFirestore(firebaseUid, user, '', next);
         }
       }
     },

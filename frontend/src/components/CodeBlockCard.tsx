@@ -134,8 +134,6 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
             color: '#e6edf3',
             fontSize: 12.8,
             lineHeight: 20,
-            fontFamily:
-              'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
           }}
         >
           {example.code}
@@ -148,7 +146,7 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
             <TerminalSquare size={15} color={palette.success} aria-hidden="true" />
             <Text style={{ color: palette.success, fontWeight: '600', fontSize: 13 }}>Saída esperada</Text>
           </View>
-          <Text selectable style={{ fontFamily: 'monospace', color: palette.text, fontSize: 14, lineHeight: 21 }}>
+          <Text selectable style={{ color: palette.text, fontSize: 14, lineHeight: 21 }}>
             {example.expectedOutput}
           </Text>
         </View>

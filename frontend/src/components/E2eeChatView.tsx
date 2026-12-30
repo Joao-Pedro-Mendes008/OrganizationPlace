@@ -21,10 +21,11 @@ import {
 import { translatePostDecryption } from '../utils/translator';
 import {
   acceptInviteViaFirestore,
-  callSpringApi,
-  listUserRoomsFromFirestore,
+  InviteError, normalizeInvite, subscribeUserRooms,
   publishEncryptedFrameToFirestore,
-} from '../services/apiClient';
+} from '../services/firestoreChat';
+import { firestoreDb } from '../config/firebase';
+import { callSpringApi } from '../services/apiClient';
 import { DualE2eeChatTransport } from '../services/chatSocket';
 
 interface DecryptedChatMessage {
@@ -36,10 +37,12 @@ interface DecryptedChatMessage {
 
 export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
   const { palette } = useThemeAndA11y();
-  const { user, firebaseUid, identityKeys } = useAuth();
+  const { user, firebaseUid, identityKeys, chatInviteCode: myInviteCode } = useAuth();
   const { width } = useWindowDimensions();
   const isWide = width >= 900;
 
+  const [accepting, setAccepting] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [inviteInput, setInviteInput] = useState('');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -64,11 +67,12 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
 
   const getOrDeriveKey = useCallback(
     async (room: ChatRoom): Promise<CryptoKey | null> => {
-      const cached = roomKeysCache.current.get(room.roomId);
+      const cacheId = JSON.stringify([room.roomId, identityKeys?.fingerprint, room.peerPublicKeyJwk]);
+      const cached = roomKeysCache.current.get(cacheId);
       if (cached) return cached;
       if (!identityKeys?.privateKeyJwk || !room.peerPublicKeyJwk) return null;
       const derived = await deriveSharedRoomKey(identityKeys.privateKeyJwk, room.peerPublicKeyJwk);
-      roomKeysCache.current.set(room.roomId, derived);
+      roomKeysCache.current.set(cacheId, derived);
       return derived;
     },
     [identityKeys]
@@ -119,33 +123,26 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
       },
     );
     transportRef.current = transport;
-    transport.connectWebSocket();
+    if (!firebaseUid) transport.connectWebSocket();
 
     return () => {
       transport.disconnect();
     };
-  }, [processIncomingEncryptedFrame]);
+  }, [firebaseUid, processIncomingEncryptedFrame]);
 
   useEffect(() => {
-    if (activeRoom && !activeRoom.roomId.startsWith('sandbox_') && transportRef.current) {
+    if (firebaseUid && activeRoom && !activeRoom.roomId.startsWith('sandbox_') && transportRef.current) {
       transportRef.current.subscribeFirestoreRoom(activeRoom.roomId);
     }
-  }, [activeRoom, processIncomingEncryptedFrame]);
+  }, [firebaseUid, activeRoom, processIncomingEncryptedFrame]);
 
-  // Load persisted Firestore rooms when signed in
   useEffect(() => {
-    if (!firebaseUid) return;
-    listUserRoomsFromFirestore(firebaseUid).then((loaded) => {
-      if (loaded.length > 0) {
-        setRooms((prev) => {
-          const existingIds = new Set(prev.map((r) => r.roomId));
-          const merged = [...prev, ...loaded.filter((r) => !existingIds.has(r.roomId))];
-          return merged;
-        });
-        setActiveRoomId((curr) => curr || loaded[0].roomId);
-      }
-    });
-  }, [firebaseUid]);
+    if (!firebaseUid || firebaseUid !== user?.userId) return;
+    return subscribeUserRooms(firestoreDb, firebaseUid, loaded => {
+      setRooms(prev => [...prev.filter(room => room.roomId.startsWith('sandbox_')), ...loaded]);
+      setActiveRoomId(current => current ?? loaded[0]?.roomId ?? null);
+    }, () => setStatusNotice('Não foi possível carregar suas conversas. Recarregue a página.'));
+  }, [firebaseUid, user?.userId]);
 
   // Create interactive E2EE International Peer room for instant verification & study demo
   const startInternationalDemoPeer = async () => {
@@ -194,51 +191,50 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
   };
 
   const handleAcceptInvite = async () => {
-    const code = inviteInput.trim().toUpperCase();
-    if (!code) return;
+    if (!inviteInput.trim() || accepting) return;
+    setAccepting(true);
     setStatusNotice(null);
-
-    if (code === 'ORG-UK2026') {
-      await startInternationalDemoPeer();
-      setInviteInput('');
-      return;
-    }
-
-    if (!user) {
-      setStatusNotice('Entre para usar um convite ou teste a conversa em inglês.');
-      return;
-    }
-
     try {
-      // 1. Try Spring Boot API
-      const springRes = await callSpringApi<{
-        roomId: string;
-        name: string;
-        memberNames: Record<string, string>;
-        memberPublicKeys: Record<string, string>;
-        memberFingerprints: Record<string, string>;
-        memberLanguages: Record<string, SupportedLanguage>;
-      }>('/api/chat/invites/accept', {
-        method: 'POST',
-        body: JSON.stringify({ inviteCode: code }),
-      });
-
+      const code = normalizeInvite(inviteInput);
+      if (code === 'ORG-UK2026') {
+        await startInternationalDemoPeer();
+        setInviteInput('');
+        return;
+      }
+      if (!user) throw new InviteError('Entre para usar um convite ou teste a conversa em inglês.');
       let connectedRoom: ChatRoom | null = null;
-      if (springRes.ok && springRes.data) {
-        const d = springRes.data;
-        const peerId = Object.keys(d.memberNames).find((id) => id !== user.userId) || user.userId;
-        connectedRoom = {
-          roomId: d.roomId,
-          name: d.name,
-          peerName: d.memberNames[peerId] || 'Colega',
-          peerInviteCode: code,
-          peerPublicKeyJwk: d.memberPublicKeys[peerId] || '',
-          peerKeyFingerprint: d.memberFingerprints?.[peerId] || 'ECDH-P256',
-          peerLang: d.memberLanguages?.[peerId] || 'en',
-          createdAt: new Date().toISOString(),
-        };
-      } else if (firebaseUid) {
-        connectedRoom = await acceptInviteViaFirestore(firebaseUid, user, code);
+      if (firebaseUid) {
+        if (firebaseUid !== user.userId || !identityKeys) throw new InviteError('Aguarde a preparação do chat.');
+        connectedRoom = await acceptInviteViaFirestore(firestoreDb, firebaseUid, {
+          ...user, publicKeyJwk: identityKeys.publicKeyJwk,
+        }, code);
+      } else {
+        const springRes = await callSpringApi<{
+          roomId: string;
+          name: string;
+          memberNames: Record<string, string>;
+          memberPublicKeys: Record<string, string>;
+          memberFingerprints: Record<string, string>;
+          memberLanguages: Record<string, SupportedLanguage>;
+        }>('/api/chat/invites/accept', {
+          method: 'POST',
+          body: JSON.stringify({ inviteCode: code }),
+        });
+
+        if (springRes.ok && springRes.data) {
+          const d = springRes.data;
+          const peerId = Object.keys(d.memberNames).find((id) => id !== user.userId) || user.userId;
+          connectedRoom = {
+            roomId: d.roomId,
+            name: d.name,
+            peerName: d.memberNames[peerId] || 'Colega',
+            peerInviteCode: code,
+            peerPublicKeyJwk: d.memberPublicKeys[peerId] || '',
+            peerKeyFingerprint: d.memberFingerprints?.[peerId] || 'ECDH-P256',
+            peerLang: d.memberLanguages?.[peerId] || 'en',
+            createdAt: new Date().toISOString(),
+          };
+        }
       }
 
       if (!connectedRoom) {
@@ -248,10 +244,13 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
 
       setRooms((prev) => [connectedRoom!, ...prev.filter((r) => r.roomId !== connectedRoom!.roomId)]);
       setActiveRoomId(connectedRoom.roomId);
+      setMobileShowThread(true);
       setInviteInput('');
       setStatusNotice(`Conversa iniciada com ${connectedRoom.peerName}.`);
     } catch (err: unknown) {
-      setStatusNotice('Não foi possível aceitar o convite. Confira o código e tente novamente.');
+      setStatusNotice(err instanceof InviteError ? err.message : 'Não foi possível aceitar o convite. Confira sua conexão e tente novamente.');
+    } finally {
+      setAccepting(false);
     }
   };
 
@@ -260,30 +259,39 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
     const textToSend = draftText.trim();
     setDraftText('');
 
-    const key = await getOrDeriveKey(activeRoom);
-    if (!key) return;
+    setSendError(null);
+    try {
+      const key = await getOrDeriveKey(activeRoom);
+      if (!key) throw new Error('Missing key');
 
-    const myId = firebaseUid || user?.userId || 'usr_local_dev';
-    const myName = user?.fullName || 'Você';
+      const myId = firebaseUid || user?.userId || 'usr_local_dev';
+      const myName = user?.fullName || 'Você';
 
-    const encryptedFrame = await encryptMessageE2ee({
-      roomKey: key,
-      roomId: activeRoom.roomId,
-      senderId: myId,
-      senderName: myName,
-      keyFingerprint: identityKeys.fingerprint,
-      plaintext: textToSend,
-      sourceLang: targetLang,
-    });
+      const encryptedFrame = await encryptMessageE2ee({
+        roomKey: key,
+        roomId: activeRoom.roomId,
+        senderId: myId,
+        senderName: myName,
+        keyFingerprint: identityKeys.fingerprint,
+        plaintext: textToSend,
+        sourceLang: targetLang,
+      });
 
-    await processIncomingEncryptedFrame(encryptedFrame, activeRoom);
-
-    if (!activeRoom.roomId.startsWith('sandbox_')) {
-      transportRef.current?.sendEncryptedOverSocket(encryptedFrame);
-      if (firebaseUid) {
-        await publishEncryptedFrameToFirestore(firebaseUid, encryptedFrame);
+      if (!activeRoom.roomId.startsWith('sandbox_')) {
+        if (firebaseUid) {
+          await publishEncryptedFrameToFirestore(firestoreDb, firebaseUid, encryptedFrame);
+        } else if (!transportRef.current?.sendEncryptedOverSocket(encryptedFrame)) {
+          throw new Error('Disconnected');
+        }
       }
-    } else if (sandboxPeerKeys.current) {
+      await processIncomingEncryptedFrame(encryptedFrame, activeRoom);
+    } catch {
+      setDraftText(current => current || textToSend);
+      setSendError('Mensagem não enviada. Confira sua conexão e tente novamente.');
+      return;
+    }
+
+    if (activeRoom.roomId.startsWith('sandbox_') && sandboxPeerKeys.current) {
       // Simulate encrypted foreign peer study reply in sandbox room
       setTimeout(async () => {
         if (!sandboxPeerKeys.current || !identityKeys) return;
@@ -317,8 +325,6 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
       ),
     }));
   };
-
-  const myInviteCode = user?.inviteCode;
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg, padding: width < 640 ? 10 : 20 }}>
@@ -373,7 +379,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                   Seu código de convite
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600', fontFamily: 'monospace' }}>
+                  <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600', }}>
                     {myInviteCode}
                   </Text>
                   <Pressable
@@ -405,6 +411,8 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                   </Pressable>
                 </View>
               </>
+            ) : user ? (
+              <Text style={{ color: palette.muted, fontSize: 12 }}>Aguardando conexão para compartilhar o convite.</Text>
             ) : (
               <Pressable accessibilityRole="button" onPress={onOpenAuth}>
                 <Text style={{ color: palette.accent, fontSize: 11.5, fontWeight: '600', marginTop: 2 }}>
@@ -418,6 +426,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
           <View style={{ flexDirection: 'row', gap: 6 }}>
             <TextInput
               value={inviteInput}
+              onSubmitEditing={handleAcceptInvite}
               onChangeText={setInviteInput}
               placeholder="Código ORG-XXXXXX"
               placeholderTextColor={palette.muted}
@@ -432,12 +441,12 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                 borderColor: palette.border,
                 color: palette.text,
                 fontSize: 12.5,
-                fontFamily: 'monospace',
               }}
             />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Adicionar colega por convite"
+              disabled={accepting}
               onPress={handleAcceptInvite}
               style={{
                 paddingHorizontal: 12,
@@ -654,7 +663,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
             />
           )}
 
-          {/* Composer Input */}
+          {sendError && <Text style={{ color: palette.text, padding: 8 }}>{sendError}</Text>}
           {activeRoom ? (
             <View
               style={{

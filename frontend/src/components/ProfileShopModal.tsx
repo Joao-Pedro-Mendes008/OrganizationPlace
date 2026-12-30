@@ -26,7 +26,7 @@ const CATEGORIES: { id: 'all' | ShopCategory; label: string }[] = [
 export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopModalProps) {
   const { palette } = useThemeAndA11y();
   const { progress, buyShopItem, equipShopItem } = useStudy();
-  const { user } = useAuth();
+  const { user, chatInviteCode } = useAuth();
   const [filter, setFilter] = useState<'all' | ShopCategory>('all');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -156,7 +156,7 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                   </Text>
                   {user ? (
                     <Text style={{ color: palette.muted, fontSize: 11.5, marginTop: 2 }}>
-                      Convite: {user.inviteCode}
+                      {chatInviteCode ? `Convite: ${chatInviteCode}` : "Confira seu convite em Conversas"}
                     </Text>
                   ) : null}
                 </View>

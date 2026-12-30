@@ -590,7 +590,6 @@ export function TrackLessonView({
                 style={{
                   color: '#8b949e',
                   fontSize: 12,
-                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
                 }}
               >
                 {activeLesson.challenge.codeContext}

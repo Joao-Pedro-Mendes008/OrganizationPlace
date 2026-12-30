@@ -9,7 +9,8 @@ import {
   signOut,
   updateProfile,
 } from 'firebase/auth';
-import { firebaseAuth, googleAuthProvider } from '../config/firebase';
+import { publishInvite } from '../services/firestoreChat';
+import { firestoreDb, firebaseAuth, googleAuthProvider } from '../config/firebase';
 import type { SupportedLanguage, UserProfile } from '../types/domain';
 import { generateIdentityKeyPair, type IdentityKeyPairSerialized } from '../utils/e2eeCrypto';
 import {
@@ -17,7 +18,7 @@ import {
   fetchRemoteTwoFactorFlag,
   loadSpringTokensFromStorage,
   setSpringTokens,
-  syncUserAndInviteToFirestore,
+  syncUserProfileToFirestore,
 } from '../services/apiClient';
 import {
   decryptLocal2faVault,
@@ -40,6 +41,7 @@ interface PendingTwoFactorChallenge {
 
 interface AuthContextValue {
   user: UserProfile | null;
+  chatInviteCode: string | null;
   firebaseUid: string | null;
   identityKeys: IdentityKeyPairSerialized | null;
   pendingTwoFactor: PendingTwoFactorChallenge | null;
@@ -116,7 +118,12 @@ async function writeEncryptedVault(
   } catch {}
 }
 
-async function getOrCreateDeviceIdentityKeys(): Promise<IdentityKeyPairSerialized> {
+let deviceKeys: Promise<IdentityKeyPairSerialized> | undefined;
+function getOrCreateDeviceIdentityKeys() {
+  return deviceKeys ??= loadDeviceKeys();
+}
+
+async function loadDeviceKeys(): Promise<IdentityKeyPairSerialized> {
   try {
     const saved = localStorage.getItem('orgplace_e2ee_identity_v1');
     if (saved) {
@@ -168,7 +175,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser((existing) => {
           if (pendingTwoFactor) return null;
           if (existing && existing.email.toLowerCase() === (fbUser.email || '').toLowerCase()) {
-            return { ...existing, twoFactorEnabled: existing.twoFactorEnabled || remote2fa };
+            return { ...existing, publicKeyJwk: keys.publicKeyJwk, keyFingerprint: keys.fingerprint, twoFactorEnabled: existing.twoFactorEnabled || remote2fa };
           }
           const hydrated: UserProfile = {
             userId: fbUser.uid,
@@ -177,7 +184,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             phoneMasked: existing?.phoneMasked || 'Verificado',
             photoUrl: fbUser.photoURL || undefined,
             twoFactorEnabled: remote2fa,
-            inviteCode: existing?.inviteCode || deterministicInviteCode(fbUser.uid),
+            inviteCode: deterministicInviteCode(fbUser.uid),
             preferredLang: (existing?.preferredLang as SupportedLanguage) || 'pt-BR',
             publicKeyJwk: keys.publicKeyJwk,
             keyFingerprint: keys.fingerprint,
@@ -262,7 +269,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       saveUserSession(profile);
       if (fbUid) {
-        await syncUserAndInviteToFirestore(fbUid, profile, cleanPhone);
+        await syncUserProfileToFirestore(fbUid, profile, cleanPhone);
       }
     },
     [identityKeys, saveUserSession]
@@ -403,7 +410,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setFirebaseUid(gUser.uid);
     saveUserSession(profile);
     // Important #5: Omit progress override so existing Firestore level & equipped items are preserved
-    await syncUserAndInviteToFirestore(gUser.uid, profile, gUser.phoneNumber || '');
+    await syncUserProfileToFirestore(gUser.uid, profile, gUser.phoneNumber || '');
     return { requiresTwoFactor: false };
   }, [identityKeys, saveUserSession]);
 
@@ -508,7 +515,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const updated: UserProfile = { ...user, twoFactorEnabled: true };
       saveUserSession(updated);
       if (firebaseUid) {
-        await syncUserAndInviteToFirestore(firebaseUid, updated, '');
+        await syncUserProfileToFirestore(firebaseUid, updated, '');
       }
       return { backupCodes };
     },
@@ -534,7 +541,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const updated: UserProfile = { ...user, twoFactorEnabled: false };
       saveUserSession(updated);
       if (firebaseUid) {
-        await syncUserAndInviteToFirestore(firebaseUid, updated, '');
+        await syncUserProfileToFirestore(firebaseUid, updated, '');
       }
     },
     [user, firebaseUid, saveUserSession]
@@ -582,7 +589,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ preferredLang: lang }),
       });
       if (firebaseUid) {
-        await syncUserAndInviteToFirestore(firebaseUid, updated, '');
+        await syncUserProfileToFirestore(firebaseUid, updated, '');
       }
     },
     [user, firebaseUid, saveUserSession]
@@ -597,10 +604,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, [saveUserSession]);
 
+  const [published, setPublished] = useState<{ uid: string; code: string } | null>(null);
+  useEffect(() => {
+    if (!user || !identityKeys || firebaseUid !== user.userId) {
+      setPublished(null);
+      return;
+    }
+    let current = true;
+    publishInvite(firestoreDb, firebaseUid, {
+      ...user, publicKeyJwk: identityKeys.publicKeyJwk, keyFingerprint: identityKeys.fingerprint,
+    }).then(code => {
+      if (current) setPublished({ uid: firebaseUid, code });
+    }).catch(() => {
+      if (current) setPublished(null);
+    });
+    return () => { current = false; };
+  }, [firebaseUid, user, identityKeys]);
+
+  const chatInviteCode = firebaseUid
+    ? published?.uid === firebaseUid ? published.code : null
+    : loadSpringTokensFromStorage().accessToken ? user?.inviteCode ?? null : null;
+
   const value = useMemo(
     () => ({
       user,
       firebaseUid,
+      chatInviteCode,
       identityKeys,
       pendingTwoFactor,
       registerAccount,
@@ -619,6 +648,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [
       user,
       firebaseUid,
+      chatInviteCode,
       identityKeys,
       pendingTwoFactor,
       registerAccount,
