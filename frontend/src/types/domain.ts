@@ -41,6 +41,7 @@ export type ModuleLevel = 'Iniciante' | 'Intermediário' | 'Avançado';
 
 export interface Lesson {
   diagram?: {
+    after: { exampleId: string } | { sectionHeading: string } | 'solution';
     title: string;
     steps: [marks: ({ d: string } | { x: number; y: number; label: string })[], name: string, detail: string][];
   };

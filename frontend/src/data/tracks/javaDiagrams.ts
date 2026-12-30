@@ -24,12 +24,13 @@ function box(x: number, y: number, width: number, label: string): Marks {
 function step(name: string, detail: string, ...marks: Marks[]): Step {
   return [marks.flat(), name, detail];
 }
-function draw(id: string, title: string, ...steps: Step[]) {
-  diagrams['java-' + id] = { title, steps };
+function draw(id: string, after: Diagram['after'], title: string, ...steps: Step[]) {
+  diagrams['java-' + id] = { after, title, steps };
 }
 
 draw(
   'primeiro-programa',
+  { exampleId: 'java-primeiro-programa-main' },
   'Como Main.java imprime uma mensagem',
   step(
     'Fonte',
@@ -55,6 +56,7 @@ draw(
 
 draw(
   'pacotes',
+  { sectionHeading: 'Como funciona' },
   'A árvore de arquivos do pacote curso',
   step(
     'Pasta de origem',
@@ -82,6 +84,7 @@ draw(
 
 draw(
   'colecoes',
+  { exampleId: 'java-colecoes-main' },
   'Três visitas, duas pessoas e uma fila',
   step(
     'Chegadas',
@@ -117,6 +120,7 @@ draw(
 
 draw(
   'lambdas',
+  { exampleId: 'java-lambdas-main' },
   'Por que findFirst para em Ana?',
   step(
     'Sequência',
@@ -152,6 +156,7 @@ draw(
 
 draw(
   '03-collections-generics-streams',
+  'solution',
   'Como os pontos se agrupam por trilha',
   step(
     'Eventos',
@@ -184,6 +189,7 @@ draw(
 
 draw(
   'maven',
+  { exampleId: 'design-build' },
   'Do pom.xml ao pacote diario-1.0.jar',
   step(
     'Configuração',
@@ -215,6 +221,7 @@ draw(
 
 draw(
   'testes',
+  { exampleId: 'java-testes-main' },
   'A fronteira de atingida(minutos)',
   step(
     'Abaixo da meta',
@@ -242,6 +249,7 @@ draw(
 
 draw(
   'http',
+  { exampleId: 'java-http-main' },
   'O que existe dentro de HttpRequest?',
   step(
     'Destino',
@@ -270,6 +278,7 @@ draw(
 
 draw(
   'jdbc',
+  { exampleId: 'java-jdbc-h2' },
   'O destino da linha inserida em aula',
   step(
     'Parâmetro',
@@ -298,6 +307,7 @@ draw(
 
 draw(
   'mvc',
+  { exampleId: 'design-mvc' },
   'MVC no terminal • há uma cópia livre?',
   step(
     'Entrada',
@@ -330,6 +340,7 @@ draw(
 
 draw(
   'ddd',
+  { exampleId: 'design-ddd' },
   'Exemplar 17 • o que muda após uma retirada?',
   step(
     'Identidade',
@@ -359,6 +370,7 @@ draw(
 
 draw(
   '04-spring-di-arquitetura',
+  { exampleId: 'spring-constructor-di-code' },
   'Spring MVC • como o endereço vira uma busca',
   step(
     'Rota',
@@ -388,6 +400,7 @@ draw(
 
 draw(
   'jpa-frontend-integration',
+  { exampleId: 'spring-jpa-join-fetch' },
   'JPA • como duas tabelas formam um cartão',
   step(
     'Matrícula',
@@ -418,6 +431,7 @@ draw(
 
 draw(
   '06-integracao-cors-rfc9457',
+  { exampleId: 'spring-problem-detail-code' },
   'Da falha de validação ao campo do formulário',
   step(
     'Exceção',
@@ -447,6 +461,7 @@ draw(
 
 draw(
   'jvm',
+  { exampleId: 'java-jvm-extra' },
   'Heap • duas listas apontam para o mesmo array',
   step(
     'Alocação',
@@ -476,6 +491,7 @@ draw(
 
 draw(
   '09-tdd-jvm-tuning-render',
+  { exampleId: 'java-render-dockerfile-code' },
   'Docker • o que atravessa de um estágio para o outro?',
   step(
     'Construção',
@@ -507,6 +523,7 @@ draw(
 
 draw(
   'projeto-diario',
+  { exampleId: 'java-diario-test' },
   'DiarioTest • como três pedidos deixam só uma sessão',
   step(
     'Salvar 30',
@@ -540,6 +557,7 @@ draw(
 
 draw(
   'ws-servidor',
+  { exampleId: 'java-ws-servidor-2' },
   'Servidor de eco • a volta de “oi”',
   step(
     'Conexão',
@@ -569,6 +587,7 @@ draw(
 
 draw(
   'ws-cliente',
+  { exampleId: 'java-ws-cliente-0' },
   'Cliente • duas respostas na mesma conexão',
   step(
     'Um canal',
@@ -600,6 +619,7 @@ draw(
 
 draw(
   'ws-confiabilidade',
+  { exampleId: 'java-ws-confiabilidade-1' },
   'Uma mensagem inválida precisa fechar o canal?',
   step(
     'Regra',
@@ -631,6 +651,7 @@ draw(
 
 draw(
   'rn-rede',
+  { exampleId: 'rn-options' },
   'CORS • a consulta que vem antes do POST',
   step(
     'Origens',
@@ -660,6 +681,7 @@ draw(
 
 draw(
   'rn-post',
+  { exampleId: 'rn-client' },
   'salvar(30) • o que atravessa a rede?',
   step(
     'Argumento',
@@ -690,6 +712,7 @@ draw(
 
 draw(
   'rn-lista',
+  { exampleId: 'rn-app' },
   'Como uma linha chega à FlatList',
   step(
     'Dados',
@@ -720,6 +743,7 @@ draw(
 
 draw(
   'rn-diagnostico',
+  { exampleId: 'rn-failures' },
   'Diagnóstico • o pedido recebeu uma resposta?',
   step(
     'Conexão',
@@ -755,6 +779,7 @@ draw(
 
 draw(
   'desafio-backend',
+  { exampleId: 'diario-curl' },
   'CRUD • a vida da sessão 1',
   step(
     'Criar',

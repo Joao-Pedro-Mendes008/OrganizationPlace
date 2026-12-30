@@ -58,6 +58,11 @@ export function TrackLessonView({
   );
 
   const primer = activeLesson.primer;
+  const { diagram } = activeLesson;
+  const illustration = diagram && <LessonDiagram key={activeLesson.id} diagram={diagram} />;
+  const anchor = diagram?.after;
+  const afterSection = anchor && anchor !== 'solution' && 'sectionHeading' in anchor ? anchor.sectionHeading : null;
+  const afterExample = anchor && anchor !== 'solution' && 'exampleId' in anchor ? anchor.exampleId : null;
 
   const activeLessonIndex = useMemo(
     () => track.lessons.findIndex((l) => l.id === activeLesson.id),
@@ -396,7 +401,6 @@ export function TrackLessonView({
             ) : null}
 
             {/* Deep Dive Sections */}
-            {activeLesson.diagram && <LessonDiagram key={activeLesson.id} diagram={activeLesson.diagram} />}
             {activeLesson.deepDiveSections.map((section) => (
               <View key={section.heading} style={{ gap: 10 }}>
                 <Text style={{ color: palette.text, fontSize: 16, fontWeight: '600' }}>
@@ -425,10 +429,9 @@ export function TrackLessonView({
                     ))}
                   </View>
                 )}
+                {afterSection === section.heading && illustration}
               </View>
             ))}
-
-            {activeLesson.httpWalkthrough && <HttpWalkthrough key={activeLesson.id} topic={activeLesson.httpWalkthrough} />}
 
             {activeLesson.review && (
               <View style={{ backgroundColor: palette.inset, borderRadius: 8, padding: 16, gap: 10 }}>
@@ -453,9 +456,14 @@ export function TrackLessonView({
                 </Text>
               </View>
               {activeLesson.codeExamples.map((ex) => (
-                <CodeBlockCard key={ex.id} example={ex} />
+                <React.Fragment key={ex.id}>
+                  <CodeBlockCard example={ex} />
+                  {afterExample === ex.id && illustration}
+                </React.Fragment>
               ))}
             </View>
+
+            {activeLesson.httpWalkthrough && <HttpWalkthrough key={activeLesson.id} topic={activeLesson.httpWalkthrough} />}
 
             {activeLesson.practice && (
               <View style={{ padding: 16, backgroundColor: palette.bg, borderRadius: 10, gap: 12 }}>
@@ -485,7 +493,10 @@ export function TrackLessonView({
                   </Text>
                 </Pressable>
                 {showSolution && (
-                  <Text style={{ color: palette.text, lineHeight: 22 }}>{activeLesson.practice.solution}</Text>
+                  <>
+                    <Text style={{ color: palette.text, lineHeight: 22 }}>{activeLesson.practice.solution}</Text>
+                    {anchor === 'solution' && illustration}
+                  </>
                 )}
               </View>
             )}

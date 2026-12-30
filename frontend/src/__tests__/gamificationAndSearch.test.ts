@@ -281,3 +281,27 @@ test('Each illustrated Java lesson has its own drawing, explanation and HTTP con
     assert.ok(drawing?.steps.some(([marks])=>marks.some(mark=>'label' in mark && mark.label.includes(term))),slug);
   }
 });
+
+test('Java illustrations follow a unique visible example, a section or the exercise solution', () => {
+  const lessons = TRACKS.find(track => track.id === 'java-backend')!.lessons;
+  for (const lesson of lessons) {
+    const anchor = lesson.diagram?.after;
+    if (!anchor) continue;
+    if (anchor === 'solution') {
+      assert.ok(lesson.practice?.solution, lesson.id);
+    } else if ('sectionHeading' in anchor) {
+      const sections = lesson.deepDiveSections.filter(section => section.heading === anchor.sectionHeading);
+      assert.equal(sections.length, 1, lesson.id);
+      if (lesson.id === 'java-pacotes') assert.match(sections[0].content, /curso\.jar/);
+    } else {
+      const examples = lesson.codeExamples.filter(example => example.id === anchor.exampleId);
+      assert.equal(examples.length, 1, lesson.id);
+      assert.ok(!examples[0].hideSolution, lesson.id);
+    }
+  }
+  const position = (id: string) => lessons.find(lesson => lesson.id === 'java-' + id)?.diagram?.after;
+  assert.deepEqual(position('jdbc'), { exampleId: 'java-jdbc-h2' });
+  assert.deepEqual(position('jvm'), { exampleId: 'java-jvm-extra' });
+  assert.deepEqual(position('desafio-backend'), { exampleId: 'diario-curl' });
+  assert.equal(position('03-collections-generics-streams'), 'solution');
+});
