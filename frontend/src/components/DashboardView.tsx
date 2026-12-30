@@ -75,7 +75,7 @@ export function DashboardView({ onOpenTrackLesson, onOpenShop, onOpenChat, onOpe
       </View>
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 24, alignItems: 'flex-start' }}>
         <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0, gap: 26 }}>
-          <View style={{ borderRadius: 8, padding: small ? 18 : 28, paddingRight: small ? 18 : 262, gap: 13,
+          <View style={{ borderRadius: 8, padding: small ? 18 : 28, paddingRight: small ? 18 : 212, gap: 13,
             overflow: 'hidden', backgroundColor: highContrast ? palette.surface : isDark ? '#342923' : '#f4e5d4' }}>
             {!small && <StudyIllustration />}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>

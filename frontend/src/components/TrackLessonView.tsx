@@ -198,9 +198,7 @@ export function TrackLessonView({
                         paddingHorizontal: 10,
                         paddingVertical: 9,
                         borderRadius: 6,
-                        backgroundColor: isActive ? palette.elevated : 'transparent',
-                        borderLeftWidth: isActive ? 3 : 0,
-                        borderLeftColor: isActive ? track.accentColor : 'transparent',
+                        backgroundColor: isActive ? palette.inset : 'transparent',
                         flexDirection: 'row',
                         alignItems: 'flex-start',
                         gap: 8,
@@ -403,9 +401,7 @@ export function TrackLessonView({
                     style={{
                       padding: 12,
                       borderRadius: 6,
-                      backgroundColor: palette.bg,
-                      borderLeftWidth: 3,
-                      borderLeftColor: palette.accent,
+                      backgroundColor: palette.inset,
                       gap: 6,
                     }}
                   >

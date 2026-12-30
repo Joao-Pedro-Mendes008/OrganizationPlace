@@ -88,7 +88,7 @@ export function IdentityEditor() {
       <input id="profile-tag" autoCapitalize="none" autoComplete="off" placeholder="seu_nome" value={tag}
         disabled={busy || locked} style={{...control, flex:1, minWidth:110, backgroundColor:p.bg}}
         onChange={e => {setTag(e.target.value);setNotice('');}} />
-      <button disabled={!dirty || busy} style={{...control, color:'white', backgroundColor:'#137459', opacity:dirty ? 1 : .65}}
+      <button disabled={!dirty || busy} style={{...control, color:p.bg, backgroundColor:p.accent, opacity:dirty ? 1 : .65}}
         onClick={save}>{busy ? 'Aguarde…' : 'Salvar perfil'}</button>
     </div>
     <span style={{color:p.muted, lineHeight:1.5}}>

@@ -25,7 +25,7 @@ const CATEGORIES: { id: 'all' | ShopCategory; label: string }[] = [
 ];
 
 export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopModalProps) {
-  const { palette } = useThemeAndA11y();
+  const { palette, isDark } = useThemeAndA11y();
   const { progress, buyShopItem, equipShopItem } = useStudy();
   const { user, chatInviteCode, identity } = useAuth();
   const [filter, setFilter] = useState<'all' | ShopCategory>('all');
@@ -51,12 +51,12 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
 
   const bannerBackground =
     bannerItem?.previewToken === 'matrix-green'
-      ? '#0f2d1a'
+      ? (isDark ? '#203d34' : '#d4e8da')
       : bannerItem?.previewToken === 'sql-blueprint'
-        ? '#0c233c'
+        ? (isDark ? '#263845' : '#dbe6ed')
         : bannerItem?.previewToken === 'cipher-grid'
-          ? '#1e1633'
-          : '#161b22';
+          ? (isDark ? '#403042' : '#eadfef')
+          : (isDark ? '#342923' : '#f4e5d4');
 
   return (
     <AccessibleDialog
@@ -115,7 +115,7 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
             >
               <svg aria-hidden="true" width="100%" height="64" viewBox="0 0 700 64" preserveAspectRatio="xMidYMid slice">
                 {Array.from({ length: 32 }, (_, i) => (
-                  <path key={i} d={`M${i * 32 - 140} 64 l80 -64 80 64`} fill="none" stroke="#8fc6b6" strokeOpacity=".22" />
+                  <path key={i} d={`M${i * 32 - 140} 64 l80 -64 80 64`} fill="none" stroke={palette.accent} strokeOpacity=".22" />
                 ))}
               </svg>
             </View>
@@ -227,14 +227,14 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                     paddingHorizontal: 12,
                     paddingVertical: 6,
                     borderRadius: 10,
-                    backgroundColor: active ? '#1768b8' : palette.elevated,
+                    backgroundColor: active ? palette.accent : palette.elevated,
                     borderWidth: 1,
                     borderColor: active ? palette.accent : palette.border,
                   }}
                 >
                   <Text
                     style={{
-                      color: active ? '#ffffff' : palette.text,
+                      color: active ? palette.bg : palette.text,
                       fontSize: 12.5,
                       fontWeight: '600',
                     }}
@@ -337,7 +337,7 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                         paddingVertical: 7,
                         borderRadius: 6,
                         backgroundColor:
-                          progress.availableExp >= item.costExp ? '#137459' : palette.elevated,
+                          progress.availableExp >= item.costExp ? palette.accent : palette.elevated,
                         borderWidth: 1,
                         borderColor: palette.border,
                         flexDirection: 'row',
@@ -348,12 +348,12 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
                     >
                       <Lock
                         size={13}
-                        color={progress.availableExp >= item.costExp ? '#ffffff' : palette.muted}
+                        color={progress.availableExp >= item.costExp ? palette.bg : palette.muted}
                         aria-hidden="true"
                       />
                       <Text
                         style={{
-                          color: progress.availableExp >= item.costExp ? '#ffffff' : palette.muted,
+                          color: progress.availableExp >= item.costExp ? palette.bg : palette.muted,
                           fontSize: 12.5,
                           fontWeight: '600',
                         }}

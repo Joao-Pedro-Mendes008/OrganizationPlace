@@ -161,7 +161,6 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
             active={activeRoute.kind === 'dashboard'}
             label="Visão geral"
             badgeText={undefined}
-            accentColor={palette.success}
             palette={palette}
             icon={
               <LayoutDashboard
@@ -213,7 +212,6 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
                 active={isActive}
                 label={track.shortName}
                 badgeText={`${completedCount}/${track.lessons.length}`}
-                accentColor={track.accentColor}
                 palette={palette}
                 icon={renderTrackIcon(
                   track.iconKey,
@@ -262,7 +260,6 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
             active={activeRoute.kind === 'chat'}
             label="Conversas"
             badgeText={undefined}
-            accentColor={palette.success}
             palette={palette}
             icon={
               <MessageSquare
@@ -284,7 +281,6 @@ interface DrawerNavButtonProps {
   active: boolean;
   label: string;
   badgeText?: string;
-  accentColor: string;
   palette: ReturnType<typeof useThemeAndA11y>['palette'];
   icon: React.ReactNode;
   onPress: () => void;
@@ -295,7 +291,6 @@ function DrawerNavButton({
   active,
   label,
   badgeText,
-  accentColor,
   palette,
   icon,
   onPress,
@@ -313,9 +308,7 @@ function DrawerNavButton({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: expanded ? 'space-between' : 'center',
-        backgroundColor: active ? palette.elevated : 'transparent',
-        borderLeftWidth: active ? 3 : 0,
-        borderLeftColor: active ? accentColor : 'transparent',
+        backgroundColor: active ? palette.inset : 'transparent',
       }}
     >
       <View

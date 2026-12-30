@@ -5,6 +5,7 @@ export type FontScaleOption = 1 | 1.12 | 1.25;
 
 export interface ThemePalette {
   bg: string;
+  inset: string;
   surface: string;
   elevated: string;
   border: string;
@@ -35,6 +36,7 @@ interface ThemeAndA11yContextValue {
 
 const DARK_PALETTE: ThemePalette = {
   bg: '#151716',
+  inset: '#0c0e0d',
   surface: '#1c201e',
   elevated: '#292f2b',
   border: '#343a36',
@@ -49,6 +51,7 @@ const DARK_PALETTE: ThemePalette = {
 
 const DARK_HIGH_CONTRAST: ThemePalette = {
   bg: '#010409',
+  inset: '#000000',
   surface: '#101418',
   elevated: '#171c21',
   border: '#7d8590',
@@ -63,6 +66,7 @@ const DARK_HIGH_CONTRAST: ThemePalette = {
 
 const LIGHT_PALETTE: ThemePalette = {
   bg: '#f7f6f1',
+  inset: '#e9e7de',
   surface: '#fffffc',
   elevated: '#eeece5',
   border: '#dddcd4',
@@ -77,6 +81,7 @@ const LIGHT_PALETTE: ThemePalette = {
 
 const LIGHT_HIGH_CONTRAST: ThemePalette = {
   bg: '#ffffff',
+  inset: '#e5e5e5',
   surface: '#f0f3f6',
   elevated: '#dfe5ec',
   border: '#1f2328',
