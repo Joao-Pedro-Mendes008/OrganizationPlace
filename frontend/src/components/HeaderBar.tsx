@@ -88,7 +88,7 @@ export const HeaderBar = React.memo(function HeaderBar({
       accessibilityRole={'banner' as never}
       style={{
         height: 62,
-        paddingHorizontal: isCompact ? 10 : 32,
+        paddingHorizontal: isCompact ? 10 : 20,
         backgroundColor: palette.surface,
         borderBottomWidth: 1,
         borderBottomColor: palette.border,

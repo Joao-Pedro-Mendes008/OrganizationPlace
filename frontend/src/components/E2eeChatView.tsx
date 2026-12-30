@@ -343,7 +343,6 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
       <View
         style={{
           flex: 1,
-          maxWidth: 1200,
           width: '100%',
           alignSelf: 'center',
           borderRadius: 8,

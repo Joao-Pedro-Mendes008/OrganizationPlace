@@ -64,7 +64,7 @@ export function DashboardView({ onOpenTrackLesson, onOpenShop, onOpenChat, onOpe
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: palette.bg }}
-      contentContainerStyle={{ width: '100%', maxWidth: 1240, alignSelf: 'center', padding: small ? 14 : 32, gap: 24 }}>
+      contentContainerStyle={{ width: '100%', paddingHorizontal: small ? 14 : 20, paddingVertical: small ? 14 : 32, gap: 24 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <Text accessibilityRole="header" style={{ ...heading, fontSize: small ? 22 : 27, letterSpacing: -0.8 }}>Meus estudos</Text>
         <Pressable onPress={onOpenShop} accessibilityRole="button" accessibilityLabel="Abrir personalização do perfil"

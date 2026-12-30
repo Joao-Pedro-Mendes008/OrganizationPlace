@@ -248,8 +248,8 @@ export function TrackLessonView({
       ref={scrollRef}
       style={{ flex: 1, backgroundColor: palette.bg }}
       contentContainerStyle={{
-        padding: isCompact ? 12 : 22,
-        maxWidth: 1320,
+        paddingHorizontal: isCompact ? 12 : 20,
+        paddingVertical: isCompact ? 12 : 22,
         width: '100%',
         alignSelf: 'center',
         gap: 16,
