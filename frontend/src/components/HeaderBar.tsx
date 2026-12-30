@@ -32,7 +32,7 @@ export const HeaderBar = React.memo(function HeaderBar({
   const { user } = useAuth();
   const { progress } = useStudy();
   const { width } = useWindowDimensions();
-  const isCompact = width < 640;
+  const isCompact = width < 720;
 
   const [queryText, setQueryText] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -181,7 +181,7 @@ export const HeaderBar = React.memo(function HeaderBar({
       </Pressable>
 
       {/* 2. CAIXA DE PESQUISA */}
-      <View style={{ flex: 1, maxWidth: 520, position: 'relative' }}>
+      <View style={{ flex: 1, minWidth: 0, maxWidth: 520, position: 'relative' }}>
         <View
           style={{
             flexDirection: 'row',
@@ -276,7 +276,7 @@ export const HeaderBar = React.memo(function HeaderBar({
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>
                     <Text style={{ color: palette.accent, fontSize: 11, fontWeight: '700' }}>
-                      [{hit.trackTitle}]
+                      [{hit.trackTitle} • {hit.moduleTitle}]
                     </Text>
                     <Text
                       numberOfLines={1}

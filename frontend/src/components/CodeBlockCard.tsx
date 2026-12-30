@@ -21,6 +21,8 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
   return (
     <View
       style={{
+        width: '100%',
+        minWidth: 0,
         borderWidth: 1,
         borderColor: palette.border,
         borderRadius: 8,

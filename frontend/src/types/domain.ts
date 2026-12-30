@@ -31,9 +31,12 @@ export interface InteractiveChallenge {
   expReward: number;
 }
 
+export type ModuleLevel = 'Iniciante' | 'Intermediário' | 'Avançado';
+
 export interface Lesson {
   id: string;
   trackId: TrackId;
+  moduleId: string;
   order: number;
   title: string;
   category: 'Fundamentos' | 'Implementação & Frameworks' | 'Segurança & Produção' | 'Dados, ETL & Tempo Real';
@@ -51,6 +54,15 @@ export interface Lesson {
   challenge: InteractiveChallenge;
 }
 
+export interface TrackModule {
+  id: string;
+  order: number;
+  level: ModuleLevel;
+  title: string;
+  description: string;
+  lessons: Lesson[];
+}
+
 export interface Track {
   id: TrackId;
   shortName: string;
@@ -61,6 +73,7 @@ export interface Track {
   iconKey: 'java' | 'python' | 'javascript' | 'database' | 'github';
   marketFocus: string;
   coreTechnologies: string[];
+  modules: TrackModule[];
   lessons: Lesson[];
 }
 

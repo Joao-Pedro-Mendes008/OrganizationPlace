@@ -54,6 +54,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
 
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
+  const [mobileShowThread, setMobileShowThread] = useState(false);
   const [messagesByRoom, setMessagesByRoom] = useState<Record<string, DecryptedChatMessage[]>>({});
   const [draftText, setDraftText] = useState('');
 
@@ -177,6 +178,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
       return [demoRoom, ...filtered];
     });
     setActiveRoomId(demoRoom.roomId);
+    setMobileShowThread(true);
 
     // Derive shared key from Sarah's private key + user's public key to prove real ECDH P-256 math!
     const sarahDerivedKey = await deriveSharedRoomKey(
@@ -354,11 +356,12 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
         }}
       >
         {/* Left Sidebar: Invite Handshake & Active E2EE Rooms */}
+        {isWide || !mobileShowThread ? (
         <View
           style={{
             width: isWide ? 320 : '100%',
+            flex: isWide ? undefined : 1,
             borderRightWidth: isWide ? 1 : 0,
-            borderBottomWidth: isWide ? 0 : 1,
             borderColor: palette.border,
             padding: 14,
             gap: 12,
@@ -533,7 +536,10 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                 <Pressable
                   key={room.roomId}
                   accessibilityRole="button"
-                  onPress={() => setActiveRoomId(room.roomId)}
+                  onPress={() => {
+                    setActiveRoomId(room.roomId);
+                    setMobileShowThread(true);
+                  }}
                   style={{
                     padding: 10,
                     borderRadius: 6,
@@ -553,14 +559,16 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
             })}
           </View>
         </View>
+        ) : null}
 
         {/* Right Chat Conversation Area */}
-        <View style={{ flex: 1, justifyContent: 'space-between' }}>
+        {isWide || mobileShowThread ? (
+        <View style={{ flex: 1, minWidth: 0, justifyContent: 'space-between' }}>
           {/* Room Security & Auto-Translation Toolbar */}
           <View
             style={{
-              paddingHorizontal: 16,
-              paddingVertical: 12,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
               borderBottomWidth: 1,
               borderBottomColor: palette.border,
               flexDirection: 'row',
@@ -570,13 +578,31 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
               gap: 10,
             }}
           >
-            <View>
-              <Text style={{ color: palette.text, fontSize: 14.5, fontWeight: '700' }}>
-                {activeRoom ? activeRoom.name : 'Nenhuma sala selecionada'}
-              </Text>
-              <Text style={{ color: palette.muted, fontSize: 11.5 }}>
-                Criptografia Ponta a Ponta ECDH P-256 + AES-256-GCM (Servidor nunca vê texto plano)
-              </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 180 }}>
+              {!isWide ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setMobileShowThread(false)}
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 6,
+                    borderRadius: 6,
+                    backgroundColor: palette.elevated,
+                    borderWidth: 1,
+                    borderColor: palette.border,
+                  }}
+                >
+                  <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>← Salas</Text>
+                </Pressable>
+              ) : null}
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={{ color: palette.text, fontSize: 14.5, fontWeight: '700' }}>
+                  {activeRoom ? activeRoom.name : 'Nenhuma sala selecionada'}
+                </Text>
+                <Text numberOfLines={1} style={{ color: palette.muted, fontSize: 11.5 }}>
+                  ECDH P-256 + AES-256-GCM (Zero texto plano no servidor)
+                </Text>
+              </View>
             </View>
 
             <Pressable
@@ -766,6 +792,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
             </View>
           ) : null}
         </View>
+        ) : null}
       </View>
     </View>
   );

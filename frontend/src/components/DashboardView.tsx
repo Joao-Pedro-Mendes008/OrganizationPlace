@@ -557,6 +557,31 @@ export function DashboardView({
                   </Text>
 
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+                    {track.modules.map((mod) => {
+                      const modDone = mod.lessons.filter((l) =>
+                        progress.completedActivities.includes(`lesson:${l.id}`)
+                      ).length;
+                      return (
+                        <View
+                          key={mod.id}
+                          style={{
+                            paddingHorizontal: 8,
+                            paddingVertical: 3,
+                            borderRadius: 6,
+                            backgroundColor: palette.bg,
+                            borderWidth: 1,
+                            borderColor: palette.border,
+                          }}
+                        >
+                          <Text style={{ color: palette.text, fontSize: 11, fontWeight: '600' }}>
+                            M{mod.order} {mod.level} ({modDone}/{mod.lessons.length})
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
                     {track.coreTechnologies.map((tech) => (
                       <View
                         key={tech}
@@ -569,7 +594,7 @@ export function DashboardView({
                           borderColor: palette.border,
                         }}
                       >
-                        <Text style={{ color: palette.text, fontSize: 11 }}>{tech}</Text>
+                        <Text style={{ color: palette.muted, fontSize: 11 }}>{tech}</Text>
                       </View>
                     ))}
                   </View>

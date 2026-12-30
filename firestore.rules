@@ -289,7 +289,7 @@ service cloud.firestore {
       allow read: if isOwner(userId);
       allow create: if isOwner(userId) &&
         isValidProgress(request.resource.data, userId) &&
-        request.resource.data.totalExp <= 10000;
+        request.resource.data.totalExp <= 25000;
       allow update: if isOwner(userId) &&
         isValidProgress(request.resource.data, userId) &&
         areImmutableFieldsUnchanged(['userId']) &&

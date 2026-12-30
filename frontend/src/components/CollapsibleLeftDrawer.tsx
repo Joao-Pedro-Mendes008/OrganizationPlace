@@ -54,7 +54,7 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
 
-  const drawerWidth = expanded ? 256 : isMobile ? 56 : 68;
+  const drawerWidth = expanded ? 260 : isMobile ? 50 : 66;
 
   const handleSelect = (route: ActiveRoute) => {
     onNavigate(route);

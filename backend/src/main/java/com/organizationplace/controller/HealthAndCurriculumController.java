@@ -20,31 +20,36 @@ public class HealthAndCurriculumController {
                     "id", "java-backend",
                     "title", "Backend Java & Spring Security",
                     "coreTechnologies", List.of("Java 21", "Virtual Threads", "Spring Boot 3", "Spring Security 6", "JPA/Hibernate", "JWT & BCrypt"),
-                    "lessonCount", 3
+                    "moduleCount", 3,
+                    "lessonCount", 9
             ),
             Map.of(
                     "id", "python-backend",
                     "title", "Backend Python, FastAPI & Pipelines ETL",
-                    "coreTechnologies", List.of("Python 3.12", "FastAPI", "Pydantic v2", "SQLAlchemy Async", "Multiprocessing", "ETL Pipelines"),
-                    "lessonCount", 3
+                    "coreTechnologies", List.of("Python 3.12", "FastAPI", "Pydantic v2", "SQLAlchemy Async", "ProcessPoolExecutor", "ETL Pipelines"),
+                    "moduleCount", 3,
+                    "lessonCount", 9
             ),
             Map.of(
                     "id", "js-backend",
                     "title", "Backend JavaScript/TypeScript & WebSockets",
-                    "coreTechnologies", List.of("Node.js", "TypeScript", "Fastify/NestJS", "Worker Threads", "Zod", "WebSockets E2EE"),
-                    "lessonCount", 3
+                    "coreTechnologies", List.of("Node.js", "TypeScript", "Fastify/NestJS", "Worker Threads", "Zod & Prisma", "WebSockets E2EE"),
+                    "moduleCount", 3,
+                    "lessonCount", 9
             ),
             Map.of(
                     "id", "databases-mysql",
                     "title", "Bancos de Dados: MySQL Relacional & Poliglota",
-                    "coreTechnologies", List.of("MySQL 8 InnoDB", "B+Tree Indexes", "ACID & MVCC", "PostgreSQL", "Cloud Firestore", "Redis"),
-                    "lessonCount", 3
+                    "coreTechnologies", List.of("MySQL 8 InnoDB", "B+Tree Indexes", "EXPLAIN & ACID", "PostgreSQL RLS", "Cloud Firestore", "Redis"),
+                    "moduleCount", 3,
+                    "lessonCount", 9
             ),
             Map.of(
                     "id", "github-workflow",
                     "title", "Git & GitHub no Mercado de Trabalho",
-                    "coreTechnologies", List.of("Git Internals", "Trunk-Based & GitHub Flow", "Conventional Commits", "Code Review", "GitHub Actions CI/CD"),
-                    "lessonCount", 3
+                    "coreTechnologies", List.of("Git Internals", "Trunk-Based & GitHub Flow", "Conventional Commits", "CODEOWNERS", "GitHub Actions CI/CD"),
+                    "moduleCount", 3,
+                    "lessonCount", 9
             )
     );
 

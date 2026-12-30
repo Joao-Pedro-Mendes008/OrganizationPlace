@@ -59,8 +59,18 @@ test('curriculum covers all 5 mandatory tracks and deep-dive topics (Security, E
   ]);
 
   for (const track of TRACKS) {
-    assert.ok(track.lessons.length >= 3, `Track ${track.id} must have at least 3 deep lessons`);
+    assert.equal(track.modules.length, 3, `Track ${track.id} must have 3 progressive modules`);
+    assert.deepEqual(
+      track.modules.map((m) => m.level),
+      ['Iniciante', 'Intermediário', 'Avançado'],
+      `Track ${track.id} must progress from Iniciante -> Intermediário -> Avançado`
+    );
+    assert.ok(track.lessons.length >= 9, `Track ${track.id} must have at least 9 deep lessons (3 per module)`);
+    for (const mod of track.modules) {
+      assert.ok(mod.lessons.length >= 3, `Module ${mod.id} must have at least 3 lessons`);
+    }
     for (const lesson of track.lessons) {
+      assert.ok(lesson.moduleId.length > 0, `Lesson ${lesson.id} must belong to a module`);
       assert.ok(lesson.codeExamples.length >= 1, `Lesson ${lesson.id} must include real production code`);
       assert.ok(lesson.officialDocs.length >= 1, `Lesson ${lesson.id} must cite official documentation`);
       assert.ok(lesson.challenge.options.length >= 3, `Lesson ${lesson.id} must have an interactive challenge`);

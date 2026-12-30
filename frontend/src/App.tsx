@@ -62,7 +62,7 @@ function AppShell() {
       />
 
       {/* Right Column: Strict Minimal Header + Main Study Landmark */}
-      <View style={{ flex: 1, height: '100%' }}>
+      <View style={{ flex: 1, minWidth: 0, height: '100%', overflow: 'hidden' }}>
         <HeaderBar
           onSelectSearchResult={(trackId, lessonId) =>
             setActiveRoute({ kind: 'track', trackId, lessonId })
