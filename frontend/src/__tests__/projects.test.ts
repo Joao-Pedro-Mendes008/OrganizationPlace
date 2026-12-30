@@ -5,8 +5,11 @@ import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, updateDo
 import {
   answerInvite,
   createProject,
+  editProject,
+  deleteProject,
   inviteMember,
   watchTickets,
+  watchSentInvites,
   writeTask,
   type Board,
   type Task,
@@ -91,6 +94,49 @@ test(
     await assert.rejects(writeTask(other.db, id, { ...task, revision: 3 }), denied);
     await assert.rejects(updateDoc(doc(guest.db, 'projects', id), { owner: guest.uid }), denied);
     await assert.rejects(writeTask(owner.db, id, { ...task, revision: 3, end: '2025-12-31' }), denied);
-    await writeTask(owner.db, id, task, true);
+    await assert.rejects(writeTask(owner.db, id, task, true), RangeError);
+    await editProject(guest.db, board, 'Caderno', 'Planejamento');
+    const ref = doc(owner.db, 'projects', id);
+    assert.equal((await getDocFromServer(ref)).data()?.description, 'Planejamento');
+    await assert.rejects(editProject(owner.db, board, 'Antigo', ''), RangeError);
+    await assert.rejects(updateDoc(doc(other.db, 'projects', id), { title: 'Invasão' }), denied);
+    await assert.rejects(updateDoc(doc(guest.db, 'projects', id), { description: 'x'.repeat(1501) }), denied);
+    await assert.rejects(deleteProject(guest.db, id), denied);
+    await writeTask(guest.db, id, { ...task, revision: 2 }, true);
+    assert.equal((await getDocFromServer(doc(owner.db, path))).exists(), false);
+    await writeTask(guest.db, id, task);
+    const peerCode = await publishInvite(other.db, other.uid, {
+      userId: other.uid,
+      fullName: 'Caio',
+      email: '',
+      phoneMasked: '',
+      twoFactorEnabled: false,
+      authProvider: 'local',
+      inviteCode: other.uid.slice(0, 6),
+      preferredLang: 'pt-BR',
+      publicKeyJwk: keys.publicKeyJwk,
+      keyFingerprint: keys.fingerprint,
+    });
+    await inviteMember(owner.db, { ...board, title: 'Caderno' }, peerCode);
+    const sent = await new Promise<Ticket[]>((resolve, reject) => {
+      const stop = watchSentInvites(owner.db, id, resolve, reject);
+      t.after(stop);
+    });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0]?.uid, other.uid);
+    await answerInvite(owner.db, sent[0], false);
+    await assert.rejects(answerInvite(other.db, sent[0], true), denied);
+    await inviteMember(owner.db, { ...board, title: 'Caderno' }, peerCode);
+    await updateDoc(ref, { deleting: true });
+    await assert.rejects(writeTask(guest.db, id, { ...task, revision: 2 }), denied);
+    await deleteProject(owner.db, id);
+    await assert.rejects(getDocFromServer(ref), denied);
+    const inviteList = await new Promise<Ticket[]>((resolve, reject) => {
+      const stop = watchTickets(other.db, other.uid, resolve, reject);
+      t.after(stop);
+    });
+    assert.equal(inviteList.length, 0);
+    await createProject(owner.db, { ...board, tasks: [] });
+    assert.equal((await getDocFromServer(doc(owner.db, path))).exists(), false);
   },
 );

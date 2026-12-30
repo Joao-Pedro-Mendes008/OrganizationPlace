@@ -2,6 +2,10 @@ rules_version = '2';
 
 // ===============================================================
 // Assumed Data Model — OrganizationPlace
+// projects/{pid}: owner, members, names, title, optional description and deleting flag.
+// Members can edit project details and tasks. Only the owner invites and starts cleanup.
+// projects/{pid}/tasks/{tid}: title, notes, stage, start/end (ISO dates), assignee, revision.
+// projectInvites/{pid}_{uid}: immutable recipient and project, names captured at invitation.
 // ===============================================================
 //
 // Collection: users/{userId} (Private owner-only account metadata; NO public reads)
@@ -356,12 +360,22 @@ service cloud.firestore {
       function current() {
         return getAfter(/databases/$(database)/documents/projects/$(pid)).data;
       }
+      function validProject() {
+        let p = request.resource.data;
+        return p.keys().hasOnly(['owner','members','names','title','description','deleting']) &&
+          p.owner is string && p.members is list && p.owner in p.members &&
+          p.names is map && p.names.keys().hasAll(p.members) &&
+          p.title is string && p.title.size() > 0 && p.title.size() <= 80 &&
+          p.get('description','') is string && p.get('description','').size() <= 1500 &&
+          p.get('deleting',false) is bool;
+      }
       function joining() {
         let old = resource.data;
         let next = request.resource.data;
         let uid = request.auth.uid;
         let ticket = get(/databases/$(database)/documents/projectInvites/$(pid + '_' + uid)).data;
         return ticket.uid == uid && ticket.project == pid &&
+          !existsAfter(/databases/$(database)/documents/projectInvites/$(pid + '_' + uid)) &&
           next.diff(old).affectedKeys().hasOnly(['members','names']) &&
           !(uid in old.members) && next.members == old.members.concat([uid]) &&
           next.names.diff(old.names).affectedKeys().hasOnly([uid]) &&
@@ -369,21 +383,27 @@ service cloud.firestore {
       }
       allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
       allow create: if isAuthenticated() && pid.matches('[a-zA-Z0-9-]{20,40}') &&
-        request.resource.data.keys().hasOnly(['owner','members','names','title']) &&
+        validProject() && !request.resource.data.get('deleting',false) &&
         request.resource.data.owner == request.auth.uid &&
         request.resource.data.members == [request.auth.uid] &&
         request.resource.data.names.keys().hasOnly([request.auth.uid]) &&
         request.resource.data.names[request.auth.uid] is string &&
-        request.resource.data.names[request.auth.uid].size() <= 120 &&
-        request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 80;
-      allow update: if isAuthenticated() && joining();
+        request.resource.data.names[request.auth.uid].size() <= 120;
+      allow update: if isAuthenticated() && validProject() && !resource.data.get('deleting',false) && (
+        (request.auth.uid in resource.data.members &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description'])) ||
+        (request.auth.uid == resource.data.owner && request.resource.data.get('deleting',false) == true &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleting'])) ||
+        (!(request.auth.uid in resource.data.members) && joining()));
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.owner &&
+        resource.data.get('deleting',false);
       match /tasks/{tid} {
         function member() {
           return isAuthenticated() && request.auth.uid in current().members;
         }
         function validTask() {
           let t = request.resource.data;
-          return t.keys().hasOnly(['title','notes','stage','start','end','assignee','revision']) &&
+          return !current().get('deleting',false) && t.keys().hasOnly(['title','notes','stage','start','end','assignee','revision']) &&
             t.title is string && t.title.size() > 0 && t.title.size() <= 100 &&
             t.notes is string && t.notes.size() <= 3000 &&
             t.stage in ['todo','doing','done'] &&
@@ -403,11 +423,12 @@ service cloud.firestore {
         let p = get(/databases/$(database)/documents/projects/$(i.project)).data;
         return i.keys().hasOnly(['project','uid','title','sender','recipient']) &&
           i.project.matches('[a-zA-Z0-9-]{20,40}') && iid == i.project + '_' + i.uid &&
-          p.owner == request.auth.uid && !(i.uid in p.members) &&
+          p.owner == request.auth.uid && !p.get('deleting',false) && i.uid is string && !(i.uid in p.members) &&
           i.title == p.title && i.sender == p.names[p.owner] &&
           i.recipient is string && i.recipient.size() <= 120;
       }
-      allow read, delete: if isAuthenticated() && resource.data.uid == request.auth.uid;
+      allow read, delete: if isAuthenticated() && (resource.data.uid == request.auth.uid ||
+        get(/databases/$(database)/documents/projects/$(resource.data.project)).data.owner == request.auth.uid);
       allow create, update: if isAuthenticated() && validInvite();
     }
 

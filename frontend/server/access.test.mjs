@@ -90,7 +90,7 @@ test('função de produção entrega aulas e glossários com sessão Firebase v�
     const tracks = JSON.parse(res.body);
     assert.equal(tracks.length, 5);
     const lessons = tracks.flatMap((track) => track.lessons);
-    assert.ok(lessons.length >= 83);
+    assert.ok(lessons.length >= 86);
     assert.ok(lessons.every((l) => l.primer?.glossary?.length && l.challenge));
   }
 });

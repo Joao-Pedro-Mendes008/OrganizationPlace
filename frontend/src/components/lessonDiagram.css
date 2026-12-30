@@ -1,0 +1,104 @@
+.lesson-map {
+  container-type: inline-size;
+  background: var(--diagram-inset);
+  border: 1px solid var(--diagram-border);
+  border-radius: 10px;
+  padding: 16px;
+  color: var(--diagram-text);
+  font:
+    500 0.9rem/var (--app-line-height) 'Montserrat Variable',
+    sans-serif;
+}
+.lesson-map figcaption {
+  font-weight: 650;
+  font-size: 1rem;
+}
+.lesson-map ol,
+.lesson-map li,
+.diagram-controls,
+.lesson-map button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.lesson-map ol {
+  margin: 20px 0;
+}
+.lesson-map li {
+  flex: 1;
+  color: var(--diagram-muted);
+  min-width: 0;
+}
+.lesson-map li:last-child {
+  flex: 0.85;
+}
+.lesson-map li > svg {
+  flex: none;
+}
+.lesson-map button {
+  border-radius: 7px;
+  padding: 9px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--diagram-muted);
+  border: 1px solid var(--diagram-border);
+  background: var(--diagram-bg);
+}
+.lesson-map li button {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  min-height: 108px;
+  padding: 8px 3px;
+}
+.lesson-map li button svg {
+  width: 50px;
+  height: 50px;
+  color: var(--diagram-success);
+}
+.lesson-map button[aria-pressed='true'],
+.lesson-map button:enabled:hover {
+  color: var(--diagram-accent);
+  background: var(--diagram-elevated);
+  border-color: currentColor;
+}
+.lesson-map button[aria-pressed='true'] svg {
+  color: inherit;
+}
+.diagram-detail strong {
+  color: var(--diagram-accent);
+}
+.diagram-detail p {
+  margin: 5px 0 14px;
+}
+.diagram-controls {
+  justify-content: space-between;
+}
+.diagram-controls button:disabled {
+  opacity: 0.5;
+}
+@container (max-width:630px) {
+  .lesson-map ol,
+  .lesson-map li {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1px;
+  }
+  .lesson-map li button {
+    flex-direction: row;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 5px 12px;
+    gap: 14px;
+  }
+  .lesson-map li button svg {
+    width: 30px;
+    height: 30px;
+  }
+  .lesson-map li > svg {
+    margin-left: 19px;
+    transform: rotate(90deg);
+  }
+}

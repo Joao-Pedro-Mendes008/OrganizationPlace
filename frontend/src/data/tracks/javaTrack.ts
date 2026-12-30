@@ -1,3 +1,5 @@
+import { addDiagram } from './javaDiagrams.ts';
+import { maven, mvc, ddd } from './javaDesign.ts';
 import { addJavaGuide } from './javaGuides.ts';
 import { socketModule } from './javaWebSockets.ts';
 import { mobileModule } from './javaMobile.ts';
@@ -322,7 +324,9 @@ public final class StudyMetricsAggregator {
         },
       },
       ...applications,
-      ...engineering,
+      ...engineering.flatMap(lesson => lesson.id === 'java-testes' ? [maven, lesson] : [lesson]),
+      mvc,
+      ddd,
       {
         id: 'java-04-spring-di-arquitetura',
         trackId: 'java-backend',
@@ -921,7 +925,8 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]`,
 const lessons = modules.flatMap(module => module.lessons);
 lessons.forEach((lesson, index) => {
   lesson.order = index + 1;
-  addJavaGuide(lesson);
+  addDiagram(lesson);
+  if (!lesson.introduction) addJavaGuide(lesson);
 });
 
 export const javaTrack: Track = {

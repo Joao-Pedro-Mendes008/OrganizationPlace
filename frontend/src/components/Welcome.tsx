@@ -161,7 +161,7 @@ export function Landing() {
       <main>
         <section className="op-hero">
           <div>
-            <small>5 trilhas &nbsp; / &nbsp; 83 aulas</small>
+            <small>5 trilhas &nbsp; / &nbsp; 86 aulas</small>
             <h1>
               Aprenda a programar. <em>Crie em equipe.</em>
             </h1>

@@ -147,3 +147,40 @@
     padding: 14px;
   }
 }
+.projects .task-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.projects .task-name {
+  flex: 1;
+  min-width: 0;
+}
+.projects button.task-icon {
+  padding: 5px;
+  border-color: transparent;
+  background: transparent;
+}
+.projects button.task-icon:hover {
+  background: var(--elevated);
+}
+.projects .task-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.projects .project-description {
+  white-space: pre-wrap;
+  max-width: 82ch;
+}
+.projects button.danger-action {
+  color: var(--bg);
+  background: var(--danger);
+}
+.projects :disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.projects :is(select, textarea, input) {
+  min-width: 0;
+}

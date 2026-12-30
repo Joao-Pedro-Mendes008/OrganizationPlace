@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarDays, Columns3, Plus, UserPlus } from 'lucide-react';
+import { CalendarDays, Columns3, Plus, UserPlus, Pencil, Trash2, Copy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 import { AccessibleDialog } from './AccessibleDialog';
@@ -8,11 +8,14 @@ import { InviteError } from '../services/firestoreChat';
 import {
   answerInvite,
   createProject,
+  editProject,
+  deleteProject,
   inviteMember,
   localDate,
   stages,
   watchProjects,
   watchTasks,
+  watchSentInvites,
   watchTickets,
   writeTask,
   type Board,
@@ -51,6 +54,7 @@ export function ProjectsView({ onLogin }: { onLogin: () => void }) {
   });
   const [remote, setRemote] = useState<Project[]>([]);
   const [online, setOnline] = useState(false);
+  const [sent, setSent] = useState<Ticket[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [guestProjects, setGuestProjects] = useState<Board[]>(() => {
     if (uid === 'guest') return [];
@@ -64,7 +68,11 @@ export function ProjectsView({ onLogin }: { onLogin: () => void }) {
   });
   const [selected, select] = useState('');
   const [data, load] = useState<{ id: string; tasks: Task[] }>();
-  const [dialog, open] = useState<'project' | 'invite' | 'task' | 'delete'>();
+  const [dialog, open] = useState<
+    'project' | 'editProject' | 'deleteProject' | 'invite' | 'task' | 'delete'
+  >();
+  const [original, capture] = useState<Project>();
+  const [description, describe] = useState('');
   const [draft, edit] = useState<Task>();
   const [input, type] = useState('');
   const [calendar, toggle] = useState(false);
@@ -114,6 +122,20 @@ export function ProjectsView({ onLogin }: { onLogin: () => void }) {
       );
   }, [shared]);
 
+  useEffect(() => {
+    if (!busy && dialog && dialog !== 'project' && original && original.id !== board?.id) {
+      open(undefined);
+      edit(undefined);
+      say('Esse projeto não está mais disponível.');
+    }
+  }, [board?.id, dialog, original, busy]);
+  useEffect(() => {
+    setSent([]);
+    if (dialog === 'invite' && shared && original?.id === shared && original.owner === uid)
+      return watchSentInvites(db, shared, setSent, () =>
+        fail('Não foi possível listar os convites pendentes.'),
+      );
+  }, [dialog, shared, original, uid]);
   function store(items: Board[]) {
     localStorage.setItem(storage, JSON.stringify(items));
     setLocal(items);
@@ -121,7 +143,9 @@ export function ProjectsView({ onLogin }: { onLogin: () => void }) {
   function show(kind: typeof dialog, task?: Task) {
     say('');
     fail('');
-    type('');
+    capture(board);
+    type(kind === 'editProject' ? board.title : '');
+    describe(kind === 'editProject' ? board.description || '' : '');
     edit(task);
     open(kind);
   }
@@ -135,9 +159,11 @@ export function ProjectsView({ onLogin }: { onLogin: () => void }) {
       open(undefined);
     } catch (e) {
       fail(
-        e instanceof InviteError || e instanceof RangeError
-          ? e.message
-          : 'Não foi possível salvar. Confira a conexão e reabra a tarefa para verificar alterações recentes.',
+        (e as { code?: string })?.code === 'permission-denied'
+          ? 'A alteração foi recusada. Confira suas permissões e se o projeto ou a tarefa mudou.'
+          : e instanceof InviteError || e instanceof RangeError
+            ? e.message
+            : 'Não foi possível salvar. Confira a conexão e reabra a tarefa para verificar alterações recentes.',
       );
     } finally {
       wait(false);
@@ -154,14 +180,34 @@ export function ProjectsView({ onLogin }: { onLogin: () => void }) {
           p.id === board.id ? { ...p, tasks: remove ? remaining : [...remaining, next] } : p,
         ),
       );
-    } else await writeTask(db, board.id, next, remove);
+    } else await writeTask(db, board.id, remove ? task : next, remove);
   }
   async function submit() {
-    if (dialog === 'project') {
+    if (dialog !== 'project' && (!board || board.id !== original?.id))
+      throw new RangeError('Selecione o projeto novamente.');
+    if (dialog === 'deleteProject') {
+      if (board.owner !== uid) throw new RangeError('Somente o proprietário pode excluir o projeto.');
+      if (personal) store(local.filter((p) => p.id !== board.id));
+      else await deleteProject(db, board.id);
+      load(undefined);
+      select('');
+      say('Projeto excluído.');
+    } else if (dialog === 'editProject' && original) {
+      if (!input.trim()) throw new RangeError('Digite o nome do projeto.');
+      if (personal)
+        store(
+          local.map((p) =>
+            p.id === board.id ? { ...p, title: input.trim(), description: description.trim() } : p,
+          ),
+        );
+      else await editProject(db, original, input.trim(), description.trim());
+      say('Projeto atualizado.');
+    } else if (dialog === 'project') {
       if (!input.trim()) throw new RangeError('Digite o nome do projeto.');
       const project: Board = {
         id: crypto.randomUUID(),
         title: input.trim(),
+        ...(description.trim() ? { description: description.trim() } : {}),
         owner: uid,
         members: [uid],
         names: { [uid]: user?.fullName.slice(0, 120) || 'Você' },
@@ -171,27 +217,55 @@ export function ProjectsView({ onLogin }: { onLogin: () => void }) {
       else store([...local, project]);
       select(project.id);
     } else if (dialog === 'invite') {
+      if (personal) {
+        await createProject(db, personal);
+        store(local.filter((p) => p.id !== personal.id));
+      }
       await inviteMember(db, board, input);
       say('Convite enviado. A pessoa pode aceitar na aba Projetos.');
     } else if (draft) await save(draft, dialog === 'delete');
   }
   const title =
-    dialog === 'project'
-      ? 'Novo projeto'
-      : dialog === 'invite'
-        ? 'Convidar pessoa'
-        : dialog === 'delete'
-          ? 'Excluir tarefa?'
-          : draft?.revision
-            ? 'Editar tarefa'
-            : 'Nova tarefa';
+    dialog === 'editProject'
+      ? 'Editar projeto'
+      : dialog === 'deleteProject'
+        ? 'Excluir projeto?'
+        : dialog === 'project'
+          ? 'Novo projeto'
+          : dialog === 'invite'
+            ? 'Convidar pessoa'
+            : dialog === 'delete'
+              ? 'Excluir tarefa?'
+              : draft?.revision
+                ? 'Editar tarefa'
+                : 'Nova tarefa';
   function card(task: Task) {
     const overdue = task.stage !== 'done' && task.end < localDate();
     return (
       <article key={task.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', task.id)}>
-        <button className="task-name" onClick={() => show('task', task)}>
-          {task.title}
-        </button>
+        <div className="task-heading">
+          <button className="task-name" onClick={() => show('task', task)}>
+            {task.title}
+          </button>
+          <button
+            className="task-icon"
+            disabled={busy}
+            title="Editar tarefa"
+            aria-label={'Editar tarefa ' + task.title}
+            onClick={() => show('task', task)}
+          >
+            <Pencil />
+          </button>
+          <button
+            className="task-icon late"
+            disabled={busy}
+            title="Excluir tarefa"
+            aria-label={'Excluir tarefa ' + task.title}
+            onClick={() => show('delete', task)}
+          >
+            <Trash2 />
+          </button>
+        </div>
         <small className={overdue ? 'late' : ''}>
           {overdue && 'Em atraso · '}
           {dateLabel(task.start)} → {dateLabel(task.end)}
@@ -226,12 +300,35 @@ export function ProjectsView({ onLogin }: { onLogin: () => void }) {
       </header>
       {!signed ? (
         <p>
-          Seus quadros ficam neste navegador. <button onClick={onLogin}>Entrar para colaborar</button>
+          Seus quadros ficam neste navegador.{' '}
+          {user ? (
+            'Para colaborar, use uma conta com sincronização ativa.'
+          ) : (
+            <button onClick={onLogin}>Entrar para colaborar</button>
+          )}
         </p>
       ) : !online ? (
         <p>Sincronização indisponível. Novos projetos ficam neste navegador.</p>
       ) : (
-        chatInviteCode && <p>Seu código de convite · {chatInviteCode}</p>
+        chatInviteCode && (
+          <div className="row">
+            <small>Seu código de convite</small>
+            <button
+              title="Copiar código"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(chatInviteCode);
+                  say('Código copiado.');
+                } catch {
+                  say('Copie o código exibido ao lado do ícone.');
+                }
+              }}
+            >
+              <Copy />
+              {chatInviteCode}
+            </button>
+          </div>
+        )
       )}
       {signed && guestProjects.length > 0 && (
         <p>
@@ -251,7 +348,10 @@ export function ProjectsView({ onLogin }: { onLogin: () => void }) {
                 setGuestProjects([]);
                 select(copies[0].id);
                 const imported: string[] = JSON.parse(localStorage.getItem(storage + '_imported') || '[]');
-                localStorage.setItem(storage + '_imported', JSON.stringify([...imported,...guestProjects.map(p => p.id)]));
+                localStorage.setItem(
+                  storage + '_imported',
+                  JSON.stringify([...imported, ...guestProjects.map((p) => p.id)]),
+                );
               })
             }
           >
@@ -314,63 +414,88 @@ export function ProjectsView({ onLogin }: { onLogin: () => void }) {
                 Sincronizar projeto
               </button>
             )}
-            {shared && board.owner === uid && (
-              <button onClick={() => show('invite')}>
-                <UserPlus />
-                Convidar
+            {!board.deleting && (
+              <button disabled={busy} onClick={() => show('editProject')}>
+                <Pencil />
+                Editar projeto
               </button>
             )}
-            <small>{board.members.map((id) => board.names[id]).join(' · ')}</small>
+            {board.owner === uid && (
+              <button disabled={busy} className="late" onClick={() => show('deleteProject')}>
+                <Trash2 />
+                {board.deleting ? 'Concluir exclusão' : 'Excluir projeto'}
+              </button>
+            )}
+            {online && !board.deleting && board.owner === uid && (
+              <button onClick={() => show('invite')}>
+                <UserPlus />
+                Convidar pessoa
+              </button>
+            )}
           </div>
+          {board.description && <p className="project-description">{board.description}</p>}
           <div className="row">
-            <button aria-pressed={!calendar} onClick={() => toggle(false)}>
-              <Columns3 />
-              Quadro
-            </button>
-            <button aria-pressed={calendar} onClick={() => toggle(true)}>
-              <CalendarDays />
-              Cronograma
-            </button>
             <small>
-              {tasks.filter((t) => t.stage === 'done').length} de {tasks.length} concluídas
+              {board.members
+                .map((id) => board.names[id] + (id === board.owner ? ' (proprietário)' : ''))
+                .join(' · ')}
             </small>
-            <button onClick={() => show('task', emptyTask('todo'))}>
-              <Plus />
-              Nova tarefa
-            </button>
           </div>
-          {calendar ? (
-            <section className="timeline">
-              <h2>Por data de entrega</h2>
-              {!tasks.length && <p>Adicione uma tarefa para começar o cronograma.</p>}
-              {sorted.map(card)}
-            </section>
+          {board.deleting ? (
+            <p>Exclusão em andamento. Apenas o proprietário pode retomá-la.</p>
           ) : (
-            <div className="lanes">
-              {lanes.map((l) => {
-                const items = sorted.filter((t) => t.stage === l);
-                return (
-                  <section
-                    key={l}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      const t = tasks.find((task) => task.id === e.dataTransfer.getData('text/plain'));
-                      if (t && t.stage !== l) void run(() => save({ ...t, stage: l }));
-                    }}
-                  >
-                    <h2>
-                      {stages[l]} · {items.length}
-                    </h2>
-                    {items.map(card)}
-                    <button onClick={() => show('task', emptyTask(l))}>
-                      <Plus />
-                      Adicionar tarefa
-                    </button>
-                  </section>
-                );
-              })}
-            </div>
+            <>
+              <div className="row">
+                <button aria-pressed={!calendar} onClick={() => toggle(false)}>
+                  <Columns3 />
+                  Quadro
+                </button>
+                <button aria-pressed={calendar} onClick={() => toggle(true)}>
+                  <CalendarDays />
+                  Cronograma
+                </button>
+                <small>
+                  {tasks.filter((t) => t.stage === 'done').length} de {tasks.length} concluídas
+                </small>
+                <button onClick={() => show('task', emptyTask('todo'))}>
+                  <Plus />
+                  Nova tarefa
+                </button>
+              </div>
+              {calendar ? (
+                <section className="timeline">
+                  <h2>Por data de entrega</h2>
+                  {!tasks.length && <p>Adicione uma tarefa para começar o cronograma.</p>}
+                  {sorted.map(card)}
+                </section>
+              ) : (
+                <div className="lanes">
+                  {lanes.map((l) => {
+                    const items = sorted.filter((t) => t.stage === l);
+                    return (
+                      <section
+                        key={l}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          const t = tasks.find((task) => task.id === e.dataTransfer.getData('text/plain'));
+                          if (t && t.stage !== l) void run(() => save({ ...t, stage: l }));
+                        }}
+                      >
+                        <h2>
+                          {stages[l]} · {items.length}
+                        </h2>
+                        {items.map(card)}
+                        <button onClick={() => show('task', emptyTask(l))}>
+                          <Plus />
+                          Adicionar tarefa
+                        </button>
+                      </section>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
         </>
       ) : (
@@ -395,90 +520,158 @@ export function ProjectsView({ onLogin }: { onLogin: () => void }) {
           }}
         >
           <h2>{title}</h2>
-          {dialog === 'delete' ? (
-            <p>{draft?.title} será removida do projeto.</p>
-          ) : draft ? (
-            <>
-              <label>
-                Título
-                <input
-                  autoFocus
-                  required
-                  maxLength={100}
-                  value={draft.title}
-                  onChange={(e) => edit({ ...draft, title: e.target.value })}
-                />
-              </label>
-              <label>
-                Descrição
-                <textarea
-                  maxLength={3000}
-                  value={draft.notes}
-                  onChange={(e) => edit({ ...draft, notes: e.target.value })}
-                />
-              </label>
-              <div className="row">
+          <fieldset disabled={busy} style={{ minWidth: 0 }}>
+            {dialog === 'deleteProject' ? (
+              <p>
+                Excluir “{original?.title}” para todos os participantes? As tarefas e os convites pendentes
+                serão removidos. Esta ação não pode ser desfeita.
+              </p>
+            ) : dialog === 'delete' ? (
+              <p>{draft?.title} será removida do projeto.</p>
+            ) : draft && board ? (
+              <>
                 <label>
-                  Início
+                  Título
                   <input
+                    autoFocus
                     required
-                    type="date"
-                    value={draft.start}
-                    onChange={(e) => edit({ ...draft, start: e.target.value })}
+                    maxLength={100}
+                    value={draft.title}
+                    onChange={(e) => edit({ ...draft, title: e.target.value })}
                   />
                 </label>
                 <label>
-                  Prazo
-                  <input
-                    required
-                    type="date"
-                    min={draft.start}
-                    value={draft.end}
-                    onChange={(e) => edit({ ...draft, end: e.target.value })}
+                  Descrição
+                  <textarea
+                    maxLength={3000}
+                    value={draft.notes}
+                    onChange={(e) => edit({ ...draft, notes: e.target.value })}
                   />
                 </label>
-              </div>
-              <label>
-                Responsável
-                <select value={draft.assignee} onChange={(e) => edit({ ...draft, assignee: e.target.value })}>
-                  <option value="">Sem responsável</option>
-                  {board.members.map((id) => (
-                    <option key={id} value={id}>
-                      {board.names[id]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Etapa
-                <select
-                  value={draft.stage}
-                  onChange={(e) => edit({ ...draft, stage: e.target.value as Stage })}
-                >
-                  {lanes.map((l) => (
-                    <option key={l} value={l}>
-                      {stages[l]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </>
-          ) : (
-            <label>
-              {dialog === 'project' ? 'Nome do projeto' : 'Código do colega (ORG-XXXXXX)'}
-              <input autoFocus required maxLength={80} value={input} onChange={(e) => type(e.target.value)} />
-            </label>
-          )}
+                <div className="row">
+                  <label>
+                    Início
+                    <input
+                      required
+                      type="date"
+                      value={draft.start}
+                      onChange={(e) => edit({ ...draft, start: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Prazo
+                    <input
+                      required
+                      type="date"
+                      min={draft.start}
+                      value={draft.end}
+                      onChange={(e) => edit({ ...draft, end: e.target.value })}
+                    />
+                  </label>
+                </div>
+                <label>
+                  Responsável
+                  <select
+                    value={draft.assignee}
+                    onChange={(e) => edit({ ...draft, assignee: e.target.value })}
+                  >
+                    <option value="">Sem responsável</option>
+                    {board.members.map((id) => (
+                      <option key={id} value={id}>
+                        {board.names[id]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Etapa
+                  <select
+                    value={draft.stage}
+                    onChange={(e) => edit({ ...draft, stage: e.target.value as Stage })}
+                  >
+                    {lanes.map((l) => (
+                      <option key={l} value={l}>
+                        {stages[l]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            ) : (
+              <>
+                {dialog === 'invite' && (
+                  <p>
+                    Peça o código exibido em Projetos para seu colega. Ao aceitar, ele poderá editar o projeto
+                    e criar, mover, editar ou excluir tarefas.{' '}
+                    {personal && 'O quadro local será sincronizado antes do convite.'}
+                  </p>
+                )}
+                <label>
+                  {dialog !== 'invite' ? 'Nome do projeto' : 'Código do colega (ORG-XXXXXX)'}
+                  <input
+                    autoFocus
+                    required
+                    maxLength={80}
+                    value={input}
+                    onChange={(e) => type(e.target.value)}
+                  />
+                </label>
+                {dialog === 'invite' && sent.length > 0 && (
+                  <>
+                    <h2>Convites pendentes</h2>
+                    {sent.map((ticket) => (
+                      <div className="row" key={ticket.id}>
+                        <span>{ticket.recipient}</span>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            run(async () => {
+                              await answerInvite(db, ticket, false);
+                              say('Convite cancelado.');
+                            })
+                          }
+                        >
+                          Cancelar convite
+                        </button>
+                      </div>
+                    ))}
+                  </>
+                )}
+                {dialog !== 'invite' && (
+                  <label>
+                    Descrição do projeto
+                    <textarea
+                      value={description}
+                      maxLength={1500}
+                      placeholder="Objetivos, entregas e contexto para a equipe"
+                      onChange={(e) => describe(e.target.value)}
+                    />
+                  </label>
+                )}
+              </>
+            )}
+          </fieldset>
           {error && <p role="alert">{error}</p>}
           <div className="row">
-            <button disabled={busy} className="primary" type="submit">
-              {dialog === 'delete' ? 'Confirmar exclusão' : dialog === 'invite' ? 'Enviar convite' : 'Salvar'}
+            <button
+              disabled={busy}
+              className={dialog === 'delete' || dialog === 'deleteProject' ? 'danger-action' : 'primary'}
+              type="submit"
+            >
+              {busy
+                ? 'Aguarde…'
+                : dialog === 'delete' || dialog === 'deleteProject'
+                  ? 'Confirmar exclusão'
+                  : dialog === 'invite'
+                    ? 'Enviar convite'
+                    : 'Salvar'}
             </button>
             <button disabled={busy} type="button" onClick={() => show(undefined)}>
               Cancelar
             </button>
             {dialog === 'task' && !!draft?.revision && (
-              <button type="button" className="late" onClick={() => open('delete')}>
+              <button disabled={busy} type="button" className="late" onClick={() => open('delete')}>
                 Excluir tarefa
               </button>
             )}

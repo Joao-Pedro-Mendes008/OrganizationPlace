@@ -20,7 +20,7 @@ public class HealthAndCurriculumController {
                     "title", "Backend Java & Spring Security",
                     "coreTechnologies", List.of("Java 21", "Virtual Threads", "Spring Boot 3", "Spring Security 6", "JPA/Hibernate", "JWT & BCrypt"),
                     "moduleCount", 5,
-                    "lessonCount", 47
+                    "lessonCount", 50
             ),
             Map.of(
                     "id", "python-backend",

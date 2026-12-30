@@ -1,3 +1,4 @@
+import { LessonDiagram } from './LessonDiagram';
 import { HttpWalkthrough } from './HttpWalkthrough';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -395,6 +396,7 @@ export function TrackLessonView({
             ) : null}
 
             {/* Deep Dive Sections */}
+            {activeLesson.diagram && <LessonDiagram key={activeLesson.id} diagram={activeLesson.diagram} />}
             {activeLesson.deepDiveSections.map((section) => (
               <View key={section.heading} style={{ gap: 10 }}>
                 <Text style={{ color: palette.text, fontSize: 16, fontWeight: '600' }}>

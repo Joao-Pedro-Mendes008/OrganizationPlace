@@ -26,6 +26,7 @@ export function searchCurriculum(rawQuery: string, tracks = TRACKS): SearchHit[]
           mod.level,
           lesson.title,
           lesson.summary,
+          lesson.diagram?.title, lesson.diagram?.steps.map(([,name,detail]) => name + " " + detail).join(" "),
           lesson.introduction?.question,
           lesson.introduction?.definition,
           lesson.introduction?.example,

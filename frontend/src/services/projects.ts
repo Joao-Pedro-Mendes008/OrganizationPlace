@@ -1,7 +1,9 @@
 import {
   arrayUnion,
   collection,
-  deleteDoc,
+  getDocsFromServer,
+  limit,
+  runTransaction,
   doc,
   FieldPath,
   getDoc,
@@ -19,6 +21,8 @@ export type Stage = keyof typeof stages;
 export type Project = {
   id: string;
   title: string;
+  description?: string;
+  deleting?: boolean;
   owner: string;
   members: string[];
   names: Record<string, string>;
@@ -77,7 +81,30 @@ export function watchTickets(
 ) {
   return onSnapshot(
     query(collection(db, 'projectInvites'), where('uid', '==', uid)),
-    (snap) => receive(snap.docs.map((d) => ({ ...d.data(), id: d.id }) as Ticket)),
+    { includeMetadataChanges: true },
+    (snap) => {
+      // An invite may have been accepted or revoked on another device.
+      if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+      receive(snap.docs.map((d) => ({ ...d.data(), id: d.id }) as Ticket));
+    },
+    fail,
+  );
+}
+
+export function watchSentInvites(
+  db: Firestore,
+  id: string,
+  receive: (items: Ticket[]) => void,
+  fail: () => void,
+) {
+  return onSnapshot(
+    query(collection(db, 'projectInvites'), where('project', '==', id)),
+    { includeMetadataChanges: true },
+    (snap) => {
+      // An invite may have been accepted or revoked on another device.
+      if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+      receive(snap.docs.map((d) => ({ ...d.data(), id: d.id }) as Ticket));
+    },
     fail,
   );
 }
@@ -130,5 +157,50 @@ export async function answerInvite(db: Firestore, ticket: Ticket, accept: boolea
 export function writeTask(db: Firestore, project: string, task: Task, remove = false) {
   const { id, ...data } = task;
   const ref = doc(db, 'projects', project, 'tasks', id);
-  return remove ? deleteDoc(ref) : setDoc(ref, data);
+  if (!remove) return setDoc(ref, data);
+  return runTransaction(db, async (tx) => {
+    const current = await tx.get(ref);
+    if (!current.exists() || current.data().revision !== task.revision)
+      throw new RangeError('A tarefa mudou. Feche a janela e confira a versão atual antes de excluir.');
+    tx.delete(ref);
+  });
+}
+
+export function editProject(db: Firestore, original: Project, title: string, description: string) {
+  const ref = doc(db, 'projects', original.id);
+  return runTransaction(db, async (tx) => {
+    const current = (await tx.get(ref)).data();
+    if (
+      !current ||
+      current.deleting ||
+      current.title !== original.title ||
+      (current.description ?? '') !== (original.description ?? '')
+    )
+      throw new RangeError('O projeto mudou. Feche a janela para conferir os dados atuais.');
+    tx.update(ref, { title, description });
+  });
+}
+
+export async function deleteProject(db: Firestore, id: string) {
+  const ref = doc(db, 'projects', id);
+  // Lock the board first. Retrying after a network interruption resumes the cleanup.
+  await runTransaction(db, async (tx) => {
+    const project = await tx.get(ref);
+    if (!project.data()?.deleting) tx.update(ref, { deleting: true });
+  });
+  for (const source of [
+    collection(ref, 'tasks'),
+    query(collection(db, 'projectInvites'), where('project', '==', id)),
+  ]) {
+    while (true) {
+      const page = await getDocsFromServer(query(source, limit(200)));
+      if (page.empty) break;
+      const batch = writeBatch(db);
+      for (const item of page.docs) batch.delete(item.ref);
+      await batch.commit();
+    }
+  }
+  const batch = writeBatch(db);
+  batch.delete(ref);
+  await batch.commit();
 }

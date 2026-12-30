@@ -1,3 +1,4 @@
+import { designPrimers } from './tracks/javaDesign.ts';
 import { socketPrimers } from './tracks/javaWebSockets.ts';
 import { mobilePrimers } from './tracks/javaMobile.ts';
 import { javaPrimers } from './tracks/javaLabs.ts';
@@ -18,6 +19,7 @@ const p = (analogy: string, glossary: [string, string][], commonMistake: string)
 export const PRIMERS: Record<string, LessonPrimer> = {
   // ---------- JAVA ----------
   ...javaPrimers,
+  ...designPrimers,
   ...mobilePrimers,
   ...socketPrimers,
   [javaProject.id]: projectPrimer,

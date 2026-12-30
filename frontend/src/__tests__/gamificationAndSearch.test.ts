@@ -111,7 +111,7 @@ test('keyed HMAC-SHA256 PII blind index differs across UIDs (anti-rainbow-table)
 
 test('Java preserves progression, challenge identity, rewards and searchable practice', () => {
   const java = TRACKS.find(track => track.id === 'java-backend')!;
-  assert.equal(java.lessons.length, 47);
+  assert.equal(java.lessons.length, 50);
   assert.equal(java.lessons[0].id, 'java-primeiro-programa');
   assert.equal(java.lessons.at(-1)?.id, 'java-desafio-backend');
   const activities = new Set<string>();
@@ -164,7 +164,10 @@ test('Java introduces tools before using them and indexes practical guidance', (
   for (const [intro, next] of [
     ['java-ler-chamadas', 'java-entrada'],
     ['java-criar-metodos', 'java-metodos'],
-    ['java-bibliotecas', 'java-testes'],
+    ['java-bibliotecas', 'java-maven'],
+    ['java-maven', 'java-testes'],
+    ['java-mvc', 'java-ddd'],
+    ['java-ddd', 'java-04-spring-di-arquitetura'],
     ['java-rn-typescript', 'java-rn-tela'],
   ]) {
     const index = lessons.findIndex(lesson => lesson.id === intro);
@@ -172,7 +175,7 @@ test('Java introduces tools before using them and indexes practical guidance', (
     assert.equal(lessons[index + 1]?.id, next);
   }
   const examples = lessons.flatMap(lesson => lesson.codeExamples);
-  assert.equal(examples.length, 105);
+  assert.equal(examples.length, 112);
   assert.equal(new Set(examples.map(example => example.usage)).size, examples.length);
   assert.ok(searchCurriculum('uma senha, preserve').some(hit => hit.lessonId === 'java-ler-chamadas'));
   assert.ok(searchCurriculum('um recibo simples').some(hit => hit.lessonId === 'java-primeiro-programa'));
@@ -244,5 +247,17 @@ test('each Java lab includes two runnable examples with explanations and expecte
       example.description && example.expectedOutput
     );
     assert.ok(runnable.length >= 2, lab.title);
+  }
+});
+
+test('Java diagrams connect the build, interface and business rules to searchable lessons', () => {
+  const java = TRACKS.find(track => track.id === 'java-backend')!;
+  const illustrated = java.lessons.filter(l => l.diagram);
+  assert.ok(illustrated.length >= 25);
+  for (const id of ['java-maven', 'java-mvc', 'java-ddd', 'java-04-spring-di-arquitetura']) {
+    const diagram = illustrated.find(l => l.id === id)?.diagram;
+    assert.ok(diagram && diagram.steps.length >= 3);
+    assert.ok(searchCurriculum(diagram.title).some(hit => hit.lessonId === id));
+    assert.ok(diagram.steps.every(([, title, detail]) => title && detail.length > 20));
   }
 });
