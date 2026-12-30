@@ -55,6 +55,19 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
 
   const [accepting, setAccepting] = useState(false);
   const listRef = useRef<FlatList<DecryptedChatMessage>>(null);
+  const scrollFrame = useRef<number | null>(null);
+  const contentHeight = useRef(0);
+  const followMessages = useCallback(() => {
+    if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = null;
+      // The browser clamps the measured content height to the last visible offset.
+      listRef.current?.scrollToOffset({ offset: contentHeight.current, animated: false });
+    });
+  }, []);
+  useEffect(() => () => {
+    if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+  }, []);
   const [unreadable, setUnreadable] = useState<string | null>(null);
   const [listenError, setListenError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -553,7 +566,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
 
         {/* Right Chat Conversation Area */}
         {isWide || mobileShowThread ? (
-        <View style={{ flex: 1, minWidth: 0, justifyContent: 'space-between' }}>
+        <View style={{ flex: 1, minWidth: 0, minHeight: 0, justifyContent: 'space-between' }}>
           {/* Room Security & Auto-Translation Toolbar */}
           <View
             style={{
@@ -629,7 +642,12 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
             <FlatList
               key={activeRoom.roomId}
               ref={listRef}
-              onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
+              style={{ flex: 1, minHeight: 0 }}
+              onLayout={followMessages}
+              onContentSizeChange={(_, height) => {
+                contentHeight.current = height;
+                followMessages();
+              }}
               data={activeMessages}
               keyExtractor={(item) => item.frame.messageId}
               initialNumToRender={12}
