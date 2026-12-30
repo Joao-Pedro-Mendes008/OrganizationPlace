@@ -20,7 +20,7 @@
       ]
     }
   ],
-  "functions": { "api/tracks.mjs": { "includeFiles": "server/catalog.json" } },
+  "functions": { "api/tracks.mjs": { "includeFiles": "src/data/**/*.ts" } },
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]

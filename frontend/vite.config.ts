@@ -1,14 +1,7 @@
-import { writeFileSync } from 'node:fs';
-import { getPrimer } from './src/data/primers';
-import { TRACKS } from './src/data/curriculum';
+import { readCatalog } from './server/catalog.mjs';
 import { protectedTracks } from './server/access.mjs';
 import { loadEnv, defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-
-const catalog = JSON.stringify(TRACKS.map(track => ({
-  ...track,
-  lessons: track.lessons.map(lesson => ({ ...lesson, primer: getPrimer(lesson.id) })),
-})));
 
 export default defineConfig({
   plugins: [
@@ -25,16 +18,22 @@ export default defineConfig({
           }
         }
       },
-      writeBundle() {
-        writeFileSync('server/catalog.json', catalog);
-      },
       configureServer: installTracks,
       configurePreviewServer: installTracks,
     },
   ],
   server: {
     fs: {
-      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/data/tracks/**', '**/data/primers.ts', '**/data/curriculum.ts', '**/server/catalog.json'],
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem}',
+        '**/.git/**',
+        '**/data/tracks/**',
+        '**/data/primers.ts',
+        '**/data/curriculum.ts',
+        '**/server/catalog.*',
+      ],
     },
   },
   resolve: {
@@ -63,8 +62,5 @@ export default defineConfig({
 
 function installTracks(server) {
   const env = loadEnv(server.config.mode, process.cwd());
-  server.middlewares.use(
-    '/api/tracks',
-    protectedTracks(() => catalog, env),
-  );
+  server.middlewares.use('/api/tracks', protectedTracks(readCatalog, env));
 }

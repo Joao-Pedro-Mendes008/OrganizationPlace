@@ -4,7 +4,7 @@
 
 /* Modern Web Guidance: Viewport-wide color-scheme, accessible scrollbars, focus rings & skip links */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark light;
   --scrollbar-track-light: #f6f8fa;
   --scrollbar-thumb-light: #8c959f;
   --scrollbar-track-dark: #0d1117;

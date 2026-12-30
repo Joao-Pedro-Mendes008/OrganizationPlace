@@ -29,11 +29,21 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
       return;
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 20000);
     let current = true;
+    const timer = setTimeout(() => {
+      current = false;
+      controller.abort();
+      setFailed(true);
+    }, 20000);
     setFailed(false);
     async function load() {
       const fb = firebaseAuth.currentUser;
+      const request = (token: string) =>
+        fetch('/api/tracks', {
+          headers: { Authorization: (firebaseUid ? 'Bearer ' : 'Spring ') + token },
+          cache: 'no-store',
+          signal: controller.signal,
+        });
       const token = firebaseUid
         ? fb && fb.uid === uid
           ? await fb.getIdToken()
@@ -44,11 +54,17 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
         await logout();
         return;
       }
-      const res = await fetch('/api/tracks', {
-        headers: { Authorization: (firebaseUid ? 'Bearer ' : 'Spring ') + token },
-        cache: 'no-store',
-        signal: controller.signal,
-      });
+      let res = await request(token);
+      if (!current) return;
+      if (res.status === 401 && firebaseUid && fb && fb === firebaseAuth.currentUser) {
+        const fresh = await fb.getIdToken(true);
+        if (!current) return;
+        res = await request(fresh);
+      } else if ([502, 503, 504].includes(res.status)) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        if (!current) return;
+        res = await request(token);
+      }
       if (!current) return;
       if (res.status === 401) {
         await logout();

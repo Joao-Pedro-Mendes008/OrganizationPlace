@@ -36,16 +36,18 @@ export function loadSpringTokensFromStorage() {
 }
 
 async function tryRefreshSpringToken(): Promise<string | null> {
-  if (!refreshTokenMemory) return null;
+  if (!refreshTokenMemory || !SPRING_API_BASE_URL) return null;
+  const previous = refreshTokenMemory;
   try {
     const res = await fetch(`${SPRING_API_BASE_URL}/api/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken: refreshTokenMemory }),
+      body: JSON.stringify({ refreshToken: previous }),
+      signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return null;
     const data = await res.json();
-    if (data.accessToken) {
+    if (data.accessToken && previous === refreshTokenMemory) {
       setSpringTokens(data.accessToken, data.refreshToken || refreshTokenMemory);
       return data.accessToken as string;
     }
@@ -78,7 +80,7 @@ export async function callSpringApi<T>(
       signal: controller.signal,
     });
 
-    if (res.status === 401 && refreshTokenMemory && !path.includes('/api/auth/')) {
+    if (res.status === 401 && refreshTokenMemory && (path === '/api/auth/me' || !path.includes('/api/auth/'))) {
       if (!inflightRefreshPromise) {
         inflightRefreshPromise = tryRefreshSpringToken().finally(() => {
           inflightRefreshPromise = null;

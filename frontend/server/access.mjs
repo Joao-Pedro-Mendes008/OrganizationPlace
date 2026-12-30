@@ -18,6 +18,7 @@ export async function authenticate(header, env = process.env) {
       redirect: 'error',
       signal: AbortSignal.timeout(6000),
     });
+    if (res.status >= 500 || res.status === 429) throw new Error('Session service unavailable');
     return res.ok && !!(await res.json()).userId;
   }
   const project = env.VITE_FIREBASE_PROJECT_ID || 'organization-place-2026';
@@ -30,7 +31,11 @@ export async function authenticate(header, env = process.env) {
     });
     return !!payload.sub && ['password', 'google.com'].includes(payload.firebase?.sign_in_provider);
   } catch (error) {
-    if (error instanceof TypeError || error.code === 'ERR_JWKS_TIMEOUT') throw error;
+    if (
+      error instanceof TypeError ||
+      ['ERR_JWKS_TIMEOUT', 'ERR_JOSE_GENERIC', 'ERR_JWKS_INVALID'].includes(error.code)
+    )
+      throw error;
     return false;
   }
 }
@@ -43,7 +48,8 @@ export function protectedTracks(readCatalog, env, verify = authenticate) {
       if (req.method !== 'GET') res.statusCode = 405;
       else if (!(await verify(req.headers.authorization, env))) res.statusCode = 401;
       else return res.end(await readCatalog());
-    } catch {
+    } catch (error) {
+      console.error('tracks: service unavailable', error?.code || error?.name || 'unknown');
       res.statusCode = 503;
     }
     res.end('{}');

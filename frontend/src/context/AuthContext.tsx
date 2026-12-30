@@ -365,10 +365,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const loginWithGoogle = useCallback(async (): Promise<{ requiresTwoFactor: boolean }> => {
+    // Open during the click event, before any asynchronous key generation.
+    const result = await signInWithPopup(firebaseAuth, googleAuthProvider);
     const keys = identityKeys || (await getOrCreateDeviceIdentityKeys());
     setIdentityKeys(keys);
-
-    const result = await signInWithPopup(firebaseAuth, googleAuthProvider);
     const gUser = result.user;
     const idToken = await gUser.getIdToken();
     const cleanEmail = (gUser.email || '').toLowerCase();

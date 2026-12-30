@@ -52,3 +52,45 @@ test('erro do serviço de autenticação mantém conteúdo fechado', async () =>
   assert.equal(res.statusCode, 503);
   assert.equal(res.body, '{}');
 });
+
+test('função de produção entrega aulas e glossários com sessão Firebase válida sem arquivos de build', async (t) => {
+  const { generateKeyPair, exportJWK, SignJWT } = await import('jose');
+  const { default: handler } = await import('../api/tracks.mjs');
+  const { privateKey, publicKey } = await generateKeyPair('RS256');
+  const kid = 'local-test';
+  const key = { ...(await exportJWK(publicKey)), kid, alg: 'RS256' };
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(
+      String(url),
+      'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com',
+    );
+    return Response.json({ keys: [key] });
+  });
+  const project = process.env.VITE_FIREBASE_PROJECT_ID || 'organization-place-2026';
+  for (const provider of ['password', 'google.com', 'anonymous']) {
+    const token = await new SignJWT({
+      firebase: { sign_in_provider: provider },
+      auth_time: Math.floor(Date.now() / 1000),
+    })
+      .setProtectedHeader({ alg: 'RS256', kid })
+      .setSubject('test-user')
+      .setIssuer('https://securetoken.google.com/' + project)
+      .setAudience(project)
+      .setIssuedAt()
+      .setExpirationTime('2m')
+      .sign(privateKey);
+    const res = response();
+    await handler({ method: 'GET', headers: { authorization: 'Bearer ' + token } }, res);
+    if (provider === 'anonymous') {
+      assert.equal(res.statusCode, 401);
+      assert.equal(res.body, '{}');
+      continue;
+    }
+    assert.equal(res.statusCode, 200);
+    const tracks = JSON.parse(res.body);
+    assert.equal(tracks.length, 5);
+    const lessons = tracks.flatMap((track) => track.lessons);
+    assert.ok(lessons.length >= 83);
+    assert.ok(lessons.every((l) => l.primer?.glossary?.length && l.challenge));
+  }
+});
