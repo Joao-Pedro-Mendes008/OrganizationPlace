@@ -2,6 +2,11 @@ import type { DailyPerformance, ShopItem, StudyProgressState } from '../types/do
 
 const DAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
+export function getProgressStorageKey(userId: string | null | undefined): string {
+  const clean = userId && userId.trim().length > 0 ? userId.trim() : 'guest';
+  return `orgplace_study_progress_v2_${clean}`;
+}
+
 export function buildLast7DaysSkeleton(): DailyPerformance[] {
   const days: DailyPerformance[] = [];
   const now = new Date();

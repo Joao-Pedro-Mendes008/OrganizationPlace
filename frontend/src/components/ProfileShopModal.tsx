@@ -7,6 +7,7 @@ import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 import { useStudy } from '../context/StudyContext';
 import { useAuth } from '../context/AuthContext';
 import { computeLevelInfo } from '../utils/gamification';
+import { AccessibleDialog } from './AccessibleDialog';
 
 interface ProfileShopModalProps {
   visible: boolean;
@@ -57,35 +58,13 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
           : '#161b22';
 
   return (
-    <View
-      accessibilityRole={'dialog' as never}
-      aria-modal={true}
-      aria-label="Perfil e Loja de Personalização por EXP"
-      style={{
-        position: 'fixed' as unknown as 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(1, 4, 9, 0.75)',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-        zIndex: 90,
-      }}
+    <AccessibleDialog
+      visible={visible}
+      ariaLabel="Perfil e Loja de Personalização por EXP"
+      maxWidth={780}
+      onClose={onClose}
     >
-      <View
-        style={{
-          width: '100%',
-          maxWidth: 780,
-          maxHeight: '90%',
-          borderRadius: 10,
-          backgroundColor: palette.surface,
-          borderWidth: 1,
-          borderColor: palette.border,
-          overflow: 'hidden',
-        }}
-      >
+      <View style={{ width: '100%' }}>
         {/* Top Dialog Header */}
         <View
           style={{
@@ -381,6 +360,6 @@ export function ProfileShopModal({ visible, onClose, onOpenAuth }: ProfileShopMo
           </View>
         </ScrollView>
       </View>
-    </View>
+    </AccessibleDialog>
   );
 }

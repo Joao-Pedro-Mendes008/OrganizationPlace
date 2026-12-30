@@ -17,6 +17,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import type { SupportedLanguage } from '../types/domain';
 import { computeTotpCodeClient } from '../utils/totpClient';
+import { AccessibleDialog } from './AccessibleDialog';
 
 interface SettingsModalProps {
   visible: boolean;
@@ -110,35 +111,13 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
   };
 
   return (
-    <View
-      accessibilityRole={'dialog' as never}
-      aria-modal={true}
-      aria-label="Configurações, Modo Escuro, Acessibilidade e Segurança"
-      style={{
-        position: 'fixed' as unknown as 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(1, 4, 9, 0.75)',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-        zIndex: 95,
-      }}
+    <AccessibleDialog
+      visible={visible}
+      ariaLabel="Configurações, Modo Escuro, Acessibilidade e Segurança"
+      maxWidth={600}
+      onClose={onClose}
     >
-      <View
-        style={{
-          width: '100%',
-          maxWidth: 600,
-          maxHeight: '90%',
-          borderRadius: 10,
-          backgroundColor: palette.surface,
-          borderWidth: 1,
-          borderColor: palette.border,
-          overflow: 'hidden',
-        }}
-      >
+      <View style={{ width: '100%' }}>
         <View
           style={{
             paddingHorizontal: 18,
@@ -601,7 +580,7 @@ export function SettingsModal({ visible, onClose, onOpenAuth }: SettingsModalPro
           </View>
         </ScrollView>
       </View>
-    </View>
+    </AccessibleDialog>
   );
 }
 

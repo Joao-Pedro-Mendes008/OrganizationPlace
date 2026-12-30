@@ -25,9 +25,9 @@ public final class ApiDtos {
     ) {}
 
     public record GoogleAuthRequest(
-            String idToken,
-            @NotBlank String fullName,
-            @NotBlank @Email String email,
+            @NotBlank String idToken,
+            String fullName,
+            String email,
             String photoUrl,
             String phone
     ) {}

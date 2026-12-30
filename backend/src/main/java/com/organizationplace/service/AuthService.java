@@ -4,9 +4,11 @@ import com.organizationplace.model.ApiDtos.*;
 import com.organizationplace.model.UserAccount;
 import com.organizationplace.repository.DataStore;
 import com.organizationplace.repository.FirestoreSyncService;
+import com.organizationplace.security.GoogleIdTokenVerifier;
 import com.organizationplace.security.JwtService;
 import com.organizationplace.security.PiiCryptoService;
 import com.organizationplace.security.TotpService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -35,6 +37,8 @@ public class AuthService {
     private final PiiCryptoService piiCrypto;
     private final JwtService jwtService;
     private final TotpService totpService;
+    private final GoogleIdTokenVerifier googleVerifier;
+    private final boolean exposeResetTokenInResponse;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public AuthService(
@@ -43,7 +47,9 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             PiiCryptoService piiCrypto,
             JwtService jwtService,
-            TotpService totpService
+            TotpService totpService,
+            GoogleIdTokenVerifier googleVerifier,
+            @Value("${app.security.expose-reset-token-in-response:false}") boolean exposeResetTokenInResponse
     ) {
         this.dataStore = dataStore;
         this.firestoreSync = firestoreSync;
@@ -51,6 +57,8 @@ public class AuthService {
         this.piiCrypto = piiCrypto;
         this.jwtService = jwtService;
         this.totpService = totpService;
+        this.googleVerifier = googleVerifier;
+        this.exposeResetTokenInResponse = exposeResetTokenInResponse;
     }
 
     public AuthResponse register(RegisterRequest req) {
@@ -95,28 +103,31 @@ public class AuthService {
     }
 
     public AuthResponse googleSignIn(GoogleAuthRequest req) {
-        String emailHash = piiCrypto.hashEmail(req.email());
+        var verified = googleVerifier.verifyIdToken(req.idToken());
+        String verifiedEmail = verified.email().trim().toLowerCase(Locale.ROOT);
+        String emailHash = piiCrypto.hashEmail(verifiedEmail);
+
         UserAccount user = dataStore.findUserByEmailHash(emailHash).orElseGet(() -> {
             UserAccount created = new UserAccount();
             created.setUserId("usr_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16));
-            created.setFullName(req.fullName().trim());
+            created.setFullName(verified.fullName().trim());
             created.setEmailHash(emailHash);
-            created.setEmailEncrypted(piiCrypto.encryptPii(req.email().trim().toLowerCase(Locale.ROOT)));
+            created.setEmailEncrypted(piiCrypto.encryptPii(verifiedEmail));
             String rawPhone = (req.phone() != null && req.phone().replaceAll("\\D", "").length() >= 8)
                     ? req.phone()
                     : "00000000";
             created.setPhoneHash(piiCrypto.hashPhone(rawPhone));
             created.setPhoneEncrypted(piiCrypto.encryptPii(rawPhone));
-            created.setPhoneMasked( "00000000".equals(rawPhone) ? "Google OAuth" : piiCrypto.maskPhone(rawPhone));
-            created.setPhotoUrl(req.photoUrl());
+            created.setPhoneMasked("00000000".equals(rawPhone) ? "Google OAuth" : piiCrypto.maskPhone(rawPhone));
+            created.setPhotoUrl(verified.pictureUrl());
             created.setAuthProvider("google");
             created.setInviteCode(generateInviteCode());
             dataStore.saveUser(created);
             return created;
         });
 
-        if (req.photoUrl() != null && !req.photoUrl().isBlank()) {
-            user.setPhotoUrl(req.photoUrl());
+        if (!verified.pictureUrl().isBlank()) {
+            user.setPhotoUrl(verified.pictureUrl());
             dataStore.saveUser(user);
         }
         firestoreSync.syncPublicProfileAsync(user, dataStore.getOrCreateProgress(user.getUserId()));
@@ -200,6 +211,9 @@ public class AuthService {
         }
 
         UserAccount user = requireUser(parsed.userId());
+        if (user.getTokenVersion() != parsed.tokenVersion()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "2FA session revoked due to credential change");
+        }
         if (!user.isTwoFactorEnabled() || user.getTotpSecretEncrypted() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "2FA is not enabled");
         }
@@ -244,9 +258,14 @@ public class AuthService {
                 Instant.now().plus(15, ChronoUnit.MINUTES)
         ));
 
+        if (exposeResetTokenInResponse) {
+            return Map.of(
+                    "message", "If the email is registered, a recovery token valid for 15 minutes was generated.",
+                    "resetToken", rawResetToken
+            );
+        }
         return Map.of(
-                "message", "If the email is registered, a recovery token valid for 15 minutes was generated.",
-                "resetToken", rawResetToken
+                "message", "If the email is registered, password recovery instructions have been dispatched."
         );
     }
 

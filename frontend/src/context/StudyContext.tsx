@@ -5,6 +5,7 @@ import {
   buildLast7DaysSkeleton,
   createInitialProgressState,
   equipCustomization,
+  getProgressStorageKey,
   purchaseCustomization,
 } from '../utils/gamification';
 import { SHOP_CATALOG } from '../data/shopCatalog';
@@ -27,37 +28,42 @@ interface StudyContextValue {
   equipShopItem: (item: ShopItem) => Promise<void>;
 }
 
-const STORAGE_KEY = 'orgplace_study_progress_v1';
 const StudyContext = createContext<StudyContextValue | null>(null);
+
+function loadScopedProgress(accountId: string | null): StudyProgressState {
+  try {
+    const raw = localStorage.getItem(getProgressStorageKey(accountId));
+    if (raw) {
+      const parsed = JSON.parse(raw) as StudyProgressState;
+      if (parsed && typeof parsed.totalExp === 'number') {
+        return {
+          ...createInitialProgressState(),
+          ...parsed,
+          weeklyHistory:
+            Array.isArray(parsed.weeklyHistory) && parsed.weeklyHistory.length === 7
+              ? parsed.weeklyHistory
+              : buildLast7DaysSkeleton(),
+        };
+      }
+    }
+  } catch {}
+  return createInitialProgressState();
+}
 
 export function StudyProvider({ children }: { children: React.ReactNode }) {
   const { user, firebaseUid } = useAuth();
+  const activeAccountId = firebaseUid || user?.userId || null;
+
   const [lastToast, setLastToast] = useState<string | null>(null);
-  const [progress, setProgress] = useState<StudyProgressState>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as StudyProgressState;
-        if (parsed && typeof parsed.totalExp === 'number') {
-          return {
-            ...createInitialProgressState(),
-            ...parsed,
-            weeklyHistory:
-              Array.isArray(parsed.weeklyHistory) && parsed.weeklyHistory.length === 7
-                ? parsed.weeklyHistory
-                : buildLast7DaysSkeleton(),
-          };
-        }
-      }
-    } catch {}
-    return createInitialProgressState();
-  });
+  const [progress, setProgress] = useState<StudyProgressState>(() =>
+    loadScopedProgress(activeAccountId)
+  );
 
   const persistAll = useCallback(
     async (next: StudyProgressState) => {
       setProgress(next);
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        localStorage.setItem(getProgressStorageKey(activeAccountId), JSON.stringify(next));
       } catch {}
       if (firebaseUid) {
         await syncProgressToFirestore(firebaseUid, next);
@@ -66,31 +72,35 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [firebaseUid, user]
+    [activeAccountId, firebaseUid, user]
   );
 
-  // Hydrate from Firestore or Spring Backend when authenticated user logs in
+  // Switch scoped local progress immediately on account change and adopt remote Firestore record cleanly
   useEffect(() => {
     let cancelled = false;
+    const localForAccount = loadScopedProgress(activeAccountId);
+    setProgress(localForAccount);
+
     async function hydrateRemote() {
       if (firebaseUid) {
         const remote = await loadProgressFromFirestore(firebaseUid);
-        if (!cancelled && remote && typeof remote.totalExp === 'number') {
-          setProgress((prev) => {
-            if (remote.totalExp! > prev.totalExp) {
-              const merged: StudyProgressState = {
-                ...prev,
-                ...remote,
-                ownedShopItems: remote.ownedShopItems || prev.ownedShopItems,
-                completedActivities: remote.completedActivities || prev.completedActivities,
-              };
-              try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-              } catch {}
-              return merged;
-            }
-            return prev;
-          });
+        if (cancelled) return;
+        if (remote && typeof remote.totalExp === 'number') {
+          const base = createInitialProgressState();
+          const adopted: StudyProgressState = {
+            ...base,
+            ...localForAccount,
+            ...remote,
+            ownedShopItems: remote.ownedShopItems || base.ownedShopItems,
+            completedActivities: remote.completedActivities || [],
+          };
+          setProgress(adopted);
+          try {
+            localStorage.setItem(getProgressStorageKey(firebaseUid), JSON.stringify(adopted));
+          } catch {}
+        } else {
+          // Brand-new account: seed Firestore with this account's clean or guest-upgraded progress
+          await syncProgressToFirestore(firebaseUid, localForAccount);
         }
       }
     }
@@ -98,33 +108,33 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [firebaseUid]);
+  }, [activeAccountId, firebaseUid]);
 
-  const showToast = useCallback((msg: string) => {
-    setLastToast(msg);
-  }, []);
-
+  const showToast = useCallback((msg: string) => setLastToast(msg), []);
   const clearToast = useCallback(() => setLastToast(null), []);
 
-  const checkTrackMasteryBonus = (state: StudyProgressState, trackId: TrackId): StudyProgressState => {
+  const checkTrackMasteryBonus = (
+    state: StudyProgressState,
+    trackId: TrackId
+  ): { state: StudyProgressState; bonusAwardedKey?: string } => {
     const track = TRACKS.find((t) => t.id === trackId);
-    if (!track) return state;
+    if (!track) return { state };
     const bonusKey = `track_mastery:${trackId}`;
-    if (state.completedActivities.includes(bonusKey)) return state;
+    if (state.completedActivities.includes(bonusKey)) return { state };
 
     const allDone = track.lessons.every(
       (l) =>
         state.completedActivities.includes(`lesson:${l.id}`) &&
         state.completedActivities.includes(l.challenge.id)
     );
-    if (!allDone) return state;
+    if (!allDone) return { state };
 
     const withBonus = applyActivityCompletion(state, bonusKey, 500);
     if (withBonus.awarded) {
       showToast(`Trilha ${track.shortName} 100% dominada! Bônus +500 EXP concedido.`);
-      return withBonus.state;
+      return { state: withBonus.state, bonusAwardedKey: bonusKey };
     }
-    return state;
+    return { state };
   };
 
   const completeLesson = useCallback(
@@ -136,13 +146,23 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       showToast(`Aula concluída! +${expReward} EXP adicionados ao seu perfil.`);
-      const finalState = checkTrackMasteryBonus(res.state, trackId);
-      await persistAll(finalState);
+      const mastery = checkTrackMasteryBonus(res.state, trackId);
+      await persistAll(mastery.state);
 
-      callSpringApi('/api/progress/complete', {
+      await callSpringApi('/api/progress/complete', {
         method: 'POST',
         body: JSON.stringify({ activityId: activityKey, type: 'LESSON', trackId }),
       });
+      if (mastery.bonusAwardedKey) {
+        await callSpringApi('/api/progress/complete', {
+          method: 'POST',
+          body: JSON.stringify({
+            activityId: mastery.bonusAwardedKey,
+            type: 'TRACK_BONUS',
+            trackId,
+          }),
+        });
+      }
     },
     [progress, persistAll, showToast]
   );
@@ -155,13 +175,23 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       showToast(`Desafio técnico aprovado! +${expReward} EXP conquistados.`);
-      const finalState = checkTrackMasteryBonus(res.state, trackId);
-      await persistAll(finalState);
+      const mastery = checkTrackMasteryBonus(res.state, trackId);
+      await persistAll(mastery.state);
 
-      callSpringApi('/api/progress/complete', {
+      await callSpringApi('/api/progress/complete', {
         method: 'POST',
         body: JSON.stringify({ activityId: challengeId, type: 'CHALLENGE', trackId }),
       });
+      if (mastery.bonusAwardedKey) {
+        await callSpringApi('/api/progress/complete', {
+          method: 'POST',
+          body: JSON.stringify({
+            activityId: mastery.bonusAwardedKey,
+            type: 'TRACK_BONUS',
+            trackId,
+          }),
+        });
+      }
     },
     [progress, persistAll, showToast]
   );

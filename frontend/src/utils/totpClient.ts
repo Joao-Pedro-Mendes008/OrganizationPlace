@@ -81,12 +81,86 @@ export async function verifyTotpClient(secret: string, code: string): Promise<bo
   return false;
 }
 
-export async function sha256HexClient(value: string): Promise<string> {
-  const digest = await globalThis.crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(value.trim().toLowerCase())
+/**
+ * Keyed HMAC-SHA256 blind index scoped to user UID domain salt so PII (like 8-11 digit phone numbers)
+ * cannot be reversed via global unsalted SHA-256 rainbow tables.
+ */
+export async function hmacPiiClient(uidSalt: string, value: string): Promise<string> {
+  const enc = new TextEncoder();
+  const keyMaterial = enc.encode(`OrganizationPlace-PII-BlindIndex-v1:${uidSalt}`);
+  const hmacKey = await globalThis.crypto.subtle.importKey(
+    'raw',
+    keyMaterial,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
   );
-  return Array.from(new Uint8Array(digest))
+  const sig = await globalThis.crypto.subtle.sign(
+    'HMAC',
+    hmacKey,
+    enc.encode(value.trim().toLowerCase())
+  );
+  return Array.from(new Uint8Array(sig))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
+}
+
+async function deriveVaultKey(uidSalt: string): Promise<CryptoKey> {
+  const enc = new TextEncoder();
+  const baseKey = await globalThis.crypto.subtle.importKey(
+    'raw',
+    enc.encode(`OrgPlace-2FA-DeviceVault:${uidSalt}`),
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  );
+  return globalThis.crypto.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: enc.encode(`vault-salt:${uidSalt}`),
+      iterations: 25_000,
+      hash: 'SHA-256',
+    },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+export async function encryptLocal2faVault(uidSalt: string, jsonPayload: string): Promise<string> {
+  const key = await deriveVaultKey(uidSalt);
+  const iv = new Uint8Array(12);
+  globalThis.crypto.getRandomValues(iv);
+  const cipher = new Uint8Array(
+    await globalThis.crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      new TextEncoder().encode(jsonPayload)
+    )
+  );
+  const combined = new Uint8Array(iv.length + cipher.length);
+  combined.set(iv, 0);
+  combined.set(cipher, iv.length);
+  let binary = '';
+  for (let i = 0; i < combined.length; i++) binary += String.fromCharCode(combined[i]);
+  return typeof btoa === 'function'
+    ? btoa(binary)
+    : Buffer.from(combined).toString('base64');
+}
+
+export async function decryptLocal2faVault(uidSalt: string, encoded: string): Promise<string | null> {
+  try {
+    const key = await deriveVaultKey(uidSalt);
+    const bytes =
+      typeof atob === 'function'
+        ? Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))
+        : new Uint8Array(Buffer.from(encoded, 'base64'));
+    const iv = bytes.slice(0, 12);
+    const cipher = bytes.slice(12);
+    const plain = await globalThis.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
+    return new TextDecoder().decode(plain);
+  } catch {
+    return null;
+  }
 }

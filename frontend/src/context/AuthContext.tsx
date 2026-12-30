@@ -13,19 +13,29 @@ import type { SupportedLanguage, UserProfile } from '../types/domain';
 import { generateIdentityKeyPair, type IdentityKeyPairSerialized } from '../utils/e2eeCrypto';
 import {
   callSpringApi,
+  fetchRemoteTwoFactorFlag,
   loadSpringTokensFromStorage,
   probeSpringHealth,
   setSpringTokens,
   syncUserAndInviteToFirestore,
 } from '../services/apiClient';
-import { createInitialProgressState } from '../utils/gamification';
-import { generateTotpSecretClient, verifyTotpClient } from '../utils/totpClient';
+import {
+  decryptLocal2faVault,
+  encryptLocal2faVault,
+  generateTotpSecretClient,
+  verifyTotpClient,
+} from '../utils/totpClient';
+
+interface Encrypted2faVaultData {
+  secret: string;
+  backupCodes: string[];
+}
 
 interface PendingTwoFactorChallenge {
   preAuthToken: string | null;
   pendingProfile: UserProfile;
   pendingUid: string | null;
-  localSecret: string | null;
+  vaultSalt: string;
 }
 
 interface AuthContextValue {
@@ -77,6 +87,36 @@ function deterministicInviteCode(seed: string): string {
     val = Math.floor(val / 7) + (i + 13);
   }
   return code;
+}
+
+function get2faVaultKey(email: string): string {
+  return `orgplace_2fa_vault_v2_${email.trim().toLowerCase()}`;
+}
+
+async function readEncryptedVault(
+  vaultSalt: string,
+  email: string
+): Promise<Encrypted2faVaultData | null> {
+  try {
+    const raw = localStorage.getItem(get2faVaultKey(email));
+    if (!raw) return null;
+    const json = await decryptLocal2faVault(vaultSalt, raw);
+    if (!json) return null;
+    return JSON.parse(json) as Encrypted2faVaultData;
+  } catch {
+    return null;
+  }
+}
+
+async function writeEncryptedVault(
+  vaultSalt: string,
+  email: string,
+  data: Encrypted2faVaultData
+): Promise<void> {
+  try {
+    const cipher = await encryptLocal2faVault(vaultSalt, JSON.stringify(data));
+    localStorage.setItem(get2faVaultKey(email), cipher);
+  } catch {}
 }
 
 async function getOrCreateDeviceIdentityKeys(): Promise<IdentityKeyPairSerialized> {
@@ -135,19 +175,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setFirebaseUid(fbUser.uid);
         const keys = await getOrCreateDeviceIdentityKeys();
         setIdentityKeys(keys);
+        const remote2fa = await fetchRemoteTwoFactorFlag(fbUser.uid);
 
         setUser((existing) => {
+          if (pendingTwoFactor) return null;
           if (existing && existing.email.toLowerCase() === (fbUser.email || '').toLowerCase()) {
-            return existing;
+            return { ...existing, twoFactorEnabled: existing.twoFactorEnabled || remote2fa };
           }
-          const local2faSecret = localStorage.getItem(`orgplace_2fa_secret_${fbUser.email?.toLowerCase()}`);
           const hydrated: UserProfile = {
             userId: fbUser.uid,
             fullName: fbUser.displayName || 'Engenheiro Backend',
             email: fbUser.email || '',
             phoneMasked: existing?.phoneMasked || 'Verificado',
             photoUrl: fbUser.photoURL || undefined,
-            twoFactorEnabled: Boolean(local2faSecret),
+            twoFactorEnabled: remote2fa,
             inviteCode: existing?.inviteCode || deterministicInviteCode(fbUser.uid),
             preferredLang: (existing?.preferredLang as SupportedLanguage) || 'pt-BR',
             publicKeyJwk: keys.publicKeyJwk,
@@ -164,7 +205,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
     return () => unsub();
-  }, [refreshBackendStatus]);
+  }, [refreshBackendStatus, pendingTwoFactor]);
 
   const registerAccount = useCallback(
     async (input: { fullName: string; email: string; password: string; phone: string }) => {
@@ -175,7 +216,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const cleanName = input.fullName.trim();
       const cleanPhone = input.phone.trim();
 
-      // 1. Create account in Firebase Authentication (cloud-persisted immediately)
       let fbUid: string | null = null;
       try {
         const cred = await createUserWithEmailAndPassword(firebaseAuth, cleanEmail, input.password);
@@ -192,7 +232,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // 2. Also register in Spring Boot Backend (BCrypt + HMAC-SHA256 PII + AES-256-GCM + JWT)
       const springRes = await callSpringApi<{
         accessToken: string;
         refreshToken: string;
@@ -236,7 +275,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       saveUserSession(profile);
       if (fbUid) {
-        await syncUserAndInviteToFirestore(fbUid, profile, cleanPhone, createInitialProgressState());
+        await syncUserAndInviteToFirestore(fbUid, profile, cleanPhone);
       }
     },
     [identityKeys, saveUserSession]
@@ -276,15 +315,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error('E-mail ou senha inválidos.');
       }
 
-      const localSecret = localStorage.getItem(`orgplace_2fa_secret_${cleanEmail}`);
-      const effectiveUid = fbUid || springRes.data?.user?.userId || `usr_${Date.now()}`;
+      const effectiveUid = fbUid || springRes.data?.user?.userId || cleanEmail;
+      const remote2fa = fbUid ? await fetchRemoteTwoFactorFlag(fbUid) : false;
+      const localVault = await readEncryptedVault(effectiveUid, cleanEmail);
+      const needs2fa = Boolean(springRes.data?.requiresTwoFactor || remote2fa || localVault);
+
       const candidateProfile: UserProfile = {
         userId: effectiveUid,
         fullName: springRes.data?.user?.fullName || fbName,
         email: cleanEmail,
         phoneMasked: springRes.data?.user?.phoneMasked || '***-***-****',
         photoUrl: fbPhoto,
-        twoFactorEnabled: Boolean(springRes.data?.requiresTwoFactor || localSecret),
+        twoFactorEnabled: needs2fa,
         inviteCode: springRes.data?.user?.inviteCode || deterministicInviteCode(effectiveUid),
         preferredLang: 'pt-BR',
         publicKeyJwk: keys.publicKeyJwk,
@@ -292,12 +334,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authProvider: 'local',
       };
 
-      if (springRes.data?.requiresTwoFactor || localSecret) {
+      if (needs2fa) {
         setPendingTwoFactor({
           preAuthToken: springRes.data?.preAuthToken || null,
           pendingProfile: candidateProfile,
           pendingUid: fbUid,
-          localSecret,
+          vaultSalt: effectiveUid,
         });
         saveUserSession(null);
         return { requiresTwoFactor: true };
@@ -340,14 +382,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }),
     });
 
-    const localSecret = localStorage.getItem(`orgplace_2fa_secret_${cleanEmail}`);
+    const remote2fa = await fetchRemoteTwoFactorFlag(gUser.uid);
+    const localVault = await readEncryptedVault(gUser.uid, cleanEmail);
+    const needs2fa = Boolean(springRes.data?.requiresTwoFactor || remote2fa || localVault);
+
     const profile: UserProfile = {
       userId: gUser.uid,
       fullName: gUser.displayName || 'Google Developer',
       email: cleanEmail,
       phoneMasked: gUser.phoneNumber ? maskPhoneClient(gUser.phoneNumber) : 'Conta Google',
       photoUrl: gUser.photoURL || undefined,
-      twoFactorEnabled: Boolean(springRes.data?.requiresTwoFactor || localSecret),
+      twoFactorEnabled: needs2fa,
       inviteCode: springRes.data?.user?.inviteCode || deterministicInviteCode(gUser.uid),
       preferredLang: 'pt-BR',
       publicKeyJwk: keys.publicKeyJwk,
@@ -355,13 +400,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       authProvider: 'google',
     };
 
-    if (springRes.data?.requiresTwoFactor || localSecret) {
+    if (needs2fa) {
       setPendingTwoFactor({
         preAuthToken: springRes.data?.preAuthToken || null,
         pendingProfile: profile,
         pendingUid: gUser.uid,
-        localSecret,
+        vaultSalt: gUser.uid,
       });
+      saveUserSession(null);
       return { requiresTwoFactor: true };
     }
 
@@ -371,7 +417,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setFirebaseUid(gUser.uid);
     saveUserSession(profile);
-    await syncUserAndInviteToFirestore(gUser.uid, profile, gUser.phoneNumber || '', createInitialProgressState());
+    // Important #5: Omit progress override so existing Firestore level & equipped items are preserved
+    await syncUserAndInviteToFirestore(gUser.uid, profile, gUser.phoneNumber || '');
     return { requiresTwoFactor: false };
   }, [identityKeys, saveUserSession]);
 
@@ -393,24 +440,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }),
         });
         if (!res.ok || !res.data) {
-          throw new Error('Código 2FA inválido ou expirado.');
+          throw new Error('Código 2FA inválido ou sessão revogada.');
         }
         setSpringTokens(res.data.accessToken, res.data.refreshToken);
-      } else if (pendingTwoFactor.localSecret) {
-        const validTotp = await verifyTotpClient(pendingTwoFactor.localSecret, cleanCode);
-        const backupsRaw = localStorage.getItem(
-          `orgplace_2fa_backups_${pendingTwoFactor.pendingProfile.email}`
+      } else {
+        const vault = await readEncryptedVault(
+          pendingTwoFactor.vaultSalt,
+          pendingTwoFactor.pendingProfile.email
         );
-        const backups: string[] = backupsRaw ? JSON.parse(backupsRaw) : [];
-        const backupIdx = backups.indexOf(cleanCode);
+        if (!vault) {
+          throw new Error(
+            'Esta conta exige verificação 2FA no servidor Spring Boot (aguarde o servidor despertar ou use o dispositivo autenticador vinculado).'
+          );
+        }
+        const validTotp = await verifyTotpClient(vault.secret, cleanCode);
+        const backupIdx = vault.backupCodes.indexOf(cleanCode);
         if (!validTotp && backupIdx < 0) {
           throw new Error('Código TOTP de 6 dígitos ou código de reserva inválido.');
         }
         if (backupIdx >= 0) {
-          backups.splice(backupIdx, 1);
-          localStorage.setItem(
-            `orgplace_2fa_backups_${pendingTwoFactor.pendingProfile.email}`,
-            JSON.stringify(backups)
+          vault.backupCodes.splice(backupIdx, 1);
+          await writeEncryptedVault(
+            pendingTwoFactor.vaultSalt,
+            pendingTwoFactor.pendingProfile.email,
+            vault
           );
         }
       }
@@ -463,26 +516,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const p2 = Math.random().toString(36).slice(2, 6).toUpperCase();
           return `${p1}-${p2}`;
         });
+        const salt = firebaseUid || user.userId;
+        await writeEncryptedVault(salt, user.email, { secret, backupCodes });
       }
-
-      try {
-        localStorage.setItem(`orgplace_2fa_secret_${user.email}`, secret);
-        localStorage.setItem(`orgplace_2fa_backups_${user.email}`, JSON.stringify(backupCodes));
-      } catch {}
 
       const updated: UserProfile = { ...user, twoFactorEnabled: true };
       saveUserSession(updated);
+      if (firebaseUid) {
+        await syncUserAndInviteToFirestore(firebaseUid, updated, '');
+      }
       return { backupCodes };
     },
-    [user, saveUserSession]
+    [user, firebaseUid, saveUserSession]
   );
 
   const disableTwoFactor = useCallback(
     async (code: string) => {
       if (!user) return;
-      const localSecret = localStorage.getItem(`orgplace_2fa_secret_${user.email}`);
-      if (localSecret) {
-        const ok = await verifyTotpClient(localSecret, code);
+      const salt = firebaseUid || user.userId;
+      const vault = await readEncryptedVault(salt, user.email);
+      if (vault) {
+        const ok = await verifyTotpClient(vault.secret, code);
         if (!ok) throw new Error('Código 2FA inválido.');
       }
       await callSpringApi('/api/auth/2fa/disable', {
@@ -490,12 +544,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ code: code.trim() }),
       });
       try {
-        localStorage.removeItem(`orgplace_2fa_secret_${user.email}`);
-        localStorage.removeItem(`orgplace_2fa_backups_${user.email}`);
+        localStorage.removeItem(get2faVaultKey(user.email));
       } catch {}
-      saveUserSession({ ...user, twoFactorEnabled: false });
+      const updated: UserProfile = { ...user, twoFactorEnabled: false };
+      saveUserSession(updated);
+      if (firebaseUid) {
+        await syncUserAndInviteToFirestore(firebaseUid, updated, '');
+      }
     },
-    [user, saveUserSession]
+    [user, firebaseUid, saveUserSession]
   );
 
   const requestPasswordRecovery = useCallback(async (email: string) => {
@@ -506,7 +563,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       firebaseSent = true;
     } catch {}
 
-    const springRes = await callSpringApi<{ message: string; resetToken: string }>(
+    const springRes = await callSpringApi<{ message: string; resetToken?: string }>(
       '/api/auth/password/forgot',
       {
         method: 'POST',
@@ -517,7 +574,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return {
       message: firebaseSent
         ? `Link oficial de recuperação enviado pelo Firebase Auth para ${clean}.`
-        : 'Solicitação de recuperação processada com sucesso.',
+        : springRes.data?.message || 'Solicitação de recuperação processada com sucesso.',
       springResetToken: springRes.data?.resetToken,
     };
   }, []);
@@ -542,7 +599,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ preferredLang: lang }),
       });
       if (firebaseUid) {
-        await syncUserAndInviteToFirestore(firebaseUid, updated, '', createInitialProgressState());
+        await syncUserAndInviteToFirestore(firebaseUid, updated, '');
       }
     },
     [user, firebaseUid, saveUserSession]

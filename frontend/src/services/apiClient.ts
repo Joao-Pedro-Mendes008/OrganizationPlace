@@ -11,8 +11,8 @@ import {
 } from 'firebase/firestore';
 import { firestoreDb } from '../config/firebase';
 import type { ChatRoom, EncryptedChatFrame, StudyProgressState, SupportedLanguage, UserProfile } from '../types/domain';
-import { computeLevelInfo } from '../utils/gamification';
-import { sha256HexClient } from '../utils/totpClient';
+import { computeLevelInfo, createInitialProgressState } from '../utils/gamification';
+import { hmacPiiClient } from '../utils/totpClient';
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 export const SPRING_API_BASE_URL = (env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
@@ -123,57 +123,89 @@ export async function probeSpringHealth(): Promise<{ online: boolean; usedMemory
 // =========================================================================
 // Cloud Firestore Direct Persistence (Compliant with deployed firestore.rules)
 // =========================================================================
+export async function fetchRemoteTwoFactorFlag(uid: string): Promise<boolean> {
+  try {
+    const snap = await getDoc(doc(firestoreDb, 'users', uid));
+    return snap.exists() && Boolean(snap.data().twoFactorEnabled);
+  } catch {
+    return false;
+  }
+}
+
 export async function syncUserAndInviteToFirestore(
   uid: string,
   profile: UserProfile,
   rawPhoneOrEmpty: string,
-  progress: StudyProgressState
+  progress?: StudyProgressState
 ): Promise<void> {
   try {
-    const emailHash = await sha256HexClient(profile.email);
+    const emailHash = await hmacPiiClient(uid, profile.email);
     const phoneDigits = rawPhoneOrEmpty.replace(/\D/g, '');
-    const phoneHash = phoneDigits.length >= 8 ? await sha256HexClient(phoneDigits) : '';
+    const freshPhoneHash = phoneDigits.length >= 8 ? await hmacPiiClient(uid, phoneDigits) : '';
 
     const userRef = doc(firestoreDb, 'users', uid);
-    const existing = await getDoc(userRef);
-    const baseCreatedAt = existing.exists() ? existing.data().createdAt : serverTimestamp();
+    const existingUserSnap = await getDoc(userRef);
+    const existingUser = existingUserSnap.exists() ? existingUserSnap.data() : null;
+    const baseCreatedAt = existingUser?.createdAt || serverTimestamp();
+    const preservedPhoneHash = freshPhoneHash || existingUser?.phoneHash || '';
 
     await setDoc(userRef, {
       userId: uid,
       fullName: profile.fullName.slice(0, 120),
-      emailHash,
-      ...(phoneHash ? { phoneHash } : {}),
-      photoUrl: profile.photoUrl || '',
+      emailHash: existingUser?.emailHash || emailHash,
+      ...(preservedPhoneHash ? { phoneHash: preservedPhoneHash } : {}),
+      photoUrl: profile.photoUrl || existingUser?.photoUrl || '',
       twoFactorEnabled: profile.twoFactorEnabled,
       preferredLang: profile.preferredLang,
-      inviteCode: profile.inviteCode,
+      inviteCode: existingUser?.inviteCode || profile.inviteCode,
       publicKeyJwk: profile.publicKeyJwk,
       keyFingerprint: profile.keyFingerprint,
       createdAt: baseCreatedAt,
       updatedAt: serverTimestamp(),
     });
 
-    const level = computeLevelInfo(progress.totalExp).level;
+    // Preserve existing progress cosmetics & level when progress is omitted
+    let effectiveProgress = progress;
+    if (!effectiveProgress) {
+      const existingPub = await getDoc(doc(firestoreDb, 'publicProfiles', uid));
+      if (existingPub.exists()) {
+        const pd = existingPub.data();
+        const defaults = createInitialProgressState();
+        effectiveProgress = {
+          ...defaults,
+          totalExp: ((pd.level || 1) - 1) * 350,
+          equippedFrame: pd.equippedFrame || defaults.equippedFrame,
+          equippedTitle: pd.equippedTitle || defaults.equippedTitle,
+          equippedBanner: pd.equippedBanner || defaults.equippedBanner,
+          equippedBadge: pd.equippedBadge || defaults.equippedBadge,
+        };
+      } else {
+        effectiveProgress = createInitialProgressState();
+      }
+    }
+
+    const level = computeLevelInfo(effectiveProgress.totalExp).level;
     await setDoc(doc(firestoreDb, 'publicProfiles', uid), {
       userId: uid,
       displayName: profile.fullName.slice(0, 120),
       photoUrl: profile.photoUrl || '',
-      inviteCode: profile.inviteCode,
+      inviteCode: existingUser?.inviteCode || profile.inviteCode,
       publicKeyJwk: profile.publicKeyJwk,
       keyFingerprint: profile.keyFingerprint,
       level,
-      equippedFrame: progress.equippedFrame,
-      equippedTitle: progress.equippedTitle,
-      equippedBanner: progress.equippedBanner,
-      equippedBadge: progress.equippedBadge,
+      equippedFrame: effectiveProgress.equippedFrame,
+      equippedTitle: effectiveProgress.equippedTitle,
+      equippedBanner: effectiveProgress.equippedBanner,
+      equippedBadge: effectiveProgress.equippedBadge,
       updatedAt: serverTimestamp(),
     });
 
     if (profile.publicKeyJwk && profile.keyFingerprint) {
-      const inviteRef = doc(firestoreDb, 'invites', profile.inviteCode);
+      const inviteCodeToUse = existingUser?.inviteCode || profile.inviteCode;
+      const inviteRef = doc(firestoreDb, 'invites', inviteCodeToUse);
       const existingInvite = await getDoc(inviteRef);
       await setDoc(inviteRef, {
-        inviteCode: profile.inviteCode,
+        inviteCode: inviteCodeToUse,
         ownerUid: uid,
         displayName: profile.fullName.slice(0, 120),
         publicKeyJwk: profile.publicKeyJwk,

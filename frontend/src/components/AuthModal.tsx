@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, X } from 'lucide-react';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 import { useAuth } from '../context/AuthContext';
+import { AccessibleDialog } from './AccessibleDialog';
 
 interface AuthModalProps {
   visible: boolean;
@@ -169,35 +170,16 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
   };
 
   return (
-    <View
-      accessibilityRole={'dialog' as never}
-      aria-modal={true}
-      aria-label="Autenticação Segura OrganizationPlace"
-      style={{
-        position: 'fixed' as unknown as 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(1, 4, 9, 0.78)',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-        zIndex: 95,
+    <AccessibleDialog
+      visible={Boolean(visible || pendingTwoFactor)}
+      ariaLabel="Autenticação Segura OrganizationPlace"
+      maxWidth={440}
+      onClose={() => {
+        cancelTwoFactorChallenge();
+        onClose();
       }}
     >
-      <View
-        style={{
-          width: '100%',
-          maxWidth: 440,
-          maxHeight: '92%',
-          borderRadius: 10,
-          backgroundColor: palette.surface,
-          borderWidth: 1,
-          borderColor: palette.border,
-          overflow: 'hidden',
-        }}
-      >
+      <View style={{ width: '100%' }}>
         {/* Header */}
         <View
           style={{
@@ -714,6 +696,6 @@ export function AuthModal({ visible, onClose }: AuthModalProps) {
           )}
         </ScrollView>
       </View>
-    </View>
+    </AccessibleDialog>
   );
 }

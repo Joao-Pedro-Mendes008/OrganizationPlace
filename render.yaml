@@ -16,6 +16,6 @@ services:
       - key: FIREBASE_PROJECT_ID
         value: organization-place-2026
       - key: FIREBASE_SYNC_ENABLED
-        value: "true"
+        value: "false"
       - key: ALLOWED_ORIGINS
         value: "https://*.vercel.app,http://localhost:8081,http://localhost:19006"

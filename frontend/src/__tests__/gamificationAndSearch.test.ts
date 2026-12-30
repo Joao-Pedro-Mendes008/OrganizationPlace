@@ -6,7 +6,9 @@ import {
   applyActivityCompletion,
   purchaseCustomization,
   equipCustomization,
+  getProgressStorageKey,
 } from '../utils/gamification.ts';
+import { hmacPiiClient } from '../utils/totpClient.ts';
 import { TRACKS, searchCurriculum } from '../data/curriculum.ts';
 import { SHOP_CATALOG } from '../data/shopCatalog.ts';
 
@@ -71,3 +73,14 @@ test('curriculum covers all 5 mandatory tracks and deep-dive topics (Security, E
   assert.ok(searchCurriculum('MySQL').length >= 1, 'Must cover MySQL deeply');
   assert.ok(searchCurriculum('BCrypt').length >= 1, 'Must cover BCrypt & backend security');
 });
+
+test('keyed HMAC-SHA256 PII blind index differs across UIDs (anti-rainbow-table) and storage keys isolate accounts', async () => {
+  const hashUserA = await hmacPiiClient('uid_alice', '+5511987654321');
+  const hashUserB = await hmacPiiClient('uid_bob', '+5511987654321');
+  assert.equal(hashUserA.length, 64);
+  assert.notEqual(hashUserA, hashUserB, 'Keyed HMAC must prevent global unsalted rainbow-table reversal');
+
+  assert.notEqual(getProgressStorageKey('uid_alice'), getProgressStorageKey('uid_bob'));
+  assert.notEqual(getProgressStorageKey('uid_alice'), getProgressStorageKey(null));
+});
+

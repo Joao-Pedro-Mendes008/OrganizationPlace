@@ -30,7 +30,7 @@ public class FirestoreSyncService {
 
     private final boolean syncEnabled;
     private final String projectId;
-    private final String apiKey;
+    private final String serviceBearerToken;
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
     private final ExecutorService virtualExecutor = Executors.newVirtualThreadPerTaskExecutor();
@@ -38,12 +38,12 @@ public class FirestoreSyncService {
     public FirestoreSyncService(
             @Value("${app.firebase.sync-enabled:false}") boolean syncEnabled,
             @Value("${app.firebase.project-id:organization-place-2026}") String projectId,
-            @Value("${app.firebase.api-key:}") String apiKey,
+            @Value("${app.firebase.service-bearer-token:}") String serviceBearerToken,
             ObjectMapper objectMapper
     ) {
         this.syncEnabled = syncEnabled;
         this.projectId = projectId;
-        this.apiKey = apiKey;
+        this.serviceBearerToken = serviceBearerToken;
         this.objectMapper = objectMapper;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(4))
@@ -51,7 +51,7 @@ public class FirestoreSyncService {
     }
 
     public void syncPublicProfileAsync(UserAccount user, StudyProgress progress) {
-        if (!syncEnabled || apiKey == null || apiKey.isBlank()) {
+        if (!syncEnabled || serviceBearerToken == null || serviceBearerToken.isBlank()) {
             return;
         }
         virtualExecutor.submit(() -> {
@@ -66,16 +66,18 @@ public class FirestoreSyncService {
                 fields.put("level", Map.of("integerValue", String.valueOf(level)));
                 fields.put("equippedFrame", stringVal(progress.getEquippedFrame()));
                 fields.put("equippedTitle", stringVal(progress.getEquippedTitle()));
+                fields.put("equippedBanner", stringVal(progress.getEquippedBanner()));
+                fields.put("equippedBadge", stringVal(progress.getEquippedBadge()));
 
                 String body = objectMapper.writeValueAsString(Map.of("fields", fields));
                 String url = "https://firestore.googleapis.com/v1/projects/" + projectId
-                        + "/databases/(default)/documents/backendMirrors/" + user.getUserId()
-                        + "?key=" + apiKey;
+                        + "/databases/(default)/documents/publicProfiles/" + user.getUserId();
 
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create(url))
                         .timeout(Duration.ofSeconds(5))
                         .header("Content-Type", "application/json")
+                        .header("Authorization", "Bearer " + serviceBearerToken)
                         .method("PATCH", HttpRequest.BodyPublishers.ofString(body))
                         .build();
                 httpClient.send(req, HttpResponse.BodyHandlers.discarding());

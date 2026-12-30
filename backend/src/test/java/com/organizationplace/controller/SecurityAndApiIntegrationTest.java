@@ -2,6 +2,8 @@ package com.organizationplace.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.organizationplace.repository.DataStore;
+import com.organizationplace.security.PiiCryptoService;
 import com.organizationplace.security.TotpService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +12,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HexFormat;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -27,6 +35,12 @@ class SecurityAndApiIntegrationTest {
 
     @Autowired
     private TotpService totpService;
+
+    @Autowired
+    private DataStore dataStore;
+
+    @Autowired
+    private PiiCryptoService piiCrypto;
 
     @Test
     void registerLoginAndProfileRedactsSensitivePiiAndIncludesSecurityHeaders() throws Exception {
@@ -61,7 +75,46 @@ class SecurityAndApiIntegrationTest {
     }
 
     @Test
-    void optionalTwoFactorFlowBlocksPreAuthTokenUntilTotpVerified() throws Exception {
+    void googleSignInRejectsMissingOrForgedIdTokenPreventingAccountTakeover() throws Exception {
+        // Create victim account first
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "fullName": "Victim User",
+                                  "email": "victim@orgplace.dev",
+                                  "password": "VictimPassword!2026",
+                                  "phone": "+5511944443333"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        // Attempt account takeover with missing idToken -> 400 Bad Request
+        mockMvc.perform(post("/api/auth/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "fullName": "Attacker",
+                                  "email": "victim@orgplace.dev"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        // Attempt account takeover with forged/unverified idToken -> 401 Unauthorized
+        mockMvc.perform(post("/api/auth/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idToken": "forged.jwt.token",
+                                  "fullName": "Attacker",
+                                  "email": "victim@orgplace.dev"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void optionalTwoFactorFlowBlocksPreAuthTokenAndRejectsRevokedTokenVersion() throws Exception {
         String registerPayload = """
                 {
                   "fullName": "Marina Costa",
@@ -79,7 +132,6 @@ class SecurityAndApiIntegrationTest {
 
         String initialToken = regJson.get("accessToken").asText();
 
-        // Setup 2FA
         JsonNode setupJson = objectMapper.readTree(mockMvc.perform(post("/api/auth/2fa/setup")
                         .header("Authorization", "Bearer " + initialToken))
                 .andExpect(status().isOk())
@@ -88,7 +140,6 @@ class SecurityAndApiIntegrationTest {
         String secret = setupJson.get("secret").asText();
         String validOtp = totpService.generateCode(secret, System.currentTimeMillis() / 1000L);
 
-        // Enable 2FA
         mockMvc.perform(post("/api/auth/2fa/enable")
                         .header("Authorization", "Bearer " + initialToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -96,7 +147,6 @@ class SecurityAndApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.twoFactorEnabled").value(true));
 
-        // Login now returns preAuthToken instead of full accessToken
         JsonNode loginJson = objectMapper.readTree(mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"marina.2fa@orgplace.dev\",\"password\":\"MarinaSecure#2026\"}"))
@@ -107,12 +157,10 @@ class SecurityAndApiIntegrationTest {
         String preAuthToken = loginJson.get("preAuthToken").asText();
         assertNull(loginJson.get("accessToken"));
 
-        // Review Focus #2: preAuthToken MUST be blocked on protected routes
         mockMvc.perform(get("/api/dashboard")
                         .header("Authorization", "Bearer " + preAuthToken))
                 .andExpect(status().isForbidden());
 
-        // Verify 2FA exchanges preAuthToken for full accessToken
         String loginOtp = totpService.generateCode(secret, System.currentTimeMillis() / 1000L);
         JsonNode verifiedJson = objectMapper.readTree(mockMvc.perform(post("/api/auth/2fa/verify")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -124,10 +172,20 @@ class SecurityAndApiIntegrationTest {
         mockMvc.perform(get("/api/dashboard")
                         .header("Authorization", "Bearer " + fullToken))
                 .andExpect(status().isOk());
+
+        // Rotate user tokenVersion (simulating password reset) and confirm stale preAuthToken is rejected!
+        var marina = dataStore.findUserByEmailHash(piiCrypto.hashEmail("marina.2fa@orgplace.dev")).orElseThrow();
+        marina.setTokenVersion(marina.getTokenVersion() + 1);
+        dataStore.saveUser(marina);
+
+        mockMvc.perform(post("/api/auth/2fa/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"preAuthToken\":\"" + preAuthToken + "\",\"code\":\"" + loginOtp + "\"}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void passwordRecoveryRotatesTokenVersionAndInvalidatesExistingSessions() throws Exception {
+    void passwordRecoveryNeverLeaksRawResetTokenInHttpResponseAndRotatesTokenVersion() throws Exception {
         JsonNode reg = objectMapper.readTree(mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -142,21 +200,29 @@ class SecurityAndApiIntegrationTest {
                 .andReturn().getResponse().getContentAsString());
 
         String oldToken = reg.get("accessToken").asText();
+        String userId = reg.get("user").get("userId").asText();
 
+        // Critical #2: /api/auth/password/forgot MUST NOT leak resetToken in HTTP JSON response!
         JsonNode forgot = objectMapper.readTree(mockMvc.perform(post("/api/auth/password/forgot")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"rafael.reset@orgplace.dev\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
 
-        String resetToken = forgot.get("resetToken").asText();
+        assertNull(forgot.get("resetToken"), "Production response must never leak raw resetToken");
+
+        // Simulate out-of-band emailed reset token delivery
+        String emailedToken = "out_of_band_secure_token_1234567890";
+        String tokenHash = HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(emailedToken.getBytes(StandardCharsets.UTF_8))
+        );
+        dataStore.savePasswordResetTokenHash(tokenHash, userId, Instant.now().plus(15, ChronoUnit.MINUTES));
 
         mockMvc.perform(post("/api/auth/password/reset")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"resetToken\":\"" + resetToken + "\",\"newPassword\":\"NewHardened!2027\"}"))
+                        .content("{\"resetToken\":\"" + emailedToken + "\",\"newPassword\":\"NewHardened!2027\"}"))
                 .andExpect(status().isOk());
 
-        // Old token must now fail because tokenVersion incremented
         mockMvc.perform(get("/api/dashboard")
                         .header("Authorization", "Bearer " + oldToken))
                 .andExpect(status().isUnauthorized());
@@ -179,7 +245,6 @@ class SecurityAndApiIntegrationTest {
 
         String token = reg.get("accessToken").asText();
 
-        // First completion awards 120 EXP
         mockMvc.perform(post("/api/progress/complete")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -188,7 +253,6 @@ class SecurityAndApiIntegrationTest {
                 .andExpect(jsonPath("$.awarded").value(true))
                 .andExpect(jsonPath("$.totalExp").value(120));
 
-        // Review Focus #1: Duplicate submission MUST NOT farm duplicate EXP
         mockMvc.perform(post("/api/progress/complete")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -197,14 +261,12 @@ class SecurityAndApiIntegrationTest {
                 .andExpect(jsonPath("$.awarded").value(false))
                 .andExpect(jsonPath("$.totalExp").value(120));
 
-        // Review Focus #4: Expensive item purchase fails with 400
         mockMvc.perform(post("/api/shop/purchase")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"itemId\":\"frame-staff-gold\"}"))
                 .andExpect(status().isBadRequest());
 
-        // Affordable item purchase (120 EXP) succeeds
         mockMvc.perform(post("/api/shop/purchase")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)

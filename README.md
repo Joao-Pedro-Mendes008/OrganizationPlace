@@ -4,6 +4,10 @@ Plataforma de organização de estudos e formação profissional em **Engenharia
 
 [![Deploy Backend to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Joao-Pedro-Mendes008/OrganizationPlace)
 
+- **Aplicação Web em Produção (Vercel)**: https://organization-place.vercel.app
+- **Repositório GitHub**: https://github.com/Joao-Pedro-Mendes008/OrganizationPlace
+- **Projeto Firebase (Firestore & Auth)**: `organization-place-2026`
+
 ---
 
 ## Arquitetura & Stack Tecnológica

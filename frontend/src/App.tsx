@@ -77,6 +77,7 @@ function AppShell() {
         <View
           nativeID="main-study-content"
           accessibilityRole={'main' as never}
+          {...({ tabIndex: -1 } as Record<string, unknown>)}
           style={{ flex: 1 }}
         >
           {activeRoute.kind === 'dashboard' ? (
