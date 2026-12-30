@@ -11,6 +11,17 @@ import {
 import { hmacPiiClient } from '../utils/totpClient.ts';
 import { TRACKS, searchCurriculum } from '../data/curriculum.ts';
 import { SHOP_CATALOG } from '../data/shopCatalog.ts';
+import { getPrimer } from '../data/primers.ts';
+
+test('every lesson has a beginner primer (analogy, glossary, common mistake)', () => {
+  for (const track of TRACKS) {
+    for (const lesson of track.lessons) {
+      const pr = getPrimer(lesson.id);
+      assert.ok(pr, `Missing primer for ${lesson.id}`);
+      assert.ok(pr!.analogy.length > 20 && pr!.glossary.length >= 3 && pr!.commonMistake.length > 5);
+    }
+  }
+});
 
 test('idempotent EXP engine awards EXP once and refuses duplicate EXP farming', () => {
   const initial = createInitialProgressState();

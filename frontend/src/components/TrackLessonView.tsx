@@ -19,6 +19,7 @@ import type { ModuleLevel, TrackId } from '../types/domain';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 import { useStudy } from '../context/StudyContext';
 import { CodeBlockCard } from './CodeBlockCard';
+import { getPrimer } from '../data/primers';
 
 interface TrackLessonViewProps {
   trackId: TrackId;
@@ -54,6 +55,8 @@ export function TrackLessonView({
     () => track.modules.find((m) => m.id === activeLesson.moduleId) || track.modules[0],
     [track, activeLesson]
   );
+
+  const primer = useMemo(() => getPrimer(activeLesson.id), [activeLesson.id]);
 
   const activeLessonIndex = useMemo(
     () => track.lessons.findIndex((l) => l.id === activeLesson.id),
@@ -116,7 +119,7 @@ export function TrackLessonView({
           <View
             key={mod.id}
             style={{
-              borderRadius: 8,
+              borderRadius: 14,
               backgroundColor: palette.surface,
               borderWidth: 1,
               borderColor: mod.id === activeModule.id ? track.accentColor : palette.border,
@@ -248,7 +251,7 @@ export function TrackLessonView({
       <View
         style={{
           padding: isCompact ? 14 : 18,
-          borderRadius: 8,
+          borderRadius: 14,
           backgroundColor: palette.surface,
           borderWidth: 1,
           borderColor: palette.border,
@@ -373,7 +376,7 @@ export function TrackLessonView({
           <View
             style={{
               padding: isCompact ? 14 : 22,
-              borderRadius: 8,
+              borderRadius: 14,
               backgroundColor: palette.surface,
               borderWidth: 1,
               borderColor: palette.border,
@@ -438,13 +441,43 @@ export function TrackLessonView({
               </Text>
             </View>
 
+            {/* Explicando do zero (didático) */}
+            {primer ? (
+              <View
+                style={{
+                  padding: 16,
+                  borderRadius: 14,
+                  backgroundColor: palette.bg,
+                  borderWidth: 1,
+                  borderColor: palette.success,
+                  gap: 10,
+                }}
+              >
+                <Text style={{ color: palette.success, fontSize: 13, fontWeight: '700' }}>
+                  Explicando do zero
+                </Text>
+                <Text style={{ color: palette.text, fontSize: 15, lineHeight: 24 }}>{primer.analogy}</Text>
+                <View style={{ gap: 6 }}>
+                  {primer.glossary.map((g) => (
+                    <Text key={g.term} style={{ color: palette.muted, fontSize: 13.5, lineHeight: 21 }}>
+                      <Text style={{ color: palette.text, fontWeight: '700' }}>{g.term}: </Text>
+                      {g.meaning}
+                    </Text>
+                  ))}
+                </View>
+                <Text style={{ color: palette.warning, fontSize: 13.5, lineHeight: 21 }}>
+                  Erro comum: {primer.commonMistake}
+                </Text>
+              </View>
+            ) : null}
+
             {/* Deep Dive Sections */}
             {activeLesson.deepDiveSections.map((section) => (
               <View key={section.heading} style={{ gap: 10 }}>
                 <Text style={{ color: palette.text, fontSize: 16, fontWeight: '700' }}>
                   {section.heading}
                 </Text>
-                <Text style={{ color: palette.text, fontSize: 14, lineHeight: 23 }}>
+                <Text style={{ color: palette.text, fontSize: 15, lineHeight: 26 }}>
                   {section.content}
                 </Text>
 
@@ -487,7 +520,7 @@ export function TrackLessonView({
             <View
               style={{
                 padding: 14,
-                borderRadius: 8,
+                borderRadius: 14,
                 backgroundColor: palette.bg,
                 borderWidth: 1,
                 borderColor: palette.border,
@@ -577,7 +610,7 @@ export function TrackLessonView({
           <View
             style={{
               padding: isCompact ? 14 : 22,
-              borderRadius: 8,
+              borderRadius: 14,
               backgroundColor: palette.surface,
               borderWidth: 1,
               borderColor: isChallengeSolved ? palette.success : palette.border,
@@ -708,7 +741,7 @@ export function TrackLessonView({
                 style={{
                   flex: 1,
                   padding: 12,
-                  borderRadius: 8,
+                  borderRadius: 14,
                   backgroundColor: palette.surface,
                   borderWidth: 1,
                   borderColor: palette.border,
@@ -736,7 +769,7 @@ export function TrackLessonView({
                 style={{
                   flex: 1,
                   padding: 12,
-                  borderRadius: 8,
+                  borderRadius: 14,
                   backgroundColor: palette.surface,
                   borderWidth: 1,
                   borderColor: palette.accent,

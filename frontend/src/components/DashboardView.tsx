@@ -147,7 +147,7 @@ export function DashboardView({
       <View
         style={{
           padding: 18,
-          borderRadius: 8,
+          borderRadius: 14,
           backgroundColor: palette.surface,
           borderWidth: 1,
           borderColor: palette.border,
@@ -290,7 +290,7 @@ export function DashboardView({
           style={{
             flex: 1.4,
             padding: 18,
-            borderRadius: 8,
+            borderRadius: 14,
             backgroundColor: palette.surface,
             borderWidth: 1,
             borderColor: palette.border,
@@ -358,7 +358,7 @@ export function DashboardView({
           style={{
             flex: 1,
             padding: 18,
-            borderRadius: 8,
+            borderRadius: 14,
             backgroundColor: palette.surface,
             borderWidth: 1,
             borderColor: palette.border,
@@ -463,7 +463,7 @@ export function DashboardView({
                 flexGrow: 1,
                 minWidth: 260,
                 padding: 12,
-                borderRadius: 8,
+                borderRadius: 14,
                 backgroundColor: palette.surface,
                 borderWidth: 1,
                 borderColor: palette.border,
@@ -513,7 +513,7 @@ export function DashboardView({
                 style={{
                   width: isWide ? '48.8%' : '100%',
                   padding: 16,
-                  borderRadius: 8,
+                  borderRadius: 14,
                   backgroundColor: palette.surface,
                   borderWidth: 1,
                   borderColor: palette.border,
@@ -668,7 +668,7 @@ function MetricCard({
         flexGrow: 1,
         minWidth: 210,
         padding: 14,
-        borderRadius: 8,
+        borderRadius: 14,
         backgroundColor: palette.surface,
         borderWidth: 1,
         borderColor: palette.border,
