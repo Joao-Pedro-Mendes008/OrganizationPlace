@@ -77,7 +77,7 @@ export function DashboardView({ onOpenTrackLesson, onOpenShop, onOpenChat, onOpe
         <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0, gap: 26 }}>
           <View style={{ borderRadius: 8, padding: small ? 18 : 28, paddingRight: small ? 18 : 212, gap: 13,
             overflow: 'hidden', backgroundColor: highContrast ? palette.surface : isDark ? '#342923' : '#f4e5d4' }}>
-            {!small && <StudyIllustration />}
+            {!small && <StudyIllustration accent={palette.accent} />}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
               <Text style={{ color: palette.accent, fontSize: 13, fontWeight: '600' }}>
                 {current.shortName} · Aula {lesson.order} de {current.lessons.length}
