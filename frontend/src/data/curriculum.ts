@@ -46,7 +46,7 @@ export function searchCurriculum(rawQuery: string): SearchHit[] {
             (s) => `${s.heading} ${s.content} ${s.keyTakeaways.join(' ')}`
           ),
           ...lesson.codeExamples.map(
-            (c) => `${c.title} ${c.description} ${c.usage ?? ''} ${c.explanationSteps?.join(' ') ?? ''} ${c.expectedOutput ?? ''} ${c.securityTip ?? ''} ${c.code}`
+            (c) => `${c.title} ${c.description} ${c.usage ?? ''} ${c.explanationSteps?.join(' ') ?? ''} ${c.lineGuide?.map(([, text]) => text).join(' ') ?? ''} ${c.expectedOutput ?? ''} ${c.securityTip ?? ''} ${c.code}`
           ),
           lesson.practice?.hint ?? '',
           lesson.practice?.prompt ?? '',

@@ -178,6 +178,24 @@ test('Java introduces tools before using them and indexes practical guidance', (
   assert.ok(searchCurriculum('um recibo simples').some(hit => hit.lessonId === 'java-primeiro-programa'));
 });
 
+test('Every Java code walkthrough starts on line one and covers the full source in order', () => {
+  const examples = TRACKS.find(track => track.id === 'java-backend')!.lessons.flatMap(l => l.codeExamples);
+  for (const example of examples) {
+    const guide = example.lineGuide;
+    assert.ok(guide, example.id);
+    const lines = example.code.split('\n');
+    assert.equal(guide[0][0], 1, example.id);
+    const covered = guide.flatMap(([start, text], index) => {
+      const end = guide[index + 1]?.[0] ?? lines.length + 1;
+      assert.ok(Number.isInteger(start) && start < end && lines[start - 1]?.trim(), example.id);
+      assert.ok(text.trim() && text !== example.description, example.id);
+      return lines.slice(start - 1, end - 1);
+    });
+    assert.deepEqual(covered, lines, example.id);
+  }
+  assert.ok(searchCurriculum('cada inteiro').some(hit => hit.lessonId === 'java-generics'));
+});
+
 test('React Native guides lead from the original Java API to a complete backend challenge', () => {
   const java = TRACKS.find(track => track.id === 'java-backend')!;
   const integration = java.modules.at(-1)!;

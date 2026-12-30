@@ -23,6 +23,7 @@ export interface CodeExample {
   hideSolution?: boolean;
   expectedOutput?: string;
   explanationSteps?: string[];
+  lineGuide?: [firstLine: number, explanation: string][];
   usage?: string;
   securityTip?: string;
 }

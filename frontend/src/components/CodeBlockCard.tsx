@@ -4,6 +4,39 @@ import { Check, Copy, TerminalSquare } from 'lucide-react';
 import type { CodeExample } from '../types/domain';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 
+function GuidedReading({ code, guide }: { code: string; guide: NonNullable<CodeExample['lineGuide']> }) {
+  const { palette, fontScale, comfortableSpacing } = useThemeAndA11y();
+  const lines = code.split('\n');
+  return (
+    <View style={{ gap: 18, minWidth: 0 }}>
+      {guide.map(([first, explanation], index) => {
+        const next = guide[index + 1]?.[0] ?? lines.length + 1;
+        const passage = lines.slice(first - 1, next - 1);
+        // Keep relative indentation but reclaim the outer block's padding on small screens.
+        const indent = Math.min(...passage.filter(line => line.trim()).map(line => line.search(/\S/)));
+        const snippet = passage.map(line => line.slice(indent)).join('\n').trimEnd();
+        const last = first + snippet.split('\n').length - 1;
+        return (
+          <View key={first} style={{ gap: 8, minWidth: 0 }}>
+            <Text style={{ color: palette.accent, fontSize: 13, fontWeight: '600' }}>
+              {first === last ? 'Linha ' + first : 'Linhas ' + first + ' a ' + last}
+            </Text>
+            <Text selectable style={{ backgroundColor: palette.inset, color: palette.text, padding: 12,
+              fontFamily: 'monospace', borderRadius: 6, fontSize: 13 * fontScale, lineHeight: 21 * fontScale }}>
+              {snippet}
+            </Text>
+            <Text selectable style={{ color: palette.text, fontSize: 15 * fontScale,
+              lineHeight: (comfortableSpacing ? 30 : 24) * fontScale }}>
+              {explanation}
+            </Text>
+          </View>
+        );
+      })}
+      <Text style={{ color: palette.text, fontSize: 15, fontWeight: '600' }}>Resumo da execução</Text>
+    </View>
+  );
+}
+
 export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { example: CodeExample }) {
   const { palette } = useThemeAndA11y();
   const [expanded, setExpanded] = useState(!example.hideSolution);
@@ -128,9 +161,16 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
         style={{ backgroundColor: '#0d1117' }}
         contentContainerStyle={{ padding: 14, minWidth: '100%' }}
       >
+        {example.lineGuide && (
+          <Text accessible={false} aria-hidden style={{ color: '#a2aeb8', fontFamily: 'monospace',
+            fontSize: 12.8, lineHeight: 20, textAlign: 'right', marginRight: 14, userSelect: 'none' }}>
+            {example.code.split('\n').map((_, i) => i + 1).join('\n')}
+          </Text>
+        )}
         <Text
           selectable
           style={{
+            fontFamily: 'monospace',
             color: '#e6edf3',
             fontSize: 12.8,
             lineHeight: 20,
@@ -155,6 +195,7 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
           </Pressable>
           {explaining && (
             <View style={{ gap: 10, paddingBottom: 16 }}>
+              {example.lineGuide && <GuidedReading code={example.code} guide={example.lineGuide} />}
               {example.explanationSteps.map((step, index) => (
                 <View key={step} style={{ flexDirection: 'row', gap: 8 }}>
                   <Text style={{ color: palette.accent, fontWeight: '600', lineHeight: 22 }}>{index + 1}.</Text>

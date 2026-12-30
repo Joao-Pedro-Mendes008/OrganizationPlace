@@ -1,3 +1,4 @@
+import { attachLineGuide } from './javaLineGuides.ts';
 import { extraExperiment } from './javaExperiments.ts';
 import { addReading } from "./javaReference.ts";
 import type { Lesson } from '../../types/domain.ts';
@@ -1397,6 +1398,7 @@ export function addJavaGuide(lesson: Lesson) {
   }
   const experiment = extraExperiment(lesson.id);
   if (experiment) lesson.codeExamples.push(experiment);
+  lesson.codeExamples.forEach(attachLineGuide);
   if (guide.exercise) {
     const [prompt, solution] = guide.exercise;
     lesson.practice = { prompt, solution };
