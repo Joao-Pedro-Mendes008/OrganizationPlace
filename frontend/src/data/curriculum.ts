@@ -42,7 +42,7 @@ export function searchCurriculum(rawQuery: string): SearchHit[] {
             (s) => `${s.heading} ${s.content} ${s.keyTakeaways.join(' ')}`
           ),
           ...lesson.codeExamples.map(
-            (c) => `${c.title} ${c.description} ${c.expectedOutput ?? c.securityTip ?? ''} ${c.code}`
+            (c) => `${c.title} ${c.description} ${c.expectedOutput ?? ''} ${c.securityTip ?? ''} ${c.code}`
           ),
           lesson.practice?.prompt ?? '',
           ...lesson.proTips,

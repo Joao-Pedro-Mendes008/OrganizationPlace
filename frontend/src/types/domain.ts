@@ -16,9 +16,10 @@ export interface DocReference {
 export interface CodeExample {
   id: string;
   title: string;
-  language: 'java' | 'python' | 'typescript' | 'sql' | 'yaml' | 'bash' | 'xml';
+  language: 'java' | 'python' | 'typescript' | 'sql' | 'yaml' | 'bash' | 'xml' | 'tsx' | 'properties';
   description: string;
   code: string;
+  hideSolution?: boolean;
   expectedOutput?: string;
   securityTip?: string;
 }
@@ -50,6 +51,7 @@ export interface Lesson {
     keyTakeaways: string[];
   }[];
   codeExamples: CodeExample[];
+  httpWalkthrough?: boolean;
   practice?: { prompt: string; solution: string };
   proTips: string[];
   officialDocs: DocReference[];

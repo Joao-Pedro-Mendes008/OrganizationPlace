@@ -1,3 +1,4 @@
+import { HttpWalkthrough } from './HttpWalkthrough';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import {
@@ -307,7 +308,7 @@ export function TrackLessonView({
             }}
           >
             <Text style={{ color: track.accentColor, fontSize: 11.5, fontWeight: '700' }}>
-              {trackCompletedLessons}/{track.lessons.length} aulas • 3 Módulos
+              {trackCompletedLessons}/{track.lessons.length} aulas • {track.modules.length} Módulos
             </Text>
           </View>
         </View>
@@ -510,12 +511,14 @@ export function TrackLessonView({
               </View>
             ))}
 
+            {activeLesson.httpWalkthrough && <HttpWalkthrough key={activeLesson.id} />}
+
             {/* Production Code Examples */}
             <View style={{ gap: 8, minWidth: 0 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <TerminalSquare size={17} color={palette.success} aria-hidden="true" />
                 <Text style={{ color: palette.text, fontSize: 16, fontWeight: '700' }}>
-                  {activeLesson.practice ? 'Execute o exemplo' : 'Implementação Real de Produção & Segurança'}
+                  {activeLesson.practice ? 'Prática guiada' : 'Código de referência'}
                 </Text>
               </View>
               {activeLesson.codeExamples.map((ex) => (

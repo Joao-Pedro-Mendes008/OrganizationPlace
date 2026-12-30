@@ -1,3 +1,4 @@
+import { mobileModule } from './javaMobile.ts';
 import { firstSteps, objects, dataStructures, functional, applications, engineering, advanced } from './javaLabs.ts';
 import { javaProject } from './javaProject.ts';
 import type { Track, TrackModule } from '../../types/domain.ts';
@@ -911,6 +912,7 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]`,
       javaProject,
     ],
   },
+  mobileModule,
 ];
 
 const lessons = modules.flatMap(module => module.lessons);
@@ -921,7 +923,7 @@ export const javaTrack: Track = {
   shortName: 'Java',
   title: 'Backend Java & Spring Security',
   subtitle:
-    'Do primeiro programa em Java 21 a uma API testada com Spring Boot, passando por POO, arquivos, Streams, JDBC, segurança e concorrência.',
+    'Do primeiro programa em Java 21 a uma API com Spring Boot integrada a um aplicativo React Native, passando por POO, arquivos, Streams, JDBC, segurança e concorrência.',
   accentColor: '#d29922',
   badgeLabel: `${modules.length} Módulos • ${lessons.length} Aulas`,
   iconKey: 'java',

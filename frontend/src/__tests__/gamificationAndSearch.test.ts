@@ -70,10 +70,11 @@ test('curriculum covers all 5 mandatory tracks and deep-dive topics (Security, E
   ]);
 
   for (const track of TRACKS) {
-    assert.equal(track.modules.length, 3, `Track ${track.id} must have 3 progressive modules`);
+    const levels = ['Iniciante', 'Intermediário', 'Avançado'];
+    if (track.id === 'java-backend') levels.push('Avançado');
     assert.deepEqual(
       track.modules.map((m) => m.level),
-      ['Iniciante', 'Intermediário', 'Avançado'],
+      levels,
       `Track ${track.id} must progress from Iniciante -> Intermediário -> Avançado`
     );
     assert.ok(track.lessons.length >= 9, `Track ${track.id} must have at least 9 deep lessons (3 per module)`);
@@ -108,9 +109,9 @@ test('keyed HMAC-SHA256 PII blind index differs across UIDs (anti-rainbow-table)
 
 test('Java preserves progression, challenge identity, rewards and searchable practice', () => {
   const java = TRACKS.find(track => track.id === 'java-backend')!;
-  assert.equal(java.lessons.length, 33);
+  assert.equal(java.lessons.length, 40);
   assert.equal(java.lessons[0].id, 'java-primeiro-programa');
-  assert.equal(java.lessons.at(-1)?.id, 'java-projeto-diario');
+  assert.equal(java.lessons.at(-1)?.id, 'java-desafio-backend');
   const activities = new Set<string>();
   for (const module of java.modules) {
     for (const lesson of module.lessons) {
@@ -126,10 +127,26 @@ test('Java preserves progression, challenge identity, rewards and searchable pra
       const { options, correctOptionId } = lesson.challenge;
       assert.equal(options.filter(option => option.id === correctOptionId).length, 1);
       if (lesson.practice) {
-        assert.ok(lesson.codeExamples[0].expectedOutput);
+        if (lesson.moduleId !== 'java-mod-4') assert.ok(lesson.codeExamples[0].expectedOutput);
         assert.ok(lesson.practice.solution);
         assert.ok(searchCurriculum(lesson.practice.prompt).some(hit => hit.lessonId === lesson.id));
       }
     }
+  }
+});
+
+test('React Native guides lead from the original Java API to a complete backend challenge', () => {
+  const java = TRACKS.find(track => track.id === 'java-backend')!;
+  const integration = java.modules.at(-1)!;
+  assert.equal(java.modules[2].lessons.at(-1)?.id, 'java-projeto-diario');
+  assert.equal(integration.id, 'java-mod-4');
+  assert.equal(integration.lessons.filter(lesson => lesson.practice).length, 6);
+  assert.ok(integration.lessons.some(lesson => lesson.httpWalkthrough));
+  assert.ok(searchCurriculum('onChangeText').some(hit => hit.lessonId === 'java-rn-estado'));
+  const examples = java.lessons.flatMap(lesson => lesson.codeExamples);
+  assert.equal(new Set(examples.map(example => example.id)).size, examples.length);
+  const files = integration.lessons.at(-1)!.codeExamples.map(example => example.title);
+  for (const file of ['pom.xml', 'DiarioApplication.java', 'ApiTest.java', 'SessoesController.java', 'application.properties']) {
+    assert.ok(files.some(path => path.endsWith(file)), file);
   }
 });

@@ -1,3 +1,4 @@
+import { extraJavaExample } from './javaExamples.ts';
 import { jdbcExample, mavenSetup } from './javaProject.ts';
 import type { CodeExample, Lesson } from '../../types/domain.ts';
 import type { LessonPrimer } from '../primers.ts';
@@ -65,7 +66,7 @@ function lab(level: 1 | 2 | 3, data: Lab): Lesson {
       id: id + '-main', title: 'Main.java', language: 'java', code,
       description: 'Salve em Main.java e execute java Main.java no terminal da pasta.',
       expectedOutput: data.output,
-    }, ...(data.extraExamples ?? [])],
+    }, ...extraJavaExample(data.slug), ...(data.extraExamples ?? [])],
     practice: { prompt: data.exercise, solution: data.solution },
     proTips: [],
     officialDocs: [{

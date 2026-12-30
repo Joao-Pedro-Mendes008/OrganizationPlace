@@ -49,7 +49,7 @@ export const projectPrimer: LessonPrimer = {
 
 export const javaProject: Lesson = {
   id: 'java-projeto-diario', moduleId: 'java-mod-3', trackId: 'java-backend', order: 0,
-  title: 'Projeto final • diário de estudos com Spring Boot, JPA e MockMvc',
+  title: 'Projeto base • diário de estudos com Spring Boot, JPA e MockMvc',
   category: 'Implementação & Frameworks', estimatedMinutes: 90, expReward: 120,
   summary: 'Construa e teste uma API local que registra minutos, rejeita valores fora do intervalo e lista sessões persistidas em H2.',
   deepDiveSections: [
@@ -71,7 +71,7 @@ export const javaProject: Lesson = {
     },
     {
       heading: 'Critérios para concluir',
-      content: 'Aceite 1 e 999, rejeite 0 e 1000 e confira que um POST inválido não muda a lista. Adicione um campo curso obrigatório com @NotBlank, atualize entidade, construtor, entrada, saída e testes. Depois implemente GET /sessoes/{id} com findById, transformando o Optional em uma resposta 200 ou 404.',
+      content: 'Aceite 1 e 999, rejeite 0 e 1000 e confira que um POST inválido não muda a lista. Guarde a versão original para o módulo de React Native. Em uma cópia, adicione um campo curso obrigatório com @NotBlank, atualize entidade, construtor, entrada, saída e testes. Depois implemente GET /sessoes/{id} com findById, transformando o Optional em uma resposta 200 ou 404.',
       keyTakeaways: [
         'Teste um identificador inexistente e uma disciplina com apenas espaços. A lista deve manter somente os registros válidos.',
         'Antes de publicar, separe sessões por usuário autenticado, aplique autorização também nas consultas, crie migrações e adicione paginação.',

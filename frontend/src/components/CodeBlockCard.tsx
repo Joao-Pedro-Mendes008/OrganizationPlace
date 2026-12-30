@@ -6,6 +6,7 @@ import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 
 export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { example: CodeExample }) {
   const { palette } = useThemeAndA11y();
+  const [expanded, setExpanded] = useState(!example.hideSolution);
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -17,6 +18,21 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
       }
     } catch {}
   };
+
+  if (!expanded) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: false }}
+        onPress={() => setExpanded(true)}
+        style={{ gap: 8, padding: 14, borderRadius: 8, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.bg }}
+      >
+        <Text style={{ fontWeight: '700', color: palette.text }}>{example.title}</Text>
+        <Text style={{ lineHeight: 21, color: palette.muted }}>{example.description}</Text>
+        <Text style={{ color: palette.accent, fontWeight: '700' }}>Ver implementação</Text>
+      </Pressable>
+    );
+  }
 
   return (
     <View
@@ -99,6 +115,13 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
         </Pressable>
       </View>
 
+      {example.hideSolution && (
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: true }}
+          onPress={() => setExpanded(false)} style={{ padding: 12 }}>
+          <Text style={{ color: palette.accent, fontWeight: '700' }}>Ocultar implementação</Text>
+        </Pressable>
+      )}
+
       {/* Monospace Dark Code Canvas (component-specific dark surface per Modern Web Guidance) */}
       <ScrollView
         horizontal
@@ -138,7 +161,9 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
           <ShieldAlert size={16} color={palette.warning} style={{ marginTop: 2 }} aria-hidden="true" />
         )}
         <Text style={{ color: palette.text, fontSize: 12.5, lineHeight: 18, flex: 1 }}>
-          {example.expectedOutput !== undefined ? 'Saída esperada: ' + example.expectedOutput : example.securityTip}
+          {example.expectedOutput !== undefined && 'Saída esperada: ' + example.expectedOutput}
+          {example.expectedOutput !== undefined && example.securityTip && '\n\n'}
+          {example.securityTip}
         </Text>
       </View>
     </View>

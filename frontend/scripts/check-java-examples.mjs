@@ -7,16 +7,16 @@ import { javaTrack } from '../src/data/tracks/javaTrack.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'java-track-'));
 try {
-  const labs = javaTrack.lessons.filter(lesson => lesson.practice);
+  const labs = javaTrack.lessons.flatMap(lesson => lesson.codeExamples)
+    .filter(example => example.language === 'java' && example.expectedOutput !== undefined);
   assert.ok(labs.length > 0);
-  for (const lesson of labs) {
-    const example = lesson.codeExamples[0];
+  for (const example of labs) {
     writeFileSync(join(dir, 'Main.java'), example.code);
     const output = execFileSync('java', ['--source', '21', 'Main.java'], {
       cwd: dir, encoding: 'utf8', timeout: 15000,
     });
-    assert.equal(output.trim(), example.expectedOutput, lesson.id);
-    console.log('OK', lesson.id);
+    assert.equal(output.trim().replaceAll('\r\n', '\n'), example.expectedOutput, example.id);
+    console.log('OK', example.id);
   }
 } finally {
   rmSync(dir, { recursive: true, force: true });
