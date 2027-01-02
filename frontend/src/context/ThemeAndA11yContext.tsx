@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react';
 
 export type ThemeMode = 'dark' | 'light';
 export type FontScaleOption = 1 | 1.12 | 1.25;
@@ -123,8 +123,7 @@ export function ThemeAndA11yProvider({ children }: { children: React.ReactNode }
 
   const [reducedMotion, setReducedMotionState] = useState<boolean>(() => {
     try {
-      if (localStorage.getItem('orgplace_rm') === '1') return true;
-      return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      return localStorage.getItem('orgplace_rm') === '1';
     } catch {
       return false;
     }
@@ -138,7 +137,7 @@ export function ThemeAndA11yProvider({ children }: { children: React.ReactNode }
     }
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
