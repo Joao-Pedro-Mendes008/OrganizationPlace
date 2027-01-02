@@ -4,6 +4,7 @@ import {
   BookOpen,
   Braces,
   ChartNoAxesCombined,
+  ChevronDown,
   Columns3,
   MessagesSquare,
   Palette,
@@ -148,8 +149,31 @@ const features = [
   ],
 ] as const;
 export function Landing() {
+  const wrapper = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const page = wrapper.current;
+    const scroller = page?.closest('.welcome');
+    if (!page || !scroller || !('IntersectionObserver' in window)) return;
+
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.target === page.querySelector('header')) {
+          page.classList.toggle('op-scrolled', entry.intersectionRatio < .7);
+        } else if (entry.isIntersecting) {
+          entry.target.classList.add('op-revealed');
+          observer.unobserve(entry.target);
+        }
+      }
+    }, { root: scroller, threshold: [0, .7] });
+
+    page.classList.add('op-ready');
+    page.querySelectorAll('header, .op-section-title, .op-features article').forEach(el => observer.observe(el));
+    if (location.hash === '#recursos') page.querySelector('#recursos')?.scrollIntoView({ behavior: 'instant' });
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="op-wrap">
+    <div className="op-wrap" ref={wrapper}>
       <header>
         <Brand />
         <nav aria-label="Navegação principal">
@@ -161,28 +185,35 @@ export function Landing() {
         </nav>
       </header>
       <main id="main-study-content" tabIndex={-1}>
-        <section className="op-hero">
-          <div>
-            <small>5 trilhas &nbsp; / &nbsp; 86 aulas</small>
-            <h1>
-              Aprenda a programar. <em>Crie em equipe.</em>
-            </h1>
-            <p>
-              Do primeiro programa ao projeto em grupo, estude com exemplos explicados, pratique com desafios
-              e organize as entregas com seus colegas.
-            </p>
-            <nav aria-label="Acesso à plataforma">
-              <a className="op-action" href="/cadastro">
-                Criar minha conta <ArrowRight size={18} />
-              </a>
-              <a href="/login">Já tenho conta</a>
-            </nav>
+        <div className="op-opening">
+          <section className="op-hero">
+            <div>
+              <small>5 trilhas &nbsp; / &nbsp; 86 aulas</small>
+              <h1>
+                Aprenda a programar. <em>Crie em equipe.</em>
+              </h1>
+              <p>
+                Do primeiro programa ao projeto em grupo, estude com exemplos explicados, pratique com desafios
+                e organize as entregas com seus colegas.
+              </p>
+              <nav aria-label="Acesso à plataforma">
+                <a className="op-action" href="/cadastro">
+                  Criar minha conta <ArrowRight size={18} />
+                </a>
+                <a href="/login">Já tenho conta</a>
+              </nav>
+            </div>
+            <Books />
+          </section>
+          <a className="op-scroll-cue" href="#recursos" aria-label="Ver como você vai estudar">
+            <ChevronDown size={30} strokeWidth={1.8} aria-hidden />
+          </a>
+        </div>
+        <section id="recursos" tabIndex={-1} aria-labelledby="op-study-title">
+          <div className="op-section-title">
+            <small>Dentro do OrganizationPlace</small>
+            <h2 id="op-study-title">Como você vai estudar</h2>
           </div>
-          <Books />
-        </section>
-        <section id="recursos" tabIndex={-1}>
-          <small>Dentro do OrganizationPlace</small>
-          <h2>Como você vai estudar</h2>
           <div className="op-features">
             {features.map(([Icon, title, description]) => (
               <article key={title}>

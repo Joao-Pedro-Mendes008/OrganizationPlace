@@ -382,13 +382,7 @@
     .op-action svg { transition: transform .2s ease; }
     .op-action:is(:hover,:focus-visible) svg { transform: translateX(4px); }
   }
-  @supports (animation-timeline: view()) {
-    html:not(.a11y-reduced-motion) .op-features article {
-      animation: op-intro linear backwards;
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
-    }
-  }
+
 }
 @media (max-width: 760px) {
   .op-wrap { width: min(92%, 590px); }
@@ -411,4 +405,96 @@
   .op-wrap header nav { margin-left: auto; gap: 18px; }
   .op-hero nav { flex-direction: column; align-items: stretch; gap: 4px; }
   .op-hero nav a { justify-content: center; }
+}
+
+/* Keep the next section below the fold, even on tall displays. */
+.op-opening {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 85px);
+}
+.op-opening .op-hero {
+  flex: 1;
+  padding-block: clamp(24px, 4vh, 64px);
+}
+.op-wrap .op-scroll-cue {
+  position: sticky;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: max(16px, env(safe-area-inset-bottom));
+  border-radius: 50%;
+  background: var(--op-bg);
+  color: var(--op-accent);
+}
+.op-scroll-cue:is(:hover, :focus-visible) { background: var(--op-elevated); }
+.op-scrolled .op-scroll-cue:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.op-section-title { --op-delay: 0ms; }
+.op-features article { --op-delay: 60ms; }
+.op-features article:nth-child(2n) { --op-delay: 130ms; }
+@media (min-width: 981px) {
+  .op-features article:nth-child(4n+3) { --op-delay: 200ms; }
+  .op-features article:nth-child(4n) { --op-delay: 270ms; }
+}
+@media (max-width: 760px) {
+  .op-opening { min-height: calc(100dvh - 72px); }
+  .op-opening .op-hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    padding-block: 16px 8px;
+  }
+  .op-opening .op-books {
+    width: min(90%, clamp(200px, 37svh, 380px));
+    margin: 0 auto;
+  }
+}
+@media (max-width: 510px) {
+  .op-features article { --op-delay: 0ms; }
+}
+@keyframes op-nudge {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(7px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.a11y-reduced-motion) .welcome:has(.op-opening) { scroll-behavior: smooth; }
+  html:not(.a11y-reduced-motion) .op-scroll-cue {
+    transition: opacity .22s, visibility .22s, background-color .2s;
+  }
+  html:not(.a11y-reduced-motion) .op-scroll-cue svg {
+    animation: op-nudge 1.4s .75s ease-in-out 3;
+  }
+  html:not(.a11y-reduced-motion) .op-ready :is(.op-section-title, .op-features article) {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity .55s ease-out var(--op-delay), transform .68s cubic-bezier(.2,.75,.25,1) var(--op-delay);
+  }
+  html:not(.a11y-reduced-motion) .op-ready :is(.op-section-title, .op-features article).op-revealed {
+    opacity: 1;
+    transform: none;
+  }
+  html:not(.a11y-reduced-motion) .op-features article.op-revealed svg {
+    animation: op-intro .5s ease-out var(--op-delay) backwards;
+  }
+}
+
+/* Keep the cue beside the actions when the books extend below a short screen. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .op-wrap .op-scroll-cue { align-self: flex-end; }
+  .op-opening .op-hero nav { padding-right: 54px; row-gap: 4px; }
+  .op-opening .op-hero h1 { font-size: clamp(2rem, 10vw, 3.25rem); }
+  .op-opening .op-hero p { font-size: .93rem; }
+  .op-wrap header { padding-block: 6px; }
+  .op-opening { min-height: calc(100dvh - 56px); }
+}
+@media (min-width: 761px) and (max-height: 590px) {
+  .op-wrap .op-scroll-cue { align-self: flex-end; }
 }
