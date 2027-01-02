@@ -179,9 +179,9 @@ export function Landing() {
       page.style.setProperty('--op-return-top', cueTop + 'px');
       // Layout offsets ignore the animated translation. Stagger columns by scroll distance.
       ranges = elements.map(element => {
-        const stagger = 64 * element.offsetLeft / page.clientWidth;
+        const stagger = Math.min(128, height * .16) * element.offsetLeft / page.clientWidth;
         const start = element.offsetTop - height + stagger;
-        const distance = Math.max(1, Math.min(height * .32, 230, end - start));
+        const distance = Math.max(1, Math.min(height * .42, 320, end - start));
         return { element, start, distance };
       });
       cancelAnimationFrame(frame);

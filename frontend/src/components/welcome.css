@@ -115,7 +115,7 @@
   height: auto;
 }
 #recursos {
-  padding: 48px 0;
+  padding: 48px 0 clamp(104px, 16svh, 168px);
   border-block: 1px solid var(--op-border);
 }
 .op-wrap h2 {
@@ -465,7 +465,12 @@ html:not(.a11y-reduced-motion) :is(.op-opening, .op-at-end) > .op-scroll-cue svg
 }
 html:not(.a11y-reduced-motion) :is(.op-section-title, .op-features article) {
   opacity: var(--op-progress, 1);
-  transform: translateY(calc(32px * (1 - var(--op-progress, 1))));
+  transform: translateY(calc(64px * (1 - var(--op-progress, 1))));
+  transition: opacity .14s ease-out, transform .18s ease-out;
+}
+html:not(.a11y-reduced-motion) .op-features article > svg {
+  transform: scale(calc(.72 + .28 * var(--op-progress, 1)));
+  transition: transform .18s ease-out;
 }
 
 /* Keep the cue beside the actions when the books extend below a short screen. */
