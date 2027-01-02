@@ -150,31 +150,61 @@ const features = [
 ] as const;
 export function Landing() {
   const wrapper = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const page = wrapper.current;
     const scroller = page?.closest('.welcome');
-    if (!page || !scroller || !('IntersectionObserver' in window)) return;
+    if (!page || !scroller) return;
 
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.target === page.querySelector('header')) {
-          page.classList.toggle('op-scrolled', entry.intersectionRatio < .7);
-        } else if (entry.isIntersecting) {
-          entry.target.classList.add('op-revealed');
-          observer.unobserve(entry.target);
-        }
+    const elements = Array.from(page.querySelectorAll<HTMLElement>('.op-section-title, .op-features article'));
+    let frame = 0;
+    let ranges: { element: HTMLElement; start: number; distance: number }[] = [];
+    const update = () => {
+      frame = 0;
+      const top = scroller.scrollTop;
+      page.classList.toggle('op-scrolled', top > 24);
+      page.classList.toggle('op-at-end', scroller.scrollHeight - scroller.clientHeight - top <= 2);
+      for (const { element, start, distance } of ranges) {
+        const t = Math.max(0, Math.min(1, (top - start) / distance));
+        const progress = t * t * (3 - 2 * t);
+        element.style.setProperty('--op-progress', String(progress));
       }
-    }, { root: scroller, threshold: [0, .7] });
-
-    page.classList.add('op-ready');
-    page.querySelectorAll('header, .op-section-title, .op-features article').forEach(el => observer.observe(el));
+    };
+    const measure = () => {
+      const height = scroller.clientHeight;
+      const end = scroller.scrollHeight - height;
+      // On short screens the top edge can cut through a paragraph. Align the
+      // return cue with the next row of icons, leaving the copy unobstructed.
+      const nextRow = elements.slice(1).find(el => el.offsetTop >= end + 12);
+      const cueTop = elements[0].offsetTop - end < 60 && nextRow ? nextRow.offsetTop - end - 12 : 12;
+      page.style.setProperty('--op-return-top', cueTop + 'px');
+      // Layout offsets ignore the animated translation. Stagger columns by scroll distance.
+      ranges = elements.map(element => {
+        const stagger = 64 * element.offsetLeft / page.clientWidth;
+        const start = element.offsetTop - height + stagger;
+        const distance = Math.max(1, Math.min(height * .32, 230, end - start));
+        return { element, start, distance };
+      });
+      cancelAnimationFrame(frame);
+      update();
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
     if (location.hash === '#recursos') page.querySelector('#recursos')?.scrollIntoView({ behavior: 'instant' });
-    return () => observer.disconnect();
+    measure();
+    const resize = new ResizeObserver(measure);
+    [page, scroller, ...elements].forEach(el => resize.observe(el));
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      scroller.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   return (
     <div className="op-wrap" ref={wrapper}>
-      <header>
+      <header id="inicio" tabIndex={-1}>
         <Brand />
         <nav aria-label="Navegação principal">
           <a href="#recursos">Recursos</a>
@@ -229,6 +259,9 @@ export function Landing() {
         <Brand />
         <a href="/login">Entrar na plataforma →</a>
       </footer>
+      <a className="op-scroll-cue op-scroll-up" href="#inicio" aria-label="Voltar ao início">
+        <ChevronDown size={30} strokeWidth={1.8} aria-hidden />
+      </a>
     </div>
   );
 }

@@ -8,6 +8,7 @@
     sans-serif;
 }
 .op-wrap {
+  position: relative;
   width: min(1160px, 90%);
   margin: auto;
 }
@@ -431,17 +432,19 @@
   color: var(--op-accent);
 }
 .op-scroll-cue:is(:hover, :focus-visible) { background: var(--op-elevated); }
-.op-scrolled .op-scroll-cue:not(:focus-visible) {
+.op-wrap .op-scroll-up {
+  position: fixed;
+  top: max(var(--op-return-top, 12px), env(safe-area-inset-top));
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%) rotate(180deg);
+  z-index: 1;
+}
+.op-scrolled .op-opening .op-scroll-cue,
+.op-wrap:not(.op-at-end) .op-scroll-up {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
-}
-.op-section-title { --op-delay: 0ms; }
-.op-features article { --op-delay: 60ms; }
-.op-features article:nth-child(2n) { --op-delay: 130ms; }
-@media (min-width: 981px) {
-  .op-features article:nth-child(4n+3) { --op-delay: 200ms; }
-  .op-features article:nth-child(4n) { --op-delay: 270ms; }
 }
 @media (max-width: 760px) {
   .op-opening { min-height: calc(100dvh - 72px); }
@@ -457,9 +460,6 @@
     margin: 0 auto;
   }
 }
-@media (max-width: 510px) {
-  .op-features article { --op-delay: 0ms; }
-}
 @keyframes op-nudge {
   0%, 60%, 100% { transform: translateY(0); }
   30% { transform: translateY(7px); }
@@ -469,20 +469,12 @@
   html:not(.a11y-reduced-motion) .op-scroll-cue {
     transition: opacity .22s, visibility .22s, background-color .2s;
   }
-  html:not(.a11y-reduced-motion) .op-scroll-cue svg {
+  html:not(.a11y-reduced-motion) :is(.op-opening, .op-at-end) > .op-scroll-cue svg {
     animation: op-nudge 1.4s .75s ease-in-out 3;
   }
-  html:not(.a11y-reduced-motion) .op-ready :is(.op-section-title, .op-features article) {
-    opacity: 0;
-    transform: translateY(26px);
-    transition: opacity .55s ease-out var(--op-delay), transform .68s cubic-bezier(.2,.75,.25,1) var(--op-delay);
-  }
-  html:not(.a11y-reduced-motion) .op-ready :is(.op-section-title, .op-features article).op-revealed {
-    opacity: 1;
-    transform: none;
-  }
-  html:not(.a11y-reduced-motion) .op-features article.op-revealed svg {
-    animation: op-intro .5s ease-out var(--op-delay) backwards;
+  html:not(.a11y-reduced-motion) :is(.op-section-title, .op-features article) {
+    opacity: var(--op-progress, 1);
+    transform: translateY(calc(32px * (1 - var(--op-progress, 1))));
   }
 }
 
