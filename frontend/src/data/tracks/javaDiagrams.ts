@@ -56,7 +56,7 @@ draw(
 
 draw(
   'pacotes',
-  { sectionHeading: 'Como funciona' },
+  { sectionHeading: 'Como gerar e executar curso.jar' },
   'A árvore de arquivos do pacote curso',
   step(
     'Pasta de origem',

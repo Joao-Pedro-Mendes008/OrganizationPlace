@@ -68,7 +68,7 @@ export function DashboardView({ onOpenTrackLesson, onOpenShop, onOpenChat, onOpe
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <Text accessibilityRole="header" style={{ ...heading, fontSize: small ? 22 : 30, letterSpacing: -0.8 }}>Meus estudos</Text>
         <Pressable onPress={onOpenShop} accessibilityRole="button" accessibilityLabel="Abrir personalização do perfil"
-          style={{ ...panel, borderRadius: 7, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+          style={{ ...panel, minHeight: 44, borderRadius: 7, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
           <ShoppingBag size={15} color={palette.muted} />
           <Text style={{ color: palette.text, fontSize: 13, fontWeight: '500' }}>Loja{small ? '' : ' de perfil'}</Text>
         </Pressable>
@@ -90,7 +90,7 @@ export function DashboardView({ onOpenTrackLesson, onOpenShop, onOpenChat, onOpe
             </View>
             <Pressable accessibilityRole="button" onPress={() => onOpenTrackLesson(current.id, lesson.id)}
               style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10,
-                paddingHorizontal: 15, backgroundColor: palette.accent, borderRadius: 7, marginTop: 5 }}>
+                minHeight: 44, paddingHorizontal: 15, backgroundColor: palette.accent, borderRadius: 7, marginTop: 5 }}>
               <Text style={{ fontSize: 14, fontWeight: '600', color: palette.bg }}>
                 {!current.next ? 'Revisar aulas' : recent ? 'Continuar estudos' : 'Começar aula'}
               </Text>

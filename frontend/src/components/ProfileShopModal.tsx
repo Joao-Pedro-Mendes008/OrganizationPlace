@@ -1,8 +1,9 @@
 import { Cover, FramedAvatar, Medal } from './RewardArt';
+import '@fontsource-variable/source-sans-3';
 import './shop.css';
 import { IdentityEditor } from './IdentityEditor';
 import React, { useState } from 'react';
-import { Check, X, CodeXml, Database, Network, ShieldCheck, GraduationCap } from 'lucide-react';
+import { Check, X, Pencil, CodeXml, Database, Network, ShieldCheck, GraduationCap } from 'lucide-react';
 import { SHOP_CATALOG } from '../data/shopCatalog';
 import type { ShopCategory, ShopItem } from '../types/domain';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
@@ -33,20 +34,19 @@ const titleIcons = {
   'title-initiate': GraduationCap,
 };
 
-function Artwork({ item }: { item: ShopItem }) {
+function Artwork({ item, initials }: { item: ShopItem; initials: string }) {
   switch (item.category) {
     case 'frame':
-      return <FramedAvatar frame={item.id} size={78} initials="OP" />;
+      return <FramedAvatar frame={item.id} size={64} initials={initials} />;
     case 'badge':
-      return <Medal badge={item.id} size={54} />;
+      return <Medal badge={item.id} size={46} />;
     case 'banner':
       return <Cover banner={item.id} />;
     case 'title': {
       const Icon = titleIcons[item.id as keyof typeof titleIcons] ?? CodeXml;
       return (
         <span className="shop-title">
-          <Icon size={24} />
-          {item.previewToken}
+          <Icon size={30} strokeWidth={1.6} />
         </span>
       );
     }
@@ -62,7 +62,13 @@ function Shop({ onClose, onOpenAuth }: ProfileShopModalProps) {
   const { progress, buyShopItem, equipShopItem } = useStudy();
   const { user, identity, chatInviteCode } = useAuth();
   const [filter, setFilter] = useState<'all' | ShopCategory>('frame');
+  const items = SHOP_CATALOG.filter(item => filter === 'all' || item.category === filter);
   const [selected, select] = useState<ShopItem>();
+  const selectedCard = React.useRef<HTMLButtonElement>(null);
+  React.useLayoutEffect(() => {
+    // Opening the mobile preview reduces the list height. Keep the chosen row in sight.
+    selectedCard.current?.scrollIntoView({ block: 'nearest' });
+  }, [selected]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
@@ -115,8 +121,8 @@ function Shop({ onClose, onOpenAuth }: ProfileShopModalProps) {
     <AccessibleDialog visible ariaLabel="Perfil e personalização" maxWidth={940} onClose={onClose}>
       <div className="shop" style={style}>
         <div className="shop-bar">
-          <strong>Loja de perfil</strong>
-          <b>{progress.availableExp.toLocaleString('pt-BR')} EXP</b>
+          <h2>Loja de perfil</h2>
+          <b aria-label={`Saldo de ${progress.availableExp} EXP`}>{progress.availableExp.toLocaleString('pt-BR')} EXP</b>
           <button aria-label="Fechar janela de perfil e loja" onClick={onClose}>
             <X size={19} />
           </button>
@@ -150,7 +156,7 @@ function Shop({ onClose, onOpenAuth }: ProfileShopModalProps) {
                   <div className="shop-rank">{title}</div>
                   <div>
                     Nível {computeLevelInfo(progress.totalExp).level}
-                    {user && chatInviteCode && ' · Convite ' + chatInviteCode}
+                    {user && chatInviteCode && <span className="shop-invite"> · Convite {chatInviteCode}</span>}
                   </div>
                   {user ? (
                     identity.ready && (
@@ -161,7 +167,7 @@ function Shop({ onClose, onOpenAuth }: ProfileShopModalProps) {
                           setEditing(true);
                         }}
                       >
-                        Editar perfil
+                        <Pencil size={14} aria-hidden /> Editar perfil
                       </button>
                     )
                   ) : (
@@ -169,37 +175,44 @@ function Shop({ onClose, onOpenAuth }: ProfileShopModalProps) {
                   )}
                 </div>
               </div>
-              <div className="shop-detail" aria-live="polite">
-                {selected ? (
-                  <>
-                    <div className="shop-detail-head">
-                      <b>{active(selected) ? 'Equipado' : 'Prévia'}</b>
-                      <button disabled={busy} onClick={() => choose()} aria-label="Fechar prévia">
-                        <X size={16} />
-                      </button>
-                    </div>
-                    <strong>{selected.name}</strong>
-                    <p>{selected.description}</p>
-                    {!active(selected) && (
-                      <button className="shop-action" disabled={busy || missing > 0} onClick={confirm}>
-                        {busy
-                          ? 'Salvando…'
-                          : missing > 0
-                            ? 'Faltam ' + missing + ' EXP'
-                            : owns(selected)
-                              ? 'Equipar'
-                              : 'Resgatar e equipar · ' + selected.costExp + ' EXP'}
-                      </button>
-                    )}
-                    {error && <p role="alert">{error}</p>}
-                  </>
-                ) : (
-                  <p>Selecione um item para ver como fica no seu perfil.</p>
-                )}
-              </div>
             </section>
+            <div className="shop-detail" aria-live="polite">
+              {selected ? (
+                <>
+                  <div className="shop-detail-head">
+                    <b>{active(selected) ? 'Equipado' : 'Prévia'}</b>
+                    <button disabled={busy} onClick={() => { selectedCard.current?.focus(); choose(); }} aria-label="Fechar prévia">
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <strong>{selected.name}</strong>
+                  <p>{selected.description}</p>
+                  {!active(selected) && (
+                    <button className="shop-action" disabled={busy || missing > 0} onClick={confirm}>
+                      {busy
+                        ? 'Salvando…'
+                        : missing > 0
+                          ? 'Faltam ' + missing + ' EXP'
+                          : owns(selected)
+                            ? 'Equipar'
+                            : 'Resgatar e equipar · ' + selected.costExp + ' EXP'}
+                    </button>
+                  )}
+                  {error && <p role="alert">{error}</p>}
+                </>
+              ) : (
+                <p>Selecione um item para ver como fica no seu perfil.</p>
+              )}
+            </div>
             <section className="shop-catalog" aria-label="Catálogo">
-              <div className="shop-filters">
+              <div className="shop-filters" role="group" aria-label="Categoria">
+                <select aria-label="Categoria de itens" value={filter} disabled={busy}
+                  onChange={event => {
+                    setFilter(event.target.value as typeof filter);
+                    choose();
+                  }}>
+                  {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
                 {CATEGORIES.map((c) => (
                   <button
                     key={c.id}
@@ -213,10 +226,12 @@ function Shop({ onClose, onOpenAuth }: ProfileShopModalProps) {
                     {c.label}
                   </button>
                 ))}
+                <span>{items.length} itens</span>
               </div>
               <div className="shop-grid" key={filter}>
-                {SHOP_CATALOG.filter((item) => filter === 'all' || item.category === filter).map((item) => (
+                {items.map((item) => (
                   <button
+                    ref={selected === item ? selectedCard : undefined}
                     className="shop-card"
                     key={item.id}
                     disabled={busy}
@@ -224,10 +239,10 @@ function Shop({ onClose, onOpenAuth }: ProfileShopModalProps) {
                     onClick={() => choose(selected === item ? undefined : item)}
                   >
                     <span className="shop-art" aria-hidden>
-                      <Artwork item={item} />
+                      <Artwork item={item} initials={initials} />
                     </span>
                     <strong>{item.name}</strong>
-                    <span className="shop-cost">
+                    <span className="shop-cost" data-owned={owns(item)}>
                       {active(item) ? (
                         <>
                           <Check size={14} /> Equipado
@@ -235,7 +250,7 @@ function Shop({ onClose, onOpenAuth }: ProfileShopModalProps) {
                       ) : owns(item) ? (
                         'Na coleção'
                       ) : (
-                        item.costExp + ' EXP'
+                        item.costExp.toLocaleString('pt-BR') + ' EXP'
                       )}
                     </span>
                   </button>

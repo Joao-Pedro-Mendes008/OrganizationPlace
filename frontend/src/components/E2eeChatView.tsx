@@ -1,6 +1,6 @@
 import { useIdentity } from '../context/useIdentity';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { FlatList, ScrollView, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import {
   Check,
   Copy,
@@ -385,14 +385,14 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
       >
         {/* Left Sidebar: Invite Handshake & Active E2EE Rooms */}
         {isWide || !mobileShowThread ? (
-        <View
+        <ScrollView
+          contentContainerStyle={{ padding: width < 380 ? 10 : 14, gap: 12 }}
           style={{
+            flexGrow: isWide ? 0 : 1,
             width: isWide ? 320 : '100%',
             flex: isWide ? undefined : 1,
             borderRightWidth: isWide ? 1 : 0,
             borderColor: palette.border,
-            padding: 14,
-            gap: 12,
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -453,7 +453,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                 </View>
               </>
             ) : user ? (
-              <Text style={{ color: palette.muted, fontSize: 12 }}>Aguardando conexão para compartilhar o convite.</Text>
+              <Text style={{ color: palette.muted, fontSize: 14 }}>Aguardando conexão para compartilhar o convite.</Text>
             ) : (
               <Pressable accessibilityRole="button" onPress={onOpenAuth}>
                 <Text style={{ color: palette.accent, fontSize: 11.5, fontWeight: '600', marginTop: 2 }}>
@@ -473,8 +473,8 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
               placeholderTextColor={palette.muted}
               accessibilityLabel="Inserir código de convite de colega"
               style={{
-                flex: 1,
-                height: 36,
+                flex: 1, minWidth: 0,
+                height: isWide ? 36 : 44,
                 paddingHorizontal: 10,
                 borderRadius: 6,
                 backgroundColor: palette.bg,
@@ -491,7 +491,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
               onPress={handleAcceptInvite}
               style={{
                 paddingHorizontal: 12,
-                height: 36,
+                height: isWide ? 36 : 44,
                 borderRadius: 6,
                 backgroundColor: '#23634e',
                 alignItems: 'center',
@@ -500,8 +500,8 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                 gap: 5,
               }}
             >
-              <UserPlus size={14} color="#ffffff" aria-hidden="true" />
-              <Text style={{ color: '#ffffff', fontSize: 12.5, fontWeight: '600' }}>Conectar</Text>
+              <UserPlus size={20} color="#ffffff" aria-hidden="true" />
+              {width >= 420 && <Text style={{ color: '#ffffff', fontSize: 12.5, fontWeight: '600' }}>Conectar</Text>}
             </Pressable>
           </View>
 
@@ -509,7 +509,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
             accessibilityRole="button"
             onPress={startInternationalDemoPeer}
             style={{
-              paddingVertical: 8,
+              minHeight: 44,
               paddingHorizontal: 10,
               borderRadius: 6,
               backgroundColor: palette.elevated,
@@ -528,7 +528,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
           </Pressable>
 
           {statusNotice ? (
-            <Text style={{ color: palette.success, fontSize: 11.5, lineHeight: 16 }}>
+            <Text style={{ color: palette.success, fontSize: 13, lineHeight: 19 }}>
               {statusNotice}
             </Text>
           ) : null}
@@ -561,7 +561,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
               );
             })}
           </View>
-        </View>
+        </ScrollView>
         ) : null}
 
         {/* Right Chat Conversation Area */}
@@ -588,7 +588,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                   onPress={() => setMobileShowThread(false)}
                   style={{
                     paddingHorizontal: 8,
-                    paddingVertical: 6,
+                    minHeight: 44, justifyContent: 'center',
                     borderRadius: 6,
                     backgroundColor: palette.elevated,
                     borderWidth: 1,
@@ -609,11 +609,12 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
 
             <Pressable
               accessibilityRole="switch"
+              accessibilityLabel="Tradução automática"
               accessibilityState={{ checked: autoTranslate }}
               onPress={() => setAutoTranslate((v) => !v)}
               style={{
                 paddingHorizontal: 10,
-                paddingVertical: 6,
+                minHeight: 44, minWidth: 44, justifyContent: 'center',
                 borderRadius: 6,
                 backgroundColor: autoTranslate ? palette.elevated : palette.bg,
                 borderWidth: 1,
@@ -623,10 +624,10 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                 gap: 6,
               }}
             >
-              <Globe size={14} color={autoTranslate ? palette.accent : palette.muted} aria-hidden="true" />
-              <Text style={{ color: palette.text, fontSize: 12, fontWeight: '600' }}>
+              <Globe size={18} color={autoTranslate ? palette.accent : palette.muted} aria-hidden="true" />
+              {width >= 480 && <Text style={{ color: palette.text, fontSize: 12, fontWeight: '600' }}>
                 {autoTranslate ? 'Tradução ativa' : 'Traduzir'}
-              </Text>
+              </Text>}
             </Pressable>
           </View>
 
@@ -739,12 +740,12 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                 value={draftText}
                 onChangeText={setDraftText}
                 onSubmitEditing={handleSendEncryptedMessage}
-                placeholder="Escreva uma mensagem…"
+                placeholder={width < 420 ? "Mensagem…" : "Escreva uma mensagem…"}
                 placeholderTextColor={palette.muted}
                 accessibilityLabel="Mensagem criptografada de ponta a ponta"
                 style={{
-                  flex: 1,
-                  minHeight: 40,
+                  flex: 1, minWidth: 0,
+                  minHeight: 44,
                   paddingHorizontal: 12,
                   borderRadius: 6,
                   backgroundColor: palette.bg,
@@ -760,7 +761,7 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                 disabled={deviceChanged}
                 onPress={handleSendEncryptedMessage}
                 style={{
-                  height: 40,
+                  height: 44,
                   paddingHorizontal: 14,
                   borderRadius: 6,
                   backgroundColor: '#23634e',
@@ -769,8 +770,8 @@ export function E2eeChatView({ onOpenAuth }: { onOpenAuth: () => void }) {
                   gap: 6,
                 }}
               >
-                <Send size={14} color="#ffffff" aria-hidden="true" />
-                <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '600' }}>Enviar</Text>
+                <Send size={18} color="#ffffff" aria-hidden="true" />
+                {width >= 440 && <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '600' }}>Enviar</Text>}
               </Pressable>
             </View>
           ) : null}

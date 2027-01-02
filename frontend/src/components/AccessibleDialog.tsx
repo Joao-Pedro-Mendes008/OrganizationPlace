@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
 
@@ -6,6 +6,7 @@ interface AccessibleDialogProps {
   visible: boolean;
   ariaLabel: string;
   maxWidth?: number;
+  drawer?: boolean;
   onClose: () => void;
   children: React.ReactNode;
 }
@@ -19,13 +20,14 @@ export function AccessibleDialog({
   visible,
   ariaLabel,
   maxWidth = 600,
+  drawer = false,
   onClose,
   children,
 }: AccessibleDialogProps) {
   const { palette } = useThemeAndA11y();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (Platform.OS !== 'web') return;
     const el = dialogRef.current;
     if (!el) return;
@@ -38,9 +40,8 @@ export function AccessibleDialog({
           el.setAttribute('open', '');
         }
       }
-    } else if (el.open) {
-      el.close();
     }
+    return () => el.close();
   }, [visible]);
 
   if (!visible) return null;
@@ -60,12 +61,13 @@ export function AccessibleDialog({
           }
         }}
         style={{
-          width: 'calc(100% - 24px)',
+          width: drawer ? 'min(300px, 94vw)' : 'calc(100% - 24px)',
+          ...(drawer && { margin: 0, height: '100dvh' }),
           maxWidth,
-          maxHeight: '90vh',
+          maxHeight: drawer ? '100dvh' : '94dvh',
           padding: 0,
           border: `1px solid ${palette.border}`,
-          borderRadius: 10,
+          borderRadius: drawer ? 0 : 10,
           backgroundColor: palette.surface,
           color: palette.text,
           overflowY: 'auto',
@@ -100,7 +102,7 @@ export function AccessibleDialog({
           width: '100%',
           maxWidth,
           maxHeight: '90%',
-          borderRadius: 10,
+          borderRadius: drawer ? 0 : 10,
           backgroundColor: palette.surface,
           borderWidth: 1,
           borderColor: palette.border,

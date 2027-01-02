@@ -132,7 +132,7 @@ interface MobileLesson {
 
 export const mobilePrimers: Record<string, LessonPrimer> = {
   [backendChallenge.id]: {
-    analogy: 'O aplicativo é o cliente do diário. O backend decide quais alterações aceita e mantém os dados mesmo depois que a tela fecha.',
+    analogy: 'Uma biblioteca mantém um livro de registros mesmo depois de fechar o balcão. O aplicativo é o balcão. A API confere cada pedido e o banco preserva os registros para a próxima visita.',
     glossary: [
       { term: 'CRUD', meaning: 'Criar, consultar, atualizar e remover registros.' },
       { term: 'Persistência', meaning: 'Guardar informações para consultas futuras.' },
@@ -206,7 +206,7 @@ console.log(linhas.join(" / "));`, expectedOutput: '10 min / 20 min' },
     lesson({
       slug: 'tela', title: 'Sua primeira tela com React Native e Expo',
       goal: 'Monte o aplicativo em uma pasta separada e execute no navegador do computador.',
-      analogy: 'A tela é uma árvore. View agrupa os componentes filhos e Text mostra uma informação.',
+      analogy: 'Pense num quadro de avisos. Cada área agrupa recados e cada recado tem texto. Na tela, uma View organiza os elementos e um Text exibe o que se lê.',
       terms: [['Expo', 'Ferramentas para criar e executar projetos React Native.'], ['Componente', 'Função que descreve uma parte da interface.'], ['TSX', 'TypeScript com elementos de interface dentro do código.']],
       mistake: 'Editar o arquivo de uma pasta diferente daquela em que o Expo está rodando.',
       steps: [
@@ -242,7 +242,7 @@ export default function App() {
     lesson({
       slug: 'estado', title: 'Do teclado ao estado • prepare o JSON',
       goal: 'Transforme a digitação em um objeto com minutos numéricos sem enviar dados inválidos.',
-      analogy: 'O estado é o rascunho da tela. Cada alteração pede ao React que desenhe a versão atualizada.',
+      analogy: 'O placar do estádio mostra uma cópia do resultado oficial. Quando a mesa atualiza os pontos, o painel muda. O estado guarda os valores e o React recalcula o que exibir.',
       terms: [['Prop', 'Valor passado a um componente.'], ['Estado', 'Dado mantido pelo React entre renderizações.'], ['Evento', 'Aviso de uma interação como digitar ou tocar.']],
       mistake: 'Confiar no teclado numérico como validação. É possível colar outros caracteres.',
       steps: [
@@ -259,7 +259,7 @@ export default function App() {
     lesson({
       slug: 'rede', title: 'Conecte as duas portas • URL, origem e CORS',
       goal: 'Localize o servidor certo e entenda por que o navegador pode enviar OPTIONS antes do POST.',
-      analogy: 'O endereço identifica o computador, a porta escolhe o programa e o caminho indica o recurso.',
+      analogy: 'Num prédio de escritórios, você precisa da rua, da sala e do serviço desejado. Na URL, o host identifica a máquina, a porta leva ao serviço e o caminho indica o recurso.',
       terms: [['Origem', 'Combinação de protocolo, host e porta.'], ['CORS', 'Regras do navegador para ler respostas de outra origem.'], ['Preflight', 'Consulta OPTIONS que verifica permissões antes de certos pedidos.']],
       mistake: 'Usar localhost no celular esperando alcançar o computador. Cada dispositivo tem seu próprio endereço local.',
       steps: [
@@ -280,7 +280,7 @@ export default function App() {
     lesson({
       slug: 'post', title: 'POST por dentro • do fetch ao INSERT',
       goal: 'Acompanhe um cadastro de 30 minutos em cada camada e crie o cliente HTTP.',
-      analogy: 'Cada camada recebe um formato próprio. O texto JSON vira objeto Java e, depois, valores de uma linha da tabela.',
+      analogy: 'Um garçom anota o pedido, entrega a comanda à cozinha e traz o número da mesa no recibo. Aqui a comanda é o JSON com os minutos e o recibo inclui o id gerado para a sessão.',
       terms: [['Promise', 'Resultado assíncrono que pode ser resolvido ou rejeitado.'], ['DTO', 'Objeto com os campos do contrato.'], ['Serialização', 'Conversão entre um objeto e uma representação transmissível.']],
       mistake: 'Esperar que fetch lance exceção para todo 400 ou 500. Uma resposta HTTP de erro também resolve a Promise.',
       steps: [
@@ -315,7 +315,7 @@ export default function App() {
     lesson({
       slug: 'diagnostico', title: 'Diagnóstico • descubra onde a conversa parou',
       goal: 'Diferencie falhas de conexão, validação, leitura da resposta e atualização da tela.',
-      analogy: 'A última etapa que deixou uma evidência indica onde começar a investigar.',
+      analogy: 'Ao rastrear uma encomenda, procure a última confirmação. Se a API enviou um status, o pedido chegou a um servidor. Se a tela continua vazia, confira o corpo recebido e como o aplicativo o interpretou.',
       terms: [['Timeout', 'Prazo máximo escolhido para a espera.'], ['Status', 'Código numérico enviado pelo servidor HTTP.'], ['Idempotência', 'Repetir uma operação mantém o mesmo efeito pretendido no servidor.']],
       mistake: 'Repetir POST automaticamente após uma queda pode cadastrar a sessão duas vezes.',
       steps: [

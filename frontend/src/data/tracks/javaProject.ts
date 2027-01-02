@@ -38,7 +38,7 @@ class BancoTest {
 };
 
 export const projectPrimer: LessonPrimer = {
-  analogy: 'O diário do terminal agora recebe sessões pela rede. Cada registro passa pela validação antes de chegar ao banco.',
+  analogy: 'Na recepção de uma academia, você entrega uma ficha com o tempo de treino. O atendente confere, registra e devolve o número do protocolo. A API usa esse número, o id, para localizar a sessão depois.',
   glossary: [
     { term: 'DTO', meaning: 'Objeto que define os dados expostos no contrato da API.' },
     { term: 'H2', meaning: 'Banco relacional que pode rodar na memória da aplicação.' },

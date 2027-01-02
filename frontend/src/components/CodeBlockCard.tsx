@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useWindowDimensions, Pressable, Text, View } from 'react-native';
 import { Check, Copy, TerminalSquare } from 'lucide-react';
 import type { CodeExample } from '../types/domain';
 import { useThemeAndA11y } from '../context/ThemeAndA11yContext';
@@ -38,9 +38,11 @@ function GuidedReading({ code, guide }: { code: string; guide: NonNullable<CodeE
 }
 
 export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { example: CodeExample }) {
-  const { palette } = useThemeAndA11y();
+  const { palette, fontScale } = useThemeAndA11y();
+  const compact = useWindowDimensions().width < 480;
   const [expanded, setExpanded] = useState(!example.hideSolution);
   const [explaining, setExplaining] = useState(false);
+  const [wrap, setWrap] = useState(compact);
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -96,7 +98,7 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
         }}
       >
         <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flexDirection: compact ? 'column' : 'row', alignItems: compact ? 'flex-start' : 'center', gap: 8 }}>
             <View
               style={{
                 paddingHorizontal: 6,
@@ -111,7 +113,7 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
                 {example.language}
               </Text>
             </View>
-            <Text style={{ color: palette.text, fontSize: 13.5, fontWeight: '600', flex: 1 }}>
+            <Text style={{ color: palette.text, fontSize: 13.5, fontWeight: '600', flex: compact ? undefined : 1, maxWidth: '100%' }}>
               {example.title}
             </Text>
           </View>
@@ -131,7 +133,7 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
             borderWidth: 1,
             borderColor: palette.border,
             backgroundColor: palette.surface,
-            minHeight: 32,
+            minHeight: compact ? 44 : 36,
           }}
         >
           {copied ? (
@@ -156,29 +158,17 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
         </Pressable>
       )}
 
-      <ScrollView
-        horizontal
-        style={{ backgroundColor: '#0d1117' }}
-        contentContainerStyle={{ padding: 14, minWidth: '100%' }}
-      >
-        {example.lineGuide && (
-          <Text accessible={false} aria-hidden style={{ color: '#a2aeb8', fontFamily: 'monospace',
-            fontSize: 12.8, lineHeight: 20, textAlign: 'right', marginRight: 14, userSelect: 'none' }}>
-            {example.code.split('\n').map((_, i) => i + 1).join('\n')}
-          </Text>
-        )}
-        <Text
-          selectable
-          style={{
-            fontFamily: 'monospace',
-            color: '#e6edf3',
-            fontSize: 12.8,
-            lineHeight: 20,
-          }}
-        >
-          {example.code}
-        </Text>
-      </ScrollView>
+      <div className="source-panel">
+        <label>
+          <input type="checkbox" checked={wrap} onChange={event => setWrap(event.target.checked)} />
+          Ajustar linhas à tela
+        </label>
+        <pre tabIndex={0} aria-label={example.title} className={wrap ? 'source-wrap' : undefined}>
+          {example.code.split('\n').map((line, index) => (
+            <span key={index} data-line={example.lineGuide ? index + 1 : undefined}>{line}{'\n'}</span>
+          ))}
+        </pre>
+      </div>
 
       {example.explanationSteps && (
         <View style={{ paddingHorizontal: 14 }}>
@@ -218,7 +208,7 @@ export const CodeBlockCard = React.memo(function CodeBlockCard({ example }: { ex
             <TerminalSquare size={15} color={palette.success} aria-hidden="true" />
             <Text style={{ color: palette.success, fontWeight: '600', fontSize: 13 }}>Saída esperada</Text>
           </View>
-          <Text selectable style={{ color: palette.text, fontSize: 14, lineHeight: 21 }}>
+          <Text selectable style={{ color: palette.text, fontFamily: 'monospace', fontSize: 14 * fontScale, lineHeight: 21 * fontScale }}>
             {example.expectedOutput}
           </Text>
         </View>

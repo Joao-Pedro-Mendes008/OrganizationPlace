@@ -18,7 +18,7 @@ interface Guide {
 const guides: Record<string, Guide> = {
   'java-ler-chamadas': {
     heading: 'Leia o ponto da esquerda para a direita',
-    concept: 'Para ler etiqueta.length(), pergunte a quem se aplica a operação, de qual informação ela precisa e o que ela produz. Aqui a própria etiqueta contém o texto necessário. O método não recebe argumentos e devolve um int. É por isso que podemos guardar o resultado na variável tamanho.',
+    concept: "Em etiqueta.length(), a operação usa o próprio texto, dispensa argumentos e devolve um int. É esse número que a variável tamanho guarda.",
     application: 'Em uma inscrição, limpe espaços acidentais antes de medir um nome. Em uma senha, preserve exatamente o que foi digitado, inclusive espaços.',
     hint: 'Conte separadamente os espaços das pontas, os espaços entre palavras e as letras. Risque só os espaços das pontas na segunda contagem.',
     tools: {
@@ -45,7 +45,7 @@ const guides: Record<string, Guide> = {
   },
   'java-criar-metodos': {
     heading: 'Defina a regra antes de escrever a declaração',
-    concept: 'Uma meta de 60 com 25 minutos estudados deixa 35. Uma meta já superada deixa zero. Temos duas entradas inteiras e uma resposta inteira. Essa escolha orienta a declaração static int faltam(int meta, int feitos). O nome do método resume a pergunta.',
+    concept: "Faltam 35 minutos para cumprir uma meta de 60 se você estudou 25. Se já superou a meta, o resultado é zero. A assinatura static int faltam(int meta, int feitos) traduz as duas entradas e o resultado em inteiros.",
     application: 'Considere também a igualdade. Se meta e feitos valem 60, a diferença já é zero e o mesmo cálculo funciona.',
     hint: 'Coloque a meta no primeiro argumento e o tempo realizado no segundo. Mostre cada retorno com println em uma linha própria.',
     tools: {
@@ -72,7 +72,7 @@ const guides: Record<string, Guide> = {
   },
   'java-bibliotecas': {
     heading: 'Descubra se o projeto precisa de outra ferramenta',
-    concept: 'Para contar visitas em uma lista que já está na memória, procure primeiro uma operação da biblioteca padrão. Para receber visitas pela rede, surgem outras responsabilidades, como escutar em uma porta, interpretar o pedido e montar a resposta. Um framework web coordena esse trabalho e oferece pontos para incluir a sua regra.',
+    concept: "Para contar visitas numa lista, consulte a biblioteca padrão. Para receber pedidos pela rede, um framework web pode cuidar da porta e da troca de mensagens enquanto você escreve a regra de contagem.",
     application: 'No editor, consulte o import para localizar o pacote. java.util vem com o JDK. org.springframework identifica código do Spring que precisa estar no projeto. Na próxima aula, Maven fará essa preparação.',
     hint: 'No segundo arquivo use um bloco entre chaves depois da seta para colocar o if. A contagem deve ficar depois da chamada forEach para acontecer uma vez só.',
     tools: {
@@ -99,7 +99,7 @@ const guides: Record<string, Guide> = {
   },
   'java-rn-typescript': {
     heading: 'O mesmo registro em duas linguagens',
-    concept: 'No servidor, um record Java pode representar o resultado de uma consulta. A tela recebe dados por meio de JSON. Mesmo que o formato dos campos coincida, o navegador não recebe a classe Java. Ele lê os dados e trabalha com objetos JavaScript.',
+    concept: "O servidor pode representar uma sessão com um record. Pela rede viajam os dados em JSON. O navegador lê esses dados e cria um objeto JavaScript.",
     application: 'Compare saida.minutos() em um record Java com item.minutos no objeto da tela. A primeira expressão chama um método de leitura. A segunda acessa a propriedade diretamente.',
     hint: 'Cada objeto da lista precisa dos dois campos. Na função da seta, comece com um texto como "#" e use + para unir o número e a duração.',
     tools: {
@@ -125,14 +125,14 @@ const guides: Record<string, Guide> = {
     },
   },
   "java-primeiro-programa": {
-    heading: "Como dar uma instrução ao computador",
-    concept: "Imagine um painel de recepção que deve mostrar uma saudação. O programa é a sequência de instruções que produz esse painel. Você escreve o código-fonte em um editor de texto simples. O terminal é a janela em que digita comandos para trabalhar com arquivos. O JDK é o conjunto de ferramentas que permite transformar o texto em um programa e executá-lo.",
-    application: "Abra o terminal na pasta de Main.java. O comando dir no Windows ou ls no macOS e Linux deve mostrar esse nome exato. Se aparecer Main.java.txt, corrija a extensão. PATH é a lista de pastas em que o sistema procura comandos como java.",
+    heading: "Prepare o editor e o terminal",
+    concept: "Use um editor de texto simples para escrever o código-fonte. Abra também o terminal, a janela onde você vai digitar comandos para criar pastas e executar o programa.",
+    application: "Em adoptium.net, instale o Temurin 21 (JDK) e habilite a inclusão no PATH. No Ubuntu, uma opção é sudo apt install openjdk-21-jdk. Reabra o terminal. java -version e javac -version devem indicar 21. Se algum comando faltar, inclua a pasta bin do JDK no PATH.",
     hint: "No primeiro exemplo, localize a linha que escreve a saudação. Duplique essa linha antes da chave que fecha main e mude apenas o texto entre aspas. Salve e compile novamente depois de cada edição.",
     tools: {
-      heading: "Como reconhecer um comando e uma instrução",
-      content: "No terminal, mkdir curso cria uma pasta e cd curso entra nela. No editor, class dá nome à classe e as chaves delimitam seu conteúdo. Um par de parênteses após um nome indica aqui uma declaração ou uma chamada de método. Na declaração escrevemos os tipos aceitos. Na chamada fornecemos os dados, como \"Olá\". Uma linha iniciada por // é um comentário para o leitor.",
-      keyTakeaways: ["Durante o estudo, java Main.java permite experimentar uma mudança em um arquivo. Use javac Main.java e depois java Main para separar os erros de compilação das falhas que só aparecem na execução."],
+      heading: "Crie a pasta e salve o arquivo",
+      content: "No terminal, mkdir curso cria uma pasta e cd curso entra nela. No editor, salve o exemplo em Main.java como texto simples em UTF-8. Use // para iniciar um comentário que o compilador ignora.",
+      keyTakeaways: ["Digite dir no Windows ou ls no macOS e Linux. Confira se o arquivo aparece como Main.java e corrija a extensão se vir Main.java.txt."],
     },
     examples: {
       "java-primeiro-programa-main": {
@@ -155,7 +155,7 @@ const guides: Record<string, Guide> = {
   },
   "java-variaveis": {
     heading: "Por que a média pode perder uma parte?",
-    concept: "Um aluno fez sete pontos em dois dias. Para dividir os pontos igualmente precisamos representar meio ponto. int guarda números inteiros e double representa números com parte fracionária, às vezes com aproximação. O tipo dos valores usados na divisão determina como a conta é feita antes de guardar o resultado.",
+    concept: "Sete pontos em dois dias dão 3,5 pontos por dia. Em Java, os tipos usados na divisão determinam se a fração sobrevive. Guardar o resultado em double depois da conta pode ser tarde demais.",
     application: "Com 9 pontos em 4 dias, a divisão inteira dá 2, o resto é 1 e a média com fração é 2.25. O resto conta unidades que sobraram. A parte .25 representa uma dessas unidades dividida pelos quatro dias.",
     hint: "No primeiro programa, altere os valores nas declarações. Execute uma vez com (double) antes de pontos e outra sem ele. Anote o resultado da divisão antes de olhar para a variável media.",
     tools: {
@@ -183,7 +183,7 @@ const guides: Record<string, Guide> = {
   },
   "java-entrada": {
     heading: "Do teclado à decisão",
-    concept: "Uma ficha de inscrição chega como texto. Mesmo que o usuário veja 18, o programa recebe os caracteres 1 e 8. Primeiro reconheça o formato permitido. Só então transforme o texto em número para comparar com o limite da inscrição.",
+    concept: "Ao digitar 18, você envia os caracteres 1 e 8. Confira o formato e converta o texto em número antes de comparar a idade com o limite da inscrição.",
     application: "O símbolo ! inverte uma condição. Em if, else if e else apenas o primeiro caminho aplicável roda. Para \"x\", a primeira pergunta é se o formato está errado. Para \"16\", a pergunta seguinte é se a idade é insuficiente.",
     hint: "Substitua o texto dentro de new Scanner a cada teste. Para ter três respostas, use um ramo para formato inválido, outro para menores de idade e um último para inscrição.",
     tools: {
@@ -210,8 +210,8 @@ const guides: Record<string, Guide> = {
     },
   },
   "java-lacos": {
-    heading: "Como percorrer uma semana sem perder dias",
-    concept: "Um vetor é uma sequência de posições numeradas a partir de zero. Em três dias de estudo, as posições são 0, 1 e 2. O tamanho é 3. Um acumulador guarda a resposta parcial enquanto o laço repete o trabalho para cada posição.",
+    heading: "Some os minutos de três dias",
+    concept: "Para três dias de estudo, o vetor tem tamanho 3 e índices 0, 1 e 2. A cada volta do laço, o acumulador guarda a soma dos minutos já lidos.",
     application: "Um int[][] guarda vetores de inteiros. Imagine duas linhas, uma com 10 e 20 e outra com 5. O laço externo escolhe a linha. O interno visita cada valor dela. Se o total começa antes dos dois laços, termina em 35 mesmo com linhas de tamanhos diferentes.",
     hint: "Use o primeiro exemplo. Troque o vetor por duas semanas e o for por dois laços com dois-pontos. Deixe o total fora deles e mantenha o switch depois de percorrer as duas linhas.",
     tools: {
@@ -239,11 +239,11 @@ const guides: Record<string, Guide> = {
   },
   "java-metodos": {
     heading: "O que entra e o que volta de um método",
-    concept: "Um método reúne instruções sob um nome. O parâmetro é o nome usado dentro da rotina. O argumento é o valor enviado na chamada. Em uma função que dobra 4, o parâmetro n recebe 4 e return entrega 8 ao ponto que fez a chamada.",
+    concept: "Na chamada dobro(4), o argumento 4 é copiado para o parâmetro n. A instrução return n * 2 entrega 8 ao ponto da chamada.",
     application: "Duas rotinas podem ter o mesmo nome se os parâmetros forem diferentes. Isso se chama sobrecarga. Um vetor guarda seus elementos em um objeto. A variável que aponta para ele contém uma referência, como o endereço de uma ficha. Java copia o valor do argumento, inclusive quando esse valor é uma referência.",
     hint: "No primeiro exemplo, compare editar o elemento de uma ficha compartilhada com trocar apenas o endereço que a rotina recebeu. Escreva o valor de notas[0] depois da primeira chamada, antes de calcular o dobro.",
     tools: {
-      heading: "Como o compilador distingue chamadas",
+      heading: "Argumentos de uma chamada",
       content: "A assinatura de uma operação inclui o nome e os tipos dos parâmetros na ordem declarada. somar(int) e somar(int[]) são operações diferentes. Os nomes locais dos parâmetros podem mudar sem afetar quem faz a chamada. Mudar só o retorno não cria outra sobrecarga.",
       keyTakeaways: ["Uma loja pode oferecer calcular(int quantidade) e calcular(int quantidade, int desconto). Quando duas operações fazem coisas diferentes, nomes diferentes como dobrar e incrementarPrimeiro facilitam a leitura."],
     },
@@ -267,7 +267,7 @@ const guides: Record<string, Guide> = {
   },
   "java-01-sintaxe-tipos-memoria": {
     heading: "Do preço ao valor cobrado",
-    concept: "Em uma compra de 50 reais com 10% de desconto, a taxa é 0.10. Multiplicar 50 por 0.10 dá 5 e subtrair 5 de 50 dá 45. Em Java, BigDecimal representa o valor decimal usando dígitos inteiros e uma escala, a quantidade de casas depois do ponto neste exemplo.",
+    concept: "Uma compra de R$ 50 com desconto de 10% custa R$ 45. Para representar a taxa 0.10, BigDecimal usa o inteiro 10 com escala 2, ou seja, duas casas decimais.",
     application: "Um número como 0.1 tem representação infinita em base dois. Por isso double pode guardar um valor vizinho. Ao passar \"0.10\" entre aspas ao construtor de BigDecimal, a leitura começa pelos dígitos decimais. Defina também como arredondar se o cálculo gerar frações de centavo.",
     hint: "O trecho é uma classe de cálculo sem main. Acompanhe o retorno no papel. Localize a taxa pelo nome do plano, calcule o desconto e só no fim arredonde o total.",
     exercise: [
@@ -293,7 +293,7 @@ const guides: Record<string, Guide> = {
   },
   "java-classes": {
     heading: "Como manter o saldo correto",
-    concept: "Uma classe descreve quais dados e operações uma conta possui. Cada conta criada é uma instância. O saldo atual é o estado dela. Encapsular é restringir a alteração desse estado a operações que conferem as regras, como recusar um débito maior que o disponível.",
+    concept: "Cada conta é uma instância com saldo próprio. Encapsular esse estado permite verificar a regra em um único lugar, por exemplo, recusando um saque maior que o saldo.",
     application: "Se b recebe a, os dois nomes passam a indicar a mesma conta. Um novo comando new Conta cria outra conta. Para contar instâncias, conte quantas vezes o construtor foi executado.",
     hint: "Comece com new Conta(3). Faça cada tentativa em uma instrução separada. Imprima o retorno e o saldo após cada uma para distinguir recusa de pagamento aprovado.",
     tools: {
@@ -321,7 +321,7 @@ const guides: Record<string, Guide> = {
   },
   "java-polimorfismo": {
     heading: "Como trocar uma regra de preço",
-    concept: "Uma interface declara operações que um objeto deve oferecer. Uma implementação fornece as instruções dessas operações. Um pedido pode pedir o preço a qualquer objeto que cumpra o contrato Tarifa. Esse uso de uma mesma chamada com comportamentos diferentes é polimorfismo.",
+    concept: "A interface Tarifa declara a operação de cálculo. O pedido chama essa operação e a implementação escolhida determina o preço. Essa troca de comportamento é o polimorfismo.",
     application: "implements assume o contrato. extends herda comportamento de uma classe. Uma classe abstract serve como base e não pode ser criada diretamente com new. @Override pede ao compilador que confira se a nova versão realmente substitui um método herdado.",
     hint: "Use NORMAL antes de criar outra tarifa. Para oferecer gratuidade, copie a estrutura de Bolsa, faça calcular devolver zero e passe uma instância dessa classe ao construtor de Pedido.",
     tools: {
@@ -349,7 +349,7 @@ const guides: Record<string, Guide> = {
   },
   "java-02-poo-records-sealed": {
     heading: "Como descrever todos os resultados de um pagamento",
-    concept: "Um pagamento aprovado precisa de identificador e valor. Uma recusa precisa de motivo. Uma revisão precisa do nome da fila. Ao criar um tipo para cada situação, o código que recebe uma aprovação já sabe quais dados pode consultar.",
+    concept: "Uma aprovação exige identificador e valor, uma recusa exige motivo e uma revisão exige fila. Com um tipo por situação, o compilador sabe quais campos estão disponíveis em cada caso.",
     application: "record cria um tipo de dados com construtor, métodos de leitura e comparação por componentes. DTO é um objeto usado para transportar dados. sealed restringe as implementações diretas permitidas. Assim o compilador consegue verificar se um switch cobre todos os resultados possíveis.",
     hint: "Este arquivo define tipos e um método de conversão. Simule uma chamada de toHttpSummary com cada tipo. Procure o campo que aparece depois do ponto em cada caso.",
     exercise: [
@@ -374,7 +374,7 @@ const guides: Record<string, Guide> = {
   },
   "java-colecoes": {
     heading: "Uma lista de presença com três perguntas",
-    concept: "Uma escola quer saber quem já veio, quem chegou primeiro e quantas visitas cada aluno fez. Um conjunto guarda elementos distintos. Uma fila guarda a ordem de atendimento. Um mapa associa uma chave a um valor, como um nome a uma contagem.",
+    concept: "Para Ana, Bia e Ana, o conjunto guarda dois nomes. A fila recebe cada aluno na primeira visita. Já o mapa atualiza a contagem de Ana na segunda passagem.",
     application: "Em Map<Aluno, Integer>, os sinais de menor e maior delimitam os tipos aceitos. O record Aluno compara o nome por conteúdo. Dois objetos com nome Ana são iguais para este cadastro. Em um sistema com homônimos use um identificador único.",
     hint: "O programa já remove a primeira pessoa. Depois da impressão use removeFirst mais uma vez e consulte size. A remoção da fila não apaga o histórico do mapa.",
     tools: {
@@ -402,7 +402,7 @@ const guides: Record<string, Guide> = {
   },
   "java-erros": {
     heading: "Separar uma entrada ilegível de uma regra violada",
-    concept: "Um arquivo de duração pode conter \"x\", \"-2\" e \"5\". O primeiro texto não representa um inteiro. O segundo representa um inteiro permitido pelo Java, mas proibido pelo diário. O terceiro serve para a soma. Cada caso pede uma resposta diferente.",
+    concept: "Leia os registros “x”, “-2” e “5”. O primeiro falha na conversão. O segundo é um inteiro válido em Java, mas viola a regra do diário. Só o terceiro entra na soma.",
     application: "Uma exceção interrompe o caminho normal de execução. try delimita a tentativa e catch recebe um tipo específico de falha. Quando o bloco está dentro do laço, uma falha tratada permite passar ao próximo item.",
     hint: "Inclua \"-2\" na sequência do primeiro programa. Dentro de try, separe a conversão da soma. Use if para aprovar o sinal do número e deixe o catch cuidar apenas do formato.",
     tools: {
@@ -429,12 +429,12 @@ const guides: Record<string, Guide> = {
   },
   "java-generics": {
     heading: "Ler e gravar valores de tipos diferentes",
-    concept: "Integer representa inteiros como objetos e Double representa valores com fração. Ambos são tipos de Number. Uma lista de Integer só aceita inteiros desse tipo. Uma lista de Number pode receber os dois. O compilador verifica o contrato para evitar uma leitura incompatível mais tarde.",
-    application: "T representa um tipo escolhido para uma chamada. O curinga ? representa um tipo específico que o método desconhece. Em ? extends Number, é seguro ler como Number. Em ? super Integer, é seguro inserir um Integer porque a lista aceita esse tipo ou um tipo mais geral.",
+    concept: "Integer e Double são subtipos de Number. Uma List<Number> pode reunir os dois, enquanto uma List<Integer> só aceita valores Integer ou null, se a implementação permitir.",
+    application: "Para testar o limite de cada lista, tente inserir 2.5. O compilador aceita o valor em List<Number> e o rejeita em List<Integer>.",
     hint: "Acrescente destino.add(2.5) após copiar e observe a lista. Experimente a cópia inversa em uma linha separada e remova essa linha depois de observar o erro de compilação.",
     tools: {
       heading: "Quando generalizar um método",
-      content: "Em static <T> T primeiro(...), o primeiro T entre sinais declara o nome de tipo e o segundo informa o retorno. Em Optional<T>, o retorno é uma embalagem que pode ou não conter um T. O compilador escolhe o tipo usando os argumentos da chamada. Em List<?> existe um tipo de elemento, mas o método não sabe qual é.",
+      content: "Use um parâmetro de tipo quando precisar ligar a entrada à saída. Por exemplo, Optional<T> permite devolver um elemento do mesmo tipo da lista ou indicar que ela estava vazia.",
       keyTakeaways: ["Para uma função de soma que só recebe inteiros, List<Integer> pode bastar. Para copiar notas inteiras e decimais para um relatório que aceita Number, indique de onde se lê e onde se escreve com os limites extends e super."],
     },
     examples: {
@@ -456,11 +456,11 @@ const guides: Record<string, Guide> = {
   },
   "java-lambdas": {
     heading: "Transformar, escolher e encerrar uma busca",
-    concept: "Uma lambda descreve uma operação curta. Em s -> s.length() >= 4, s é o texto recebido e a expressão após a seta produz verdadeiro ou falso. Predicate é o contrato para esse teste. Uma referência como String::strip equivale aqui a s -> s.strip().",
+    concept: "Em s -> s.length() >= 4, o texto s entra e um boolean sai. Predicate representa esse teste. Já String::strip equivale aqui à transformação s -> s.strip().",
     application: "Um stream descreve uma sequência de operações. map transforma cada valor e filter conserva os que passam no teste. Uma operação terminal como findFirst ou sum solicita os resultados. Para fazer outra pergunta sobre a lista, crie um novo stream.",
     hint: "Aplique o limite de quatro caracteres depois de strip. Para contar todas as letras, recomece na lista original e use mapToInt com String::length sem o filtro de tamanho.",
     tools: {
-      heading: "Como ler uma sequência de transformações",
+      heading: "Filtros e transformações",
       content: "Em s -> !s.isBlank(), a seta separa a entrada do teste. Um Predicate<String> recebe um texto e devolve boolean. String::strip referencia uma operação sem chamá-la naquele ponto. stream() cria o percurso, map converte, filter seleciona e uma operação terminal consome os elementos necessários.",
       keyTakeaways: ["Ao procurar o primeiro nome válido, use findFirst para poder parar cedo. Ao calcular o total do mês, sum precisa visitar todos os valores aceitos. Para acompanhar o índice e interromper por várias condições, um for pode ser mais simples."],
     },
@@ -483,7 +483,7 @@ const guides: Record<string, Guide> = {
   },
   "java-03-collections-generics-streams": {
     heading: "Como passar de eventos a um resumo",
-    concept: "Cada atividade gera um registro com a trilha e os pontos recebidos. A pergunta “quantos pontos por trilha?” exige somar vários registros sob a mesma chave. A pergunta “essa trilha está bloqueada?” pede apenas um teste de presença. Um mapa resolve a primeira e um conjunto serve à segunda.",
+    concept: "Para somar pontos por trilha, use um mapa com a trilha como chave e o total como valor. Se só precisa saber quais trilhas estão bloqueadas, basta um conjunto.",
     application: "Se há 100 itens bloqueados, procurar um ausente em uma lista pode visitar os 100. Um HashSet usa um código calculado pelo objeto para localizar um grupo menor de candidatos. Montá-lo tem custo inicial. Muitas consultas podem compensar esse custo.",
     hint: "Leia a função como uma transformação de dados. Risque primeiro as linhas rejeitadas e abra uma coluna de soma para cada chave sobrevivente. O resultado é um mapa sem ordem de impressão garantida.",
     exercise: [
@@ -508,7 +508,7 @@ const guides: Record<string, Guide> = {
   },
   "java-algoritmos": {
     heading: "Procurar em um catálogo ordenado",
-    concept: "Ao procurar um livro em uma estante em ordem alfabética, olhar um título do meio permite abandonar um lado inteiro. Em uma busca recursiva, o método chama a si mesmo passando limites mais próximos. O caso base é a condição que encerra essas chamadas.",
+    concept: "Na busca binária recursiva, cada chamada examina o meio do trecho ordenado e passa à próxima apenas a metade possível. Encontrar o item ou esgotar o intervalo encerra a busca. São os casos base.",
     application: "Em 2, 5, 7 e 9, o valor 6 entraria no índice 2. Arrays.binarySearch codifica uma ausência como menos o índice de inserção menos um. Aqui devolveria -3. Assim até uma inserção na posição zero resulta em número negativo.",
     hint: "Substitua só o alvo do primeiro programa. Imprima também Arrays.binarySearch(notas, 8) após a ordenação. Compare o significado dos sinais antes dos valores exatos.",
     tools: {
@@ -536,11 +536,11 @@ const guides: Record<string, Guide> = {
   },
   "java-datas": {
     heading: "Um instante, dois calendários",
-    concept: "Uma aula transmitida ao vivo começa no mesmo instante para duas cidades, mas os relógios podem marcar horas ou até dias diferentes. UTC é a referência mundial de horários. O Z no fim de uma data indica essa referência. Um fuso determina como mostrar esse instante em um lugar.",
+    concept: "Uma transmissão ao vivo pode começar em dias diferentes em duas cidades. O Z no fim do horário indica UTC, a referência mundial. O fuso local determina o dia e a hora exibidos.",
     application: "LocalDate registra apenas uma data, como um aniversário. LocalDateTime combina data e horário sem indicar fuso. Instant marca um ponto na linha do tempo e Duration mede o intervalo entre pontos.",
     hint: "Troque o argumento de ofMinutes. Primeiro some em UTC, depois aplique o fuso. Acrescente uma impressão de Duration.between(inicio, fim).toMinutes() para conferir o intervalo.",
     tools: {
-      heading: "Como escolher um tipo de data",
+      heading: "O calendário e o relógio",
       content: "java.time separa data civil, instante e intervalo. Instant.parse recebe texto em um formato de instante. Duration.ofMinutes recebe um número de minutos e devolve uma duração. plus devolve um novo valor. atZone liga o instante a uma região e format recebe uma regra de apresentação.",
       keyTakeaways: ["Um aniversário precisa de LocalDate. Um evento compartilhado entre países precisa de um instante e do fuso usado na exibição. Para saber quanto tempo realmente passou entre dois eventos de rede, calcule Duration.between com dois instantes."],
     },
@@ -563,7 +563,7 @@ const guides: Record<string, Guide> = {
   },
   "java-arquivos": {
     heading: "Ler um arquivo sem deixar recursos abertos",
-    concept: "Um arquivo guarda dados após o programa terminar. Path descreve onde ele fica. Files reúne operações como ler e escrever. Uma leitura pode manter um recurso do sistema aberto enquanto ainda há linhas a consumir.",
+    concept: "Path indica onde está o arquivo. Files oferece as operações de leitura e escrita. Se a leitura for gradual, o arquivo pode ficar aberto até você fechar o fluxo.",
     application: "Com try seguido de parênteses, o Java fecha o recurso registrado ao sair do bloco, inclusive quando há erro. finally executa uma ação de limpeza ao sair da tentativa. Fechar a leitura e apagar um arquivo temporário são operações distintas.",
     hint: "Troque os textos de teste por \" 20 \", \"1000\" e \"15\". Antes de converter, remova espaços com strip e aceite só de um a três dígitos. Confira se o total fica em 35.",
     tools: {
@@ -591,7 +591,7 @@ const guides: Record<string, Guide> = {
   },
   "java-projeto-cli": {
     heading: "De uma ficha de estudo ao relatório",
-    concept: "No terminal, cada argumento separado por espaço representa uma ficha. Dentro dela a vírgula separa curso e duração. Uma ficha como Java,20 é válida. Java, não informa a duração. O nome pode se repetir porque uma pessoa pode fazer várias sessões do mesmo curso.",
+    concept: "Cada argumento traz curso e duração separados por vírgula. Java,20 é válido e Java, está incompleto. Repetir o curso é permitido, pois cada ficha representa uma sessão.",
     application: "Um relatório separa a validação da soma. TreeMap mantém as chaves ordenadas. merge insere a primeira duração ou combina a nova com a anterior. values fornece os totais sem os nomes. mapToLong extrai números que sum consegue adicionar.",
     hint: "Rode primeiro o comando da atividade com quatro argumentos. Depois crie sessoes.txt com uma ficha por linha na mesma pasta do programa. Compare as saídas das duas fontes antes de mudar a regra de cálculo.",
     tools: {
@@ -619,7 +619,7 @@ const guides: Record<string, Guide> = {
   },
   "java-pacotes": {
     heading: "Onde o Java procura uma classe?",
-    concept: "O pacote é parte do nome da classe. Em curso.Main, curso é o pacote e Main é a classe. O classpath é a lista de locais em que o Java começa a procurar as classes. Se a raiz for out, ele procura curso/Main.class dentro dela.",
+    concept: "Em curso.Main, curso é o pacote. O classpath lista as raízes de busca. Se a raiz for out, o Java procura out/curso/Main.class.",
     application: "JAR é um arquivo que reúne classes e outros recursos. O manifesto é um documento interno que pode informar qual classe iniciar. Um módulo organiza pacotes e explicita quais outros módulos precisa acessar.",
     hint: "Use o primeiro código em src/curso/Main.java com package curso; como primeira linha. A partir da pasta que contém src, rode javac -d out src/curso/Main.java. Só depois empacote a pasta compilada.",
     tools: {
@@ -646,7 +646,7 @@ const guides: Record<string, Guide> = {
   },
   "java-testes": {
     heading: "Como provar que uma regra funciona no limite",
-    concept: "Considere a meta de estudar pelo menos 30 minutos. Anote as entradas 29, 30 e 31 e, antes de rodar, marque o que espera de cada uma. Uma asserção compara essa expectativa com o resultado do programa. Um teste automatizado refaz a comparação sempre que o código muda.",
+    concept: "Antes de testar a meta de 30 minutos, preveja os resultados para 29, 30 e 31. Uma asserção compara cada previsão com o resultado real sempre que o teste roda.",
     application: "JUnit é a biblioteca que localiza métodos marcados com @Test. assertTrue exige verdadeiro e assertFalse exige falso. Maven organiza as etapas de compilação e teste. Se montar a pasta manualmente, use o pom.xml e a classe inicial abaixo, instale Maven 3.9 e use mvn no lugar de ./mvnw.",
     hint: "Copie o método static boolean atingida para dentro da classe Meta. Mantenha o teste de 30 e adicione a verificação para 29 no mesmo método limite. Force a regra a devolver true para observar a falha antes de corrigi-la.",
     tools: {
@@ -687,8 +687,8 @@ const guides: Record<string, Guide> = {
     },
   },
   "java-http": {
-    heading: "O que viaja em uma requisição HTTP?",
-    concept: "Ao carregar o diário, o aplicativo é o cliente e o programa que responde é o servidor. O endereço informa a máquina, a porta identifica o serviço e o caminho /sessoes seleciona o recurso. O verbo GET pede uma leitura e POST envia uma solicitação de criação neste diário.",
+    heading: "O endereço do diário",
+    concept: "O aplicativo consulta o diário com GET /sessoes. O endereço e a porta indicam o servidor e o caminho identifica o recurso. Neste diário, POST /sessoes pede uma nova sessão.",
     application: "Cabeçalhos descrevem a mensagem. Accept informa qual formato o cliente gostaria de receber. Content-Type declara o formato do corpo enviado. JSON representa dados com chaves e valores. A resposta traz um código de estado, como 200 para leitura bem-sucedida, 201 para criação e 400 para entrada inválida.",
     hint: "No primeiro código, mantenha o endereço e o prazo. Substitua a escolha do verbo por um POST com o corpo do segundo exemplo. Compare o texto impresso com o conteúdo da requisição construída.",
     tools: {
@@ -715,7 +715,7 @@ const guides: Record<string, Guide> = {
   },
   "java-jdbc": {
     heading: "Como ler uma tabela e confirmar uma gravação",
-    concept: "Em uma tabela, cada linha representa um registro e cada coluna um campo. SQL é a linguagem usada para pedir operações ao banco. JDBC é a API Java para enviar esses pedidos e ler os resultados. Os dois primeiros exemplos simulam linhas em memória. O último usa um banco H2 pelo Maven da aula de testes.",
+    concept: "SQL descreve a operação no banco. JDBC permite enviá-la a partir do Java e ler a resposta. Os dois primeiros exemplos usam linhas em memória. O último usa o banco H2 configurado com Maven.",
     application: "Um cursor indica a posição atual da leitura. Ele começa antes da primeira linha. Uma transação reúne operações que devem ser confirmadas juntas com commit ou desfeitas com rollback. O modo automático confirma cada instrução ao terminar.",
     hint: "Use BancoTest no projeto Maven. Observe o teste passar com commit. Substitua apenas esse commit por rollback, rode o teste e leia o valor obtido antes de ajustar a expectativa para zero.",
     tools: {
@@ -751,7 +751,7 @@ const guides: Record<string, Guide> = {
   },
   "java-04-spring-di-arquitetura": {
     heading: "Quem recebe o pedido e quem busca os dados?",
-    concept: "Ao abrir a página de um curso, o navegador envia GET /api/courses/java. A parte java é o slug, um nome curto usado no endereço. O controlador traduz o pedido HTTP, o serviço aplica as regras de visibilidade e o repositório consulta o armazenamento.",
+    concept: "Em GET /api/courses/java, java é o slug, o nome curto do curso. O controlador lê o pedido, o serviço aplica as regras de visibilidade e o repositório consulta os dados.",
     application: "Uma dependência é um objeto que outra classe precisa para trabalhar. Injeção por construtor é receber esse objeto ao criar a classe. Para testar o controlador podemos entregar um serviço de teste que devolve sempre o mesmo curso, sem acessar o banco.",
     hint: "O controlador abaixo é um trecho de um projeto. Para simular a execução bastam dois retornos do serviço, Optional com um curso e Optional vazio. Siga o caminho de cada um até o código HTTP.",
     exercise: [
@@ -776,7 +776,7 @@ const guides: Record<string, Guide> = {
   },
   "java-jpa-frontend-integration": {
     heading: "Como montar o painel de um aluno",
-    concept: "Uma matrícula liga uma pessoa a uma trilha. O painel precisa do título da trilha e da quantidade de aulas concluídas. Uma junção combina os dados relacionados. Uma projeção escolhe apenas os campos que vão compor cada cartão do painel.",
+    concept: "O painel combina a matrícula com a trilha por meio de uma junção. A projeção seleciona só os campos do cartão, como o título e o progresso.",
     application: "JPA define como trabalhar com dados persistentes em Java. Hibernate implementa essas regras. JPQL descreve uma consulta usando entidades e seus campos. O parâmetro :userId limita o resultado ao dono. Para exibir “meu painel”, use a identidade que o servidor já conferiu na sessão.",
     hint: "Simule a consulta com uma tabela no papel. Separe as linhas de cada pessoa, associe o título da trilha e ordene as datas das mais recentes para as mais antigas. A consulta precisa das classes de matrícula e de cartão do projeto.",
     exercise: [
@@ -801,7 +801,7 @@ const guides: Record<string, Guide> = {
   },
   "java-06-integracao-cors-rfc9457": {
     heading: "Como explicar ao usuário por que um cadastro falhou",
-    concept: "Imagine um formulário com um nome em branco e um e-mail incompleto. A validação confere os valores antes de executar o serviço. @Valid pede essa conferência. Uma resposta útil informa o campo que precisa de correção e uma mensagem que a tela possa exibir.",
+    concept: "Com @Valid, um nome vazio e um e-mail incompleto podem ser detectados antes de chamar o serviço. Para cada falha, devolva o campo e uma mensagem que oriente a correção.",
     application: "Um stack trace lista as chamadas internas que levaram à falha. O desenvolvedor pode usá-lo para investigar. Para o cliente, o formato ProblemDetail reúne status, título e detalhe em campos conhecidos. Uma extensão chamada fields pode associar cada campo inválido ao seu aviso.",
     hint: "Considere o caso de validação tratado pelo código, com status 400. Siga duas falhas para o mesmo campo e observe qual mensagem fica no mapa. Outros erros exigem tratamento próprio.",
     exercise: [
@@ -827,7 +827,7 @@ const guides: Record<string, Guide> = {
   },
   "java-reflexao": {
     heading: "Como uma ferramenta encontra uma rota",
-    concept: "Uma anotação é uma informação anexada a uma parte do código. Pense na etiqueta /sessoes sobre o método listar. A etiqueta sozinha não executa o método. Um programa precisa procurar essa marca e decidir como usá-la.",
+    concept: "Uma anotação pode associar o caminho /sessoes ao método listar. Outro programa precisa encontrar essa marca e decidir quando chamar o método.",
     application: "Reflexão permite examinar os tipos e métodos durante a execução. Target limita onde colocar a marca. Retention controla até quando ela fica disponível. CLASS mantém a informação no arquivo compilado e RUNTIME também a expõe à reflexão durante a execução.",
     hint: "Altere somente RetentionPolicy.RUNTIME e mantenha o método anotado. Se não houver saída, observe a condição do if e pergunte qual valor getAnnotation devolveu.",
     tools: {
@@ -855,7 +855,7 @@ const guides: Record<string, Guide> = {
   },
   "java-concorrencia": {
     heading: "Por que dois incrementos podem virar um só?",
-    concept: "Imagine dois atendentes lendo um contador com valor 5. Cada um calcula 6 e grava 6. Duas ações aconteceram, mas só uma ficou registrada. Essa dependência da ordem das operações é uma condição de corrida.",
+    concept: "Dois atendentes leem 5, somam 1 e gravam 6. Um incremento se perde porque o resultado depende da ordem de leitura e escrita. Isso é uma condição de corrida.",
     application: "Uma thread é um caminho de execução. Uma operação atômica se comporta como uma etapa indivisível para os outros participantes. join espera a thread terminar e permite observar o resultado. Esperar no fim não corrige uma atualização que já se perdeu.",
     hint: "Crie c com o mesmo trabalho de a e b. Inicie as três antes de chamar join em cada uma. Compare com a versão em que todas alteram o mesmo elemento de um vetor.",
     tools: {
@@ -882,7 +882,7 @@ const guides: Record<string, Guide> = {
   },
   "java-executores": {
     heading: "Distribuir trabalho sem sobrecarregar o banco",
-    concept: "Um executor recebe tarefas e organiza sua execução. Callable representa uma tarefa que pode devolver um resultado. submit entrega um Future, um objeto pelo qual consultamos o resultado mais tarde. get espera a conclusão ou informa uma falha.",
+    concept: "Envie uma tarefa Callable ao executor com submit. O Future devolvido permite consultar o resultado. A chamada get espera a conclusão e informa se houve falha.",
     application: "Um semáforo limita quantas tarefas entram ao mesmo tempo em um trecho. Com duas permissões e três tarefas, no máximo duas podem ocupar a região protegida. O número de vagas altera a concorrência possível, enquanto a quantidade de trabalho permanece a mesma.",
     hint: "Troque somente o número de vagas e execute. Depois provoque a exceção no corpo do try. Para observar a causa, envolva a linha dos get com try e use catch (ExecutionException e) { System.out.println(e.getCause()); }.",
     tools: {
@@ -909,7 +909,7 @@ const guides: Record<string, Guide> = {
   },
   "java-jvm": {
     heading: "Quando um objeto pode sair da memória?",
-    concept: "Um cache guarda dados para reutilizar depois. Se um programa retiver toda imagem que já abriu, pode ficar sem espaço. O coletor de lixo, ou GC, pode recuperar a memória de um objeto quando já não existe caminho a partir das referências vivas até ele.",
+    concept: "Se um cache guardar todas as imagens já abertas, a memória pode acabar. O coletor de lixo (GC) só pode recuperar o espaço das que deixaram de ser alcançáveis pelo programa.",
     application: "Heap é a área usada para objetos. A opção -Xmx limita essa área. O processo precisa ainda de espaço para a própria máquina virtual, métodos em execução e outras estruturas. Um byte contém oito bits e um MiB corresponde a 1024 vezes 1024 bytes.",
     hint: "Conte quantas vezes new byte é executado e multiplique pelo comprimento de cada vetor. Na segunda versão desenhe duas setas apontando para o mesmo vetor antes do primeiro clear.",
     tools: {
@@ -936,7 +936,7 @@ const guides: Record<string, Guide> = {
   },
   "java-spring-security-jwt-pii": {
     heading: "Entrar na conta e ganhar permissão",
-    concept: "A autenticação verifica a identidade. A autorização decide se a pessoa pode realizar uma ação. No login em duas etapas, o acerto da senha deixa uma verificação pendente. O segundo fator pode ser um TOTP, código temporário calculado pelo aplicativo autenticador.",
+    concept: "Autenticar é confirmar a identidade. Autorizar é decidir o que a pessoa pode fazer. No login em duas etapas, a senha ainda precisa ser acompanhada do segundo fator, como o código temporário TOTP.",
     application: "Um token é uma credencial apresentada a cada pedido. Um JWT assinado contém declarações, como identidade, validade e escopo. Escopo delimita o que a credencial permite. Neste exemplo, o acesso provisório só serve para completar a segunda etapa. A rota de dados deve exigir o papel de usuário completo.",
     hint: "O filtro é parte de uma aplicação Spring Security. Acompanhe um token válido com escopo pendente, depois um completo. Verifique também o que ocorre se a versão da conta tiver mudado desde a emissão.",
     exercise: [
@@ -962,7 +962,7 @@ const guides: Record<string, Guide> = {
   },
   "java-foundations-parallelism": {
     heading: "Quando duas consultas independentes podem começar juntas?",
-    concept: "Um painel mostra saldo e risco. Se o saldo leva 400 ms e o risco leva 600 ms, esperar um para começar o outro custa cerca de 1000 ms. Se ambos puderem começar juntos, o resultado pode chegar em cerca de 600 ms mais o custo de coordenação.",
+    concept: "Consultar o saldo em 400 ms e depois o risco em 600 ms leva cerca de um segundo. Se as consultas forem independentes, iniciá-las juntas pode reduzir a espera para 600 ms mais o custo de coordenação.",
     application: "I/O significa entrada e saída de dados, como aguardar a rede. CPU é o processador que faz as contas. Concorrência permite que tarefas progridam em intervalos sobrepostos. Paralelismo significa executar trabalho simultaneamente. Threads virtuais ajudam sobretudo quando há espera.",
     hint: "Este serviço simula as fontes com valores fixos. Siga os dois resultados separados até o construtor de FinancialSnapshot. Depois imagine que uma fonte ultrapassou o prazo individual e observe se a combinação ainda pode ocorrer.",
     exercise: [
@@ -987,7 +987,7 @@ const guides: Record<string, Guide> = {
   },
   "java-09-tdd-jvm-tuning-render": {
     heading: "O que precisa caber em 512 MiB?",
-    concept: "Um contêiner executa a aplicação em um ambiente com limites de recursos. A imagem é o pacote usado para iniciar esse ambiente. O Dockerfile descreve como montá-la. No primeiro estágio precisamos do JDK, que compila. No segundo usamos o JRE, que executa o programa pronto.",
+    concept: "O Dockerfile ensina a montar a imagem que inicia o contêiner. No primeiro estágio, o JDK compila. No segundo, o JRE executa o programa dentro dos limites de memória.",
     application: "O heap guarda objetos. Metaspace guarda informações sobre classes. Cada thread de plataforma precisa de uma pilha. O compilador JIT transforma trechos usados em código de máquina durante a execução. Essas partes disputam a memória disponível.",
     hint: "Faça a estimativa no papel antes de construir uma imagem. Multiplique a memória por 0.68 e calcule quanto sobra. Para executar o Dockerfile, use um projeto com o wrapper Maven e configure <finalName>diario</finalName> dentro de build no pom.xml.",
     exercise: [
@@ -1012,7 +1012,7 @@ const guides: Record<string, Guide> = {
   },
   "java-projeto-diario": {
     heading: "Da tela ao armazenamento, com um teste de ponta a ponta",
-    concept: "Uma sessão precisa de minutos para entrar no diário e de um identificador para ser encontrada depois. O cliente envia os minutos. O controlador converte o pedido em Entrada. O serviço aplica a operação e o repositório salva uma Sessao. O objeto Saida devolve ao cliente o identificador e os minutos.",
+    concept: "O controlador lê os minutos em Entrada. O serviço aplica a regra e o repositório salva uma Sessao. O cliente recebe Saida com o id gerado e os minutos registrados.",
     application: "MockMvc simula uma chamada HTTP dentro do teste sem abrir uma porta. O teste verifica tanto o status quanto os valores da resposta. O símbolo $ indica o começo do JSON. Em uma lista, [0] seleciona o primeiro registro e .minutos seleciona seu campo.",
     hint: "Monte os arquivos da aula de Maven e os dois desta aula no mesmo projeto. No teste, altere os números que aparecem no corpo dos pedidos e na comparação final. Execute mvn test na pasta do pom.xml.",
     exercise: [
@@ -1045,7 +1045,7 @@ const guides: Record<string, Guide> = {
   },
   "java-ws-servidor": {
     heading: "Qual programa fala primeiro?",
-    concept: "Para ver um aviso imediatamente, abra dois terminais na mesma pasta. O primeiro mantém o servidor ativo, à espera de conexões. O segundo inicia o cliente. A porta 8097 identifica o servidor no computador e /diario identifica o canal dentro desse servidor.",
+    concept: "Abra dois terminais na mesma pasta. No primeiro, inicie o servidor na porta 8097. No segundo, abra o cliente e conecte-se ao canal /diario.",
     application: "O prefixo ws indica uma conexão WebSocket. A negociação inicial cria o canal. Depois dela, uma mensagem pode partir de qualquer lado. Neste exercício o servidor só responde quando recebe um texto, o que permite prever a ordem dos acontecimentos.",
     hint: "Procure a criação de TextMessage dentro de handleTextMessage. Mantenha o espaço após o novo prefixo. Salve, reinicie o servidor e só então execute o cliente com a frase entre aspas.",
     tools: {
@@ -1081,7 +1081,7 @@ const guides: Record<string, Guide> = {
   },
   "java-ws-cliente": {
     heading: "Distinguir envio, entrega e processamento",
-    concept: "O cliente envia uma frase. Concluir a escrita no canal diz que o envio terminou do lado do cliente. Para saber o que o servidor entendeu, é preciso receber e interpretar outra mensagem. Por isso o programa tem um caminho para enviar e outro para ouvir.",
+    concept: "Terminar a escrita no canal confirma o envio local. Para descobrir o que o servidor entendeu, o cliente precisa escutar e interpretar a mensagem de volta.",
     application: "StringBuilder é um acumulador de texto que permite acrescentar trechos sem reconstruir manualmente toda a frase. Uma BlockingQueue guarda as respostas completas até o programa principal conseguir lê-las.",
     hint: "No exemplo Partes.java faça uma tabela com três colunas, trecho recebido, conteúdo acumulado e fim. Marque em quais linhas acontece println. Compare a tabela com e sem a limpeza do acumulador.",
     tools: {
@@ -1109,7 +1109,7 @@ const guides: Record<string, Guide> = {
   },
   "java-ws-confiabilidade": {
     heading: "O que um aviso de sucesso garante?",
-    concept: "Uma mensagem de resposta pode confirmar apenas a leitura, a validação ou a gravação definitiva. Combine previamente qual dessas etapas o servidor confirma. Neste programa OK quer dizer que o texto representa minutos dentro da faixa.",
+    concept: "Combine o significado de cada confirmação. Aqui, OK indica que os minutos passaram pela validação. Para confirmar a gravação seria preciso responder depois de salvar.",
     application: "Uma queda pode ocorrer antes do envio ou depois de o servidor ter efetuado uma gravação. No segundo caso repetir uma criação às cegas pode duplicar o registro. Um identificador de operação estável permite ao servidor reconhecer tentativas repetidas.",
     hint: "Preserve o teste de formato do servidor. Acrescente a nova comparação numérica entre parseInt e o envio de OK. Use return para encerrar apenas o tratamento daquela mensagem quando o valor passar do limite.",
     tools: {
@@ -1143,7 +1143,7 @@ const guides: Record<string, Guide> = {
   },
   "java-rn-tela": {
     heading: "Como uma função vira uma tela",
-    concept: "React Native usa componentes, peças que descrevem partes visíveis da interface. Em um arquivo .tsx, TypeScript permite indicar os tipos dos dados e a sintaxe JSX permite escrever a estrutura da tela dentro de uma função. Expo prepara o ambiente para executar essa interface.",
+    concept: "Em um arquivo .tsx, TypeScript descreve os tipos e JSX organiza os componentes visuais dentro da função. O Expo prepara o ambiente para executar a tela.",
     application: "Assim como um método Java pode devolver um objeto, a função App devolve uma árvore de componentes. View agrupa elementos e Text mostra texto. Dentro de Text, letras aparecem literalmente e chaves pedem que uma expressão seja calculada.",
     hint: "Edite App.tsx na pasta do aplicativo. Insira o terceiro Text dentro da mesma View e coloque a soma entre chaves. Salve o arquivo e confira a tela aberta pelo Expo.",
     tools: {
@@ -1170,7 +1170,7 @@ const guides: Record<string, Guide> = {
   },
   "java-rn-estado": {
     heading: "Por que o aplicativo precisa guardar o que foi digitado?",
-    concept: "A tela muda quando o usuário digita. Estado é o dado que o componente conserva entre essas atualizações. useState fornece o valor atual e uma função para pedir uma nova renderização, que é a próxima construção da tela com os dados atualizados.",
+    concept: "useState fornece o valor atual e uma função para atualizá-lo. Ao digitar, você chama essa função e o React renderiza a tela de novo com o texto atualizado.",
     application: "O teclado numérico facilita a digitação, mas o campo ainda recebe texto. Uma expressão regular testa o formato. trim remove espaços apenas das extremidades. Number converte o texto já validado para um número que a API espera receber.",
     hint: "Experimente \" 30 \" e \"3 0\". Mantenha o texto original no campo. Valide e converta uma segunda variável com o texto limpo. A primeira entrada deve passar e a segunda deve falhar.",
     tools: {
@@ -1191,7 +1191,7 @@ const guides: Record<string, Guide> = {
   },
   "java-rn-rede": {
     heading: "Por que a página e a API têm endereços diferentes?",
-    concept: "O navegador identifica uma origem pela combinação de protocolo, nome do servidor e porta. A página em localhost na porta 8081 e a API em 127.0.0.1 na porta 8080 têm origens diferentes, mesmo que estejam na mesma máquina.",
+    concept: "O navegador compara protocolo, host e porta. Em uma única máquina, localhost:8081 e 127.0.0.1:8080 diferem no host e na porta.",
     application: "CORS é o mecanismo pelo qual o navegador confere a permissão para compartilhar uma resposta com outra origem. Antes de um POST com corpo JSON, o navegador pode perguntar com OPTIONS se aquele método e aqueles cabeçalhos são permitidos. Essa consulta é o preflight.",
     hint: "Mantenha a API na porta 8080. Altere somente a origem declarada depois de Origin no comando de terminal e compare o status e os cabeçalhos das duas respostas.",
     tools: {
@@ -1218,7 +1218,7 @@ const guides: Record<string, Guide> = {
   },
   "java-rn-post": {
     heading: "Como os minutos atravessam a rede",
-    concept: "Ao tocar em Salvar, a tela entrega um número à função salvar. O cliente converte o objeto em texto JSON. A API transforma o texto em Entrada, valida o valor, grava a sessão e devolve outro JSON. O cliente converte esse texto em dados para a tela.",
+    concept: "Ao tocar em Salvar, a tela chama salvar(minutos). O cliente envia JSON. A API lê Entrada, valida e grava. A tela interpreta o JSON da resposta para exibir a sessão.",
     application: "Uma Promise representa um resultado que pode chegar depois ou falhar. async cria uma função que devolve uma Promise. await pausa aquela função até a operação terminar. O restante da interface pode continuar respondendo durante a espera.",
     hint: "No simulador, escolha uma criação válida. Anote as chaves do JSON de ida e as do JSON de volta. Em seguida envie um valor inválido e observe o status antes de procurar a sessão criada.",
     tools: {
@@ -1240,7 +1240,7 @@ const guides: Record<string, Guide> = {
   },
   "java-rn-lista": {
     heading: "Como manter a lista e o total em acordo",
-    concept: "Depois de salvar uma atividade, a lista local pode continuar mostrando o estado anterior do banco. Buscar a lista novamente permite comparar os registros confirmados. Uma edição feita em outro programa só aparece aqui quando a tela fizer outra leitura.",
+    concept: "Após salvar, consulte a lista de novo para incluir os registros confirmados. Uma edição feita em outro aplicativo só aparecerá aqui na próxima leitura.",
     application: "Um valor derivado pode ser calculado a partir do estado existente. reduce visita os elementos de um vetor e transporta um acumulador entre as visitas. Começando com zero, somar os minutos de 10 e 5 produz primeiro 10 e depois 15. Com uma lista vazia o resultado continua zero.",
     hint: "Procure a FlatList no retorno de App. Logo antes dela, crie um Text que calcule a soma a partir de itens. Para cada item, devolva a soma anterior mais item.minutos.",
     tools: {
@@ -1262,7 +1262,7 @@ const guides: Record<string, Guide> = {
   },
   "java-rn-diagnostico": {
     heading: "Localizar uma falha pela última etapa que funcionou",
-    concept: "Se o programa sequer recebeu um status, confira o endereço, a porta e a conexão. Se recebeu 400, o servidor conseguiu responder e rejeitou a entrada. Se recebeu 404, verifique o caminho e a existência do registro. Uma resposta 204 confirma sucesso sem corpo.",
+    concept: "Sem status disponível, confira endereço, porta, rede e CORS. Com 400, revise os dados enviados. Com 404, confira a rota e o registro. Uma resposta 204 indica sucesso sem corpo.",
     application: "Um pedido para apagar uma sessão pode terminar em 204. Nesse caso o cliente deve tratar o status antes de tentar converter a resposta em JSON. Um corpo vazio não contém sequer as chaves de um objeto vazio.",
     hint: "Desenhe a sequência enviar, validar, gravar, responder e receber. Marque o ponto em que o servidor já conhece o identificador e aquele em que o aplicativo passa a conhecê-lo.",
     tools: {
@@ -1282,7 +1282,7 @@ const guides: Record<string, Guide> = {
   },
   "java-desafio-backend": {
     heading: "Planeje o ciclo completo de uma sessão",
-    concept: "CRUD reúne criar, consultar, alterar e excluir. A sessão nasce com um POST. O servidor gera o id e o cliente usa esse mesmo id para consultar, editar e remover. O teste precisa usar o identificador realmente devolvido, pois outras sessões podem ter sido criadas antes.",
+    concept: "CRUD reúne criar, consultar, alterar e excluir. Use nas últimas três operações o id devolvido pelo POST. Presumir que ele vale 1 quebra o teste se já houver outras sessões.",
     application: "Separe três responsabilidades. O controlador conhece HTTP. O serviço coordena as regras e a transação. O repositório conversa com o banco. Uma rejeição precisa manter o registro anterior. Para demonstrar isso, compare o GET de antes da edição inválida com o GET de depois.",
     hint: "Use o teste ciclo como roteiro. Antes do PUT válido, faça uma tentativa com zero e confira o mesmo id por GET. Só depois continue com a edição válida e a remoção. O teste de leitura precisa conferir também os minutos.",
     exercise: [

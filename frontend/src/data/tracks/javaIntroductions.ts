@@ -8,8 +8,8 @@ function intro(question: string, definition: string, example: string) {
 export const javaIntroductions: Record<string, NonNullable<Lesson['introduction']>> = {
   'java-primeiro-programa': intro(
     'O que é Java e para que serve o JDK?',
-    'Java é uma linguagem para escrever instruções que o computador pode executar. Um programa é um conjunto dessas instruções. O JDK (Java Development Kit) é o conjunto de ferramentas para criar e executar programas Java. O número 21 identifica a versão que usaremos.',
-    'Imagine que você quer exibir uma saudação. Você escreve a instrução em um arquivo de texto chamado Main.java. Uma ferramenta chamada compilador (javac) verifica e traduz o texto. O comando java inicia a máquina virtual, que executa as instruções traduzidas. Só então a saudação aparece.',
+    'Java é uma linguagem de programação. Com ela, você escreve instruções que formam um programa. O JDK (Java Development Kit) reúne as ferramentas para criar e executar esse programa. Usaremos a versão 21.',
+    'Para mostrar uma saudação, escreva a instrução em Main.java. O compilador javac verifica e traduz o arquivo. O comando java inicia a máquina virtual que executa o programa.',
   ),
   'java-variaveis': intro(
     'O que são variáveis, operadores e conversões?',
@@ -73,8 +73,8 @@ export const javaIntroductions: Record<string, NonNullable<Lesson['introduction'
   ),
   'java-generics': intro(
     'O que são Generics e para que servem?',
-    'Generics, ou tipos genéricos, são um recurso do Java que permite escrever uma classe, interface ou método deixando um tipo para ser escolhido no uso. Em List<T>, a letra T representa o tipo dos elementos. Em List<String>, escolhemos texto. Em List<Integer>, escolhemos números inteiros. Assim, quem escreveu o código da lista pôde fazê-lo uma só vez para esses diferentes usos.',
-    'Imagine uma lista de nomes declarada como List<String>. Adicionar "Ana" é válido. Tentar adicionar o número 42 faz o compilador apontar o erro antes de o programa rodar. Essa conferência antecipada se chama verificação estática. Ao ler um nome da lista, o Java já sabe que o resultado tem tipo String.',
+    'Generics, ou tipos genéricos, permitem usar a mesma classe, interface ou método com tipos diferentes. Em List<T>, T representa o tipo dos elementos. List<String> guarda textos e List<Integer> guarda inteiros.',
+    'Em uma lista de nomes declarada como List<String>, você pode adicionar "Ana". Se tentar inserir 42, o compilador avisa antes da execução. Essa verificação estática também garante que a leitura devolva o tipo esperado.',
   ),
   'java-lambdas': intro(
     'O que são lambdas e como elas entram em uma Stream?',

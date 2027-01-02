@@ -99,9 +99,9 @@
   .lesson-map li {
     flex: auto;
   }
+  .lesson-map button { min-height: 44px; }
   .lesson-map li button {
     justify-content: center;
-    min-height: 42px;
     padding: 6px;
   }
 }

@@ -39,17 +39,17 @@ export const PRIMERS: Record<string, LessonPrimer> = {
     'Procurar item dentro de uma List num loop gigante.'
   ),
   'java-04-spring-di-arquitetura': p(
-    'O Spring é um gerente de restaurante: você pede o que precisa (construtor) e ele entrega os funcionários prontos.',
+    'Uma recepcionista recebe no primeiro dia o catálogo que vai consultar. Se a escola trocar o catálogo, o trabalho dela continua igual. O Spring entrega o serviço ao controlador pelo construtor.',
     [['Bean', 'Objeto gerenciado pelo Spring.'], ['Injeção de dependência', 'Receber o que precisa em vez de criar sozinho.'], ['Camadas', 'Controller (porta), Service (regras), Repository (banco).']],
     'Colocar regra de negócio dentro do Controller.'
   ),
   'java-jpa-frontend-integration': p(
-    'JPA traduz tabelas em objetos. O problema N+1 é ir ao mercado 100 vezes buscar 1 item, em vez de 1 vez buscar 100.',
+    'Você pede a lista de uma turma e depois telefona uma vez para cada aluno só para descobrir seu curso. São 1 + N consultas. Pedir a lista já com os cursos evita essas chamadas extras.',
     [['ORM', 'Ferramenta que liga objetos às tabelas.'], ['LAZY', 'Só busca o dado quando for usado.'], ['Pool', 'Conexões prontas reaproveitadas.']],
     'Deixar relacionamentos carregando sozinhos e disparar centenas de queries.'
   ),
   'java-06-integracao-cors-rfc9457': p(
-    'A validação confere o formulário. CORS orienta o navegador sobre quando uma página pode ler a resposta de outra origem.',
+    'Uma secretaria marca cada campo errado da ficha e anota como corrigir. O objeto de erro faz o mesmo. A tela usa o nome do campo para colocar o aviso junto à informação que precisa mudar.',
     [['CORS', 'Política de compartilhamento de respostas entre origens.'], ['DTO', 'Caixa de dados que viaja entre front e back.'], ['HTTP 400', 'Erro: o pedido veio errado.']],
     'Liberar CORS para "*" junto com credenciais.'
   ),
@@ -64,7 +64,7 @@ export const PRIMERS: Record<string, LessonPrimer> = {
     'Esperar uma API externa sem timeout.'
   ),
   'java-09-tdd-jvm-tuning-render': p(
-    'Testes são o ensaio antes da peça. Ajustar a JVM é arrumar a mala: leve só o necessário para caber em 512 MB.',
+    'Uma mala de 23 kg também pesa vazia. Se você reservar os 23 kg só para roupas, vai passar do limite. O heap é apenas parte da memória do contêiner. A JVM também precisa de espaço para as pilhas e os metadados.',
     [['TDD', 'Escrever o teste antes do código.'], ['Docker', 'Caixa que leva seu app com tudo pronto.'], ['Non-root', 'Rodar com usuário sem poderes de administrador.']],
     'Rodar o container como root.'
   ),

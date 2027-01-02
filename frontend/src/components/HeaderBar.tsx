@@ -35,17 +35,30 @@ export const HeaderBar = React.memo(function HeaderBar({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const dismiss = (event: Event) => {
+      if (!(event.target instanceof Element && event.target.closest('#lesson-search'))) {
+        setSearchFocused(false);
+      }
+    };
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('dialog[open]')) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
         e.preventDefault();
         inputRef.current?.focus();
       } else if (e.key === 'Escape') {
         setSearchFocused(false);
+        inputRef.current?.blur();
       }
     };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
   }, []);
 
   const searchResults: SearchHit[] = useMemo(() => {
@@ -74,24 +87,24 @@ export const HeaderBar = React.memo(function HeaderBar({
     <View
       accessibilityRole={'banner' as never}
       style={{
-        height: 62,
-        paddingHorizontal: isCompact ? 10 : 20,
+        height: isCompact ? 56 : 62,
+        paddingHorizontal: isCompact ? 6 : 20,
         backgroundColor: palette.surface,
         borderBottomWidth: 1,
         borderBottomColor: palette.border,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: isCompact ? 4 : 15,
+        gap: isCompact ? 2 : 15,
         zIndex: 30,
       }}
     >
       {width < 768 && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Abrir menu" onPress={onOpenMenu} style={{ padding: 6 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Abrir menu" onPress={onOpenMenu} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Menu size={21} color={palette.text} />
         </Pressable>
       )}
-      <View style={{ flex: 1, minWidth: 0, maxWidth: 470, position: 'relative' }}>
+      <View nativeID="lesson-search" style={{ flex: 1, minWidth: 0, maxWidth: isCompact ? undefined : 470, position: 'relative' }}>
         <View
           style={{
             flexDirection: 'row',
@@ -101,11 +114,11 @@ export const HeaderBar = React.memo(function HeaderBar({
             borderColor: searchFocused ? palette.accent : palette.border,
             borderRadius: 6,
             paddingHorizontal: 10,
-            height: 36,
+            height: isCompact ? 42 : 36,
             gap: 8,
           }}
         >
-          <Search size={15} color={palette.muted} aria-hidden="true" />
+          {(!isCompact || !queryText) && <Search size={15} color={palette.muted} aria-hidden="true" />}
           <TextInput
             ref={inputRef}
             value={queryText}
@@ -116,13 +129,13 @@ export const HeaderBar = React.memo(function HeaderBar({
             onFocus={() => setSearchFocused(true)}
             placeholder={
               isCompact
-                ? 'Buscar aulas…'
+                ? width < 380 ? 'Buscar' : 'Buscar aulas…'
                 : 'Buscar aulas, temas ou código…'
             }
             placeholderTextColor={palette.muted}
             accessibilityLabel="Pesquisar conteúdos, códigos e trilhas"
             style={{
-              flex: 1,
+              flex: 1, minWidth: 0,
               color: palette.text,
               fontSize: 13,
               paddingVertical: 4,
@@ -135,21 +148,25 @@ export const HeaderBar = React.memo(function HeaderBar({
               accessibilityRole="button"
               accessibilityLabel="Limpar pesquisa"
               onPress={() => setQueryText('')}
-              style={{ paddingHorizontal: 4 }}
+              style={{ width: 34, height: 40, marginRight: -8, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Text style={{ color: palette.muted, fontSize: 12, fontWeight: '700' }}>×</Text>
+              <Text style={{ color: palette.muted, fontSize: 20, fontWeight: '500' }}>×</Text>
             </Pressable>
           ) : null}
         </View>
 
         {/* Search Dropdown Popover */}
         {searchFocused && queryText.trim().length >= 2 ? (
-          <View
+          <div
+            role="region" aria-label="Resultados da busca"
             style={{
-              position: 'absolute',
-              top: 42,
-              left: isCompact ? -34 : 0,
-              right: isCompact ? -105 : 0,
+              position: isCompact ? 'fixed' : 'absolute',
+              top: isCompact ? 56 : 42,
+              left: isCompact ? 8 : 0,
+              right: isCompact ? 8 : 0,
+              maxHeight: 'min(480px, 58dvh)',
+              overflowY: 'auto',
+              overscrollBehavior: 'contain',
               backgroundColor: palette.surface,
               borderWidth: 1,
               borderColor: palette.border,
@@ -184,31 +201,31 @@ export const HeaderBar = React.memo(function HeaderBar({
                     borderBottomColor: palette.border,
                   }}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                  <View style={{ flexDirection: isCompact ? 'column' : 'row', alignItems: isCompact ? 'stretch' : 'center', gap: 4, marginBottom: 2 }}>
                     <Text style={{ color: palette.accent, fontSize: 11, fontWeight: '700' }}>
-                      [{hit.trackTitle} • {hit.moduleTitle}]
+                      {hit.trackTitle} · {hit.moduleTitle}
                     </Text>
                     <Text
-                      numberOfLines={1}
-                      style={{ color: palette.text, fontSize: 13, fontWeight: '600', flex: 1 }}
+                      numberOfLines={isCompact ? 2 : 1}
+                      style={{ color: palette.text, fontSize: isCompact ? 14 : 13, fontWeight: '600', flex: isCompact ? undefined : 1 }}
                     >
                       {hit.lessonTitle}
                     </Text>
                   </View>
-                  <Text numberOfLines={1} style={{ color: palette.muted, fontSize: 11.5 }}>
+                  {!isCompact && <Text numberOfLines={1} style={{ color: palette.muted, fontSize: 11.5 }}>
                     {hit.matchSnippet}
-                  </Text>
+                  </Text>}
                 </Pressable>
               ))
             )}
-          </View>
+          </div>
         ) : null}
       </View>
 
       <View style={{ flex: isCompact ? 0 : 1 }} />
       <Pressable accessibilityRole="button" onPress={onOpenProfileOrAuth}
         accessibilityLabel={user ? 'Meu perfil' : 'Entrar ou criar conta'}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 36 }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: isCompact ? 44 : 36 }}>
         {user ? (
           <>
             <FramedAvatar frame={progress.equippedFrame} size={40} photo={identity.avatar} initials={initials} />
@@ -227,8 +244,8 @@ export const HeaderBar = React.memo(function HeaderBar({
         accessibilityLabel="Configurações"
         onPress={onOpenSettings}
         style={{
-          minWidth: 32,
-          minHeight: 34,
+          minWidth: isCompact ? 44 : 32,
+          minHeight: isCompact ? 44 : 34,
           borderRadius: 6,
           backgroundColor: palette.surface,
           borderWidth: 0,

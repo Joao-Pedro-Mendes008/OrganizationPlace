@@ -1,3 +1,4 @@
+import { AccessibleDialog } from './AccessibleDialog';
 import { LessonDiagram } from './LessonDiagram';
 import { HttpWalkthrough } from './HttpWalkthrough';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -78,6 +79,9 @@ export function TrackLessonView({
     [activeModule.id]: true,
   }));
   const [mobileSyllabusOpen, setMobileSyllabusOpen] = useState(false);
+  useEffect(() => {
+    if (isDesktopSplit) setMobileSyllabusOpen(false);
+  }, [isDesktopSplit]);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const scrollRef = React.useRef<ScrollView>(null);
   const [showReview, setShowReview] = useState(false);
@@ -259,59 +263,51 @@ export function TrackLessonView({
 
   return (
     <View style={{ flex: 1, minHeight: 0, backgroundColor: palette.bg,
-      paddingHorizontal: isCompact ? 12 : 20, paddingTop: isCompact ? 10 : 16, gap: 12 }}>
-      <View style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <Pressable accessibilityRole="button" onPress={onBackToDashboard}>
-            <Text style={{ color: palette.accent, fontSize: 14 }}>Meus estudos</Text>
-          </Pressable>
+      paddingHorizontal: isCompact ? 12 : 20, paddingTop: isCompact ? 4 : 12, gap: isCompact ? 4 : 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Voltar a Meus estudos" onPress={onBackToDashboard}
+          style={{ minHeight: isDesktopSplit ? 32 : 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {isCompact && <ArrowLeft size={18} color={palette.accent} />}
+          <Text style={{ color: palette.accent, fontSize: 14 }}>{isCompact ? track.shortName : 'Meus estudos'}</Text>
+        </Pressable>
+        {!isCompact && <>
           <ChevronRight size={14} color={palette.muted} />
           <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>{track.shortName}</Text>
-          <View style={{ flex: 1 }} />
+        </>}
+        <View style={{ flex: 1 }} />
+        {isDesktopSplit ? (
           <Text style={{ color: palette.muted, fontSize: 13 }}>
             {trackCompletedLessons}/{track.lessons.length} aulas · {track.modules.length} módulos
           </Text>
-        </View>
-
-        {/* Mobile / Tablet Collapsible Syllabus Toggle */}
-        {!isDesktopSplit ? (
-          <View style={{ gap: 10, marginTop: 4 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: mobileSyllabusOpen }}
-              onPress={() => setMobileSyllabusOpen((v) => !v)}
-              style={{
-                paddingHorizontal: 12,
-                paddingVertical: 10,
-                borderRadius: 6,
-                backgroundColor: palette.elevated,
-                borderWidth: 1,
-                borderColor: palette.border,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Layers size={15} color={palette.accent} aria-hidden="true" />
-                <Text style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>
-                  Módulos e aulas ({trackCompletedLessons}/{track.lessons.length})
-                </Text>
-              </View>
-              {mobileSyllabusOpen ? (
-                <ChevronDown size={16} color={palette.text} aria-hidden="true" />
-              ) : (
-                <ChevronRight size={16} color={palette.text} aria-hidden="true" />
-              )}
-            </Pressable>
-             {mobileSyllabusOpen && (
-              <ScrollView style={{ maxHeight: height * 0.38 }} nativeID="module-menu">
-                {renderModuleSyllabus()}
-              </ScrollView>
-            )}
-          </View>
-        ) : null}
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: mobileSyllabusOpen }}
+            onPress={() => setMobileSyllabusOpen(true)}
+            style={{ paddingHorizontal: 10, minHeight: 44, borderRadius: 6, backgroundColor: palette.elevated,
+              flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+            <Layers size={16} color={palette.accent} aria-hidden="true" />
+            <Text style={{ color: palette.text, fontSize: 13, fontWeight: '600' }}>
+              {width < 400 ? 'Módulos' : 'Módulos e aulas'} ({trackCompletedLessons}/{track.lessons.length})
+            </Text>
+            <ChevronDown size={16} color={palette.muted} />
+          </Pressable>
+        )}
       </View>
+      {!isDesktopSplit && (
+        <AccessibleDialog visible={mobileSyllabusOpen} ariaLabel="Módulos e aulas" onClose={() => setMobileSyllabusOpen(false)}>
+          <View style={{ padding: 12, gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: '600' }}>{track.shortName} · Módulos</Text>
+              <Pressable accessibilityRole="button" onPress={() => setMobileSyllabusOpen(false)}
+                style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}>
+                <Text style={{ color: palette.accent }}>Fechar</Text>
+              </Pressable>
+            </View>
+            <ScrollView nativeID="module-menu" style={{ maxHeight: height * .64 }}>
+              {renderModuleSyllabus()}
+            </ScrollView>
+          </View>
+        </AccessibleDialog>
+      )}
 
       {/* Responsive Split Layout: Sticky Module Syllabus (Desktop) + Main Lesson Reader */}
       <View
@@ -350,14 +346,14 @@ export function TrackLessonView({
             style={{
               paddingHorizontal: isCompact ? 0 : 16,
               paddingVertical: 8,
-              gap: 24,
+              gap: isCompact ? 19 : 24,
             }}
           >
             <View style={{ borderBottomWidth: 1, borderBottomColor: palette.border, paddingBottom: 14, gap: 8 }}>
               <Text style={{ color: palette.muted, fontSize: 13 }}>
                 Módulo {activeModule.order} · Aula {activeLesson.order} · {activeLesson.estimatedMinutes} min
               </Text>
-              <Text style={{ color: palette.text, fontSize: isCompact ? 23 : 30, letterSpacing: -0.7, fontWeight: '600', lineHeight: isCompact ? 30 : 38 }}>
+              <Text accessibilityRole="header" style={{ color: palette.text, fontSize: isCompact ? 23 : 30, letterSpacing: -0.7, fontWeight: '600', lineHeight: isCompact ? 30 : 38 }}>
                 {activeLesson.title}
               </Text>
               {activeLesson.introduction && (
@@ -372,33 +368,24 @@ export function TrackLessonView({
               </Text>
             </View>
 
-            {/* Antes de começar (didático) */}
-            {primer ? (
-              <View
-                style={{
-                  padding: 16,
-                  borderRadius: 9,
-                  backgroundColor: palette.surface,
-                  gap: 10,
-                }}
-              >
-                <Text style={{ color: palette.success, fontSize: 13, fontWeight: '600' }}>
-                  Antes de começar
+            {primer && (
+              <View style={{ padding: 14, borderRadius: 8, backgroundColor: palette.surface, gap: 6 }}>
+                <Text style={{ color: palette.success, fontSize: 14, fontWeight: '600' }}>
+                  {track.id === 'java-backend' ? 'Uma comparação' : 'Antes de começar'}
                 </Text>
-                <Text style={bodyStyle}>{primer.analogy}</Text>
-                <View style={{ gap: 6 }}>
-                  {primer.glossary.map((g) => (
-                    <Text key={g.term} style={{ color: palette.muted, fontSize: 13.5, lineHeight: 21 }}>
-                      <Text style={{ color: palette.text, fontWeight: '600' }}>{g.term}: </Text>
-                      {g.meaning}
-                    </Text>
-                  ))}
-                </View>
-                <Text style={{ color: palette.warning, fontSize: 13.5, lineHeight: 21 }}>
-                  Erro comum: {primer.commonMistake}
-                </Text>
+                <Text selectable style={bodyStyle}>{primer.analogy}</Text>
+                <details key={activeLesson.id} className="lesson-terms" style={{ color: palette.text }}>
+                  <summary style={{ color: palette.accent }}>Glossário e erro comum</summary>
+                  <dl>
+                    {primer.glossary.map(g => (
+                      <div key={g.term}><dt>{g.term}</dt><dd>{g.meaning}</dd></div>
+                    ))}
+                  </dl>
+                  <strong style={{ color: palette.warning }}>Erro comum</strong>
+                  <p>{primer.commonMistake}</p>
+                </details>
               </View>
-            ) : null}
+            )}
 
             {/* Deep Dive Sections */}
             {activeLesson.deepDiveSections.map((section) => (
@@ -406,9 +393,9 @@ export function TrackLessonView({
                 <Text style={{ color: palette.text, fontSize: 16, fontWeight: '600' }}>
                   {section.heading}
                 </Text>
-                <Text style={bodyStyle}>
-                  {section.content}
-                </Text>
+                {section.content.split('\n\n').map(paragraph => (
+                  <Text key={paragraph} selectable style={bodyStyle}>{paragraph}</Text>
+                ))}
 
                 {section.keyTakeaways.length > 0 && (
                   <View
@@ -438,7 +425,7 @@ export function TrackLessonView({
                 <Text style={{ color: palette.accent, fontSize: 13, fontWeight: '600' }}>Teste seu entendimento</Text>
                 <Text selectable style={bodyStyle}>{activeLesson.review.question}</Text>
                 <Pressable accessibilityRole="button" accessibilityState={{ expanded: showReview }}
-                  onPress={() => setShowReview(value => !value)} style={{ alignSelf: 'flex-start', paddingVertical: 8 }}>
+                  onPress={() => setShowReview(value => !value)} style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
                   <Text style={{ color: palette.accent, textDecorationLine: 'underline', fontWeight: '600' }}>
                     {showReview ? 'Ocultar resposta' : 'Ver resposta comentada'}
                   </Text>
@@ -537,7 +524,7 @@ export function TrackLessonView({
                     accessibilityRole="link"
                     onPress={() => Linking.openURL(docItem.url)}
                     style={{
-                      paddingHorizontal: 11,
+                      minHeight: 44, paddingHorizontal: 11,
                       paddingVertical: 8,
                       borderRadius: 6,
                       backgroundColor: palette.elevated,
@@ -636,8 +623,8 @@ export function TrackLessonView({
             >
               <Text
                 style={{
-                  color: '#8b949e',
-                  fontSize: 12,
+                  color: '#c6cdd4', fontFamily: 'monospace',
+                  fontSize: 13 * fontScale,
                 }}
               >
                 {activeLesson.challenge.codeContext}
@@ -719,7 +706,7 @@ export function TrackLessonView({
                 <Pressable key={label} accessibilityRole="button" accessibilityLabel={label + ' · ' + lesson.title}
                   onPress={() => onSelectLesson(lesson.id)}
                   style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-                    minHeight: 42, paddingHorizontal: isCompact ? 10 : 16, gap: 6, borderRadius: 7,
+                    minHeight: 44, paddingHorizontal: isCompact ? 8 : 16, gap: 6, borderRadius: 7,
                     backgroundColor: forward ? palette.accent : palette.surface,
                     borderWidth: 1, borderColor: forward ? palette.accent : palette.border }}>
                   {!forward && <ArrowLeft size={15} color={color} />}

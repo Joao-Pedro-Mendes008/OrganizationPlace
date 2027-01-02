@@ -174,7 +174,7 @@ export function AuthPage({ register }: { register: boolean }) {
     setShowPassword(false);
   }
   return (
-    <main className="op-access">
+    <main id="main-study-content" tabIndex={-1} className="op-access">
       <aside>
         <Brand />
         <Books />

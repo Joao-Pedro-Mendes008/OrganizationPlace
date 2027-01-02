@@ -53,9 +53,11 @@ export function Books() {
         [88, 95, '#829cca', 'JavaScript / TS', '03'],
         [64, 40, '#94bda0', 'Python', '04'],
         [77, -16, '#f6a477', 'Java', '05'],
-      ].map(([x, y, color, name, no]) => (
+      ].map(([x, y, color, name, no], index) => (
         <g
           key={name}
+          className="op-volume"
+          style={{ animationDelay: 80 + index * 95 + 'ms' }}
           transform={'translate(' + x + ' ' + y + ')'}
           stroke="#22271f"
           strokeWidth="2"
@@ -150,7 +152,7 @@ export function Landing() {
     <div className="op-wrap">
       <header>
         <Brand />
-        <nav>
+        <nav aria-label="Navegação principal">
           <a href="#recursos">Recursos</a>
           <a href="/login">Entrar</a>
           <a className="op-action" href="/cadastro">
@@ -158,7 +160,7 @@ export function Landing() {
           </a>
         </nav>
       </header>
-      <main>
+      <main id="main-study-content" tabIndex={-1}>
         <section className="op-hero">
           <div>
             <small>5 trilhas &nbsp; / &nbsp; 86 aulas</small>
@@ -169,7 +171,7 @@ export function Landing() {
               Do primeiro programa ao projeto em grupo, estude com exemplos explicados, pratique com desafios
               e organize as entregas com seus colegas.
             </p>
-            <nav>
+            <nav aria-label="Acesso à plataforma">
               <a className="op-action" href="/cadastro">
                 Criar minha conta <ArrowRight size={18} />
               </a>
@@ -178,7 +180,7 @@ export function Landing() {
           </div>
           <Books />
         </section>
-        <section id="recursos">
+        <section id="recursos" tabIndex={-1}>
           <small>Dentro do OrganizationPlace</small>
           <h2>Como você vai estudar</h2>
           <div className="op-features">

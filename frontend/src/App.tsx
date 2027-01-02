@@ -21,6 +21,12 @@ function AppShell() {
   const { width } = useWindowDimensions();
 
   const [drawerExpanded, setDrawerExpanded] = useState(() => width >= 1024);
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 768px)');
+    const resetDrawer = () => setDrawerExpanded(false);
+    media.addEventListener('change', resetDrawer);
+    return () => media.removeEventListener('change', resetDrawer);
+  }, []);
   const [activeRoute, setActiveRoute] = useState<ActiveRoute>({ kind: 'dashboard' });
   const [shopVisible, setShopVisible] = useState(false);
   const openLogin = () => window.location.assign('/login');
@@ -79,7 +85,7 @@ function AppShell() {
           nativeID="main-study-content"
           accessibilityRole={'main' as never}
           {...({ tabIndex: -1 } as Record<string, unknown>)}
-          style={{ flex: 1 }}
+          style={{ flex: 1, minHeight: 0 }}
         >
           {activeRoute.kind === 'dashboard' ? (
             <DashboardView
@@ -115,7 +121,7 @@ function AppShell() {
             position: 'fixed' as unknown as 'absolute',
             bottom: 18,
             right: 18,
-            maxWidth: 380,
+            maxWidth: Math.min(width - 36, 380),
             paddingHorizontal: 14,
             paddingVertical: 10,
             borderRadius: 8,
@@ -131,7 +137,7 @@ function AppShell() {
           <Text style={{ color: palette.text, fontSize: 13, fontWeight: '600', flex: 1 }}>
             {lastToast}
           </Text>
-          <Pressable accessibilityRole="button" onPress={clearToast}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Fechar aviso" onPress={clearToast} style={{ minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: palette.muted, fontSize: 13, fontWeight: '700' }}>×</Text>
           </Pressable>
         </View>

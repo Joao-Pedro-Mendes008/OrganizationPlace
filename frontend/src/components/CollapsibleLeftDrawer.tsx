@@ -1,3 +1,4 @@
+import { AccessibleDialog } from './AccessibleDialog';
 import React from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import {
@@ -57,7 +58,7 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
   const isMobile = width < 768;
 
   if (isMobile && !expanded) return null;
-  const drawerWidth = expanded ? 238 : isMobile ? 50 : 66;
+  const drawerWidth = isMobile ? '100%' : expanded ? 238 : 66;
 
   const handleSelect = (route: ActiveRoute) => {
     onNavigate(route);
@@ -66,25 +67,7 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
     }
   };
 
-  return (
-    <>
-      {isMobile && expanded ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Fechar menu lateral de trilhas"
-          onPress={onToggleExpanded}
-          style={{
-            position: 'fixed' as unknown as 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(1, 4, 9, 0.65)',
-            zIndex: 35,
-          }}
-        />
-      ) : null}
-
+  const navigation = (
       <View
         accessibilityRole={'navigation' as never}
         aria-label="Menu lateral de trilhas e estudos"
@@ -94,14 +77,7 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
           borderRightWidth: 1,
           borderRightColor: palette.border,
           zIndex: 40,
-          ...(isMobile && expanded
-            ? {
-                position: 'fixed' as unknown as 'absolute',
-                top: 0,
-                bottom: 0,
-                left: 0,
-              }
-            : {}),
+          height: '100%',
         }}
       >
         {/* Top Drawer Expand / Collapse Header */}
@@ -134,12 +110,12 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={expanded ? 'Reduzir menu lateral de trilhas' : 'Ampliar menu lateral de trilhas'}
+            accessibilityLabel={isMobile ? 'Fechar menu' : expanded ? 'Reduzir menu lateral de trilhas' : 'Ampliar menu lateral de trilhas'}
             aria-expanded={expanded}
             onPress={onToggleExpanded}
             style={{
-              minWidth: 30,
-              minHeight: 32,
+              minWidth: isMobile ? 44 : 30,
+              minHeight: isMobile ? 44 : 32,
               borderRadius: 6,
               alignItems: 'center',
               justifyContent: 'center',
@@ -283,8 +259,12 @@ export const CollapsibleLeftDrawer = React.memo(function CollapsibleLeftDrawer({
           />
         </ScrollView>
       </View>
-    </>
   );
+  return isMobile ? (
+    <AccessibleDialog visible drawer ariaLabel="Menu principal" onClose={onToggleExpanded}>
+      {navigation}
+    </AccessibleDialog>
+  ) : navigation;
 });
 
 interface DrawerNavButtonProps {
@@ -313,7 +293,7 @@ function DrawerNavButton({
       accessibilityState={{ selected: active }}
       onPress={onPress}
       style={{
-        minHeight: 39,
+        minHeight: 44,
         paddingHorizontal: expanded ? 10 : 0,
         borderRadius: 6,
         flexDirection: 'row',

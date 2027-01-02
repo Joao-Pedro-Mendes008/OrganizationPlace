@@ -131,3 +131,67 @@ body, body [dir], body input, body button, body textarea, body select, pre, code
 [role="button"][aria-disabled="true"] {
   cursor: default;
 }
+
+#root { height: 100dvh; }
+@media (max-width: 767px) {
+  input:not([type='checkbox'],[type='radio']), textarea, select {
+    font-size: max(16px, 1rem) !important;
+    min-width: 0;
+  }
+  :is(button, [role="button"], summary, a) { touch-action: manipulation; }
+  .projects :is(input, select, textarea, button), .preferences :is(button, select, input) {
+    min-height: 44px;
+  }
+  .projects .task-icon { min-width: 44px; }
+  .projects :is(.lanes, .timeline) { min-width: 0; }
+  .projects label { min-width: min(100%, 155px); }
+}
+
+.lesson-terms { font-size: .94rem; line-height: var(--app-line-height); }
+.lesson-terms summary {
+  cursor: pointer;
+  padding-block: 11px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.lesson-terms dt { font-weight: 600; }
+.lesson-terms dd { margin: 2px 0 12px; }
+.lesson-terms summary:focus-visible { outline: 2px solid currentColor; }
+#lesson-reader [dir] { overflow-wrap: anywhere; }
+#lesson-search input:focus-visible { outline: none !important; }
+#lesson-search > div:first-child:focus-within { box-shadow: 0 0 0 1px currentColor; }
+
+.source-panel {
+  background: #0d1117;
+  color: #e6edf3;
+  padding: 0 12px 14px;
+  min-width: 0;
+}
+.source-panel label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  cursor: pointer;
+  font-size: .82rem;
+  color: #cad2db;
+}
+.source-panel input[type="checkbox"] { width: 16px; height: 16px; }
+.source-panel pre {
+  font: .83rem/1.6 ui-monospace, Consolas, monospace;
+  overflow-x: auto;
+  tab-size: 4;
+}
+.source-panel pre:focus-visible { outline: 2px solid #83c1ff; }
+.source-panel .source-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.source-panel pre span { display: block; }
+.source-panel [data-line] { position: relative; padding-left: 3.2ch; }
+.source-panel [data-line]::before {
+  content: attr(data-line);
+  position: absolute;
+  left: 0;
+  width: 2.7ch;
+  text-align: right;
+  color: #a2aeb8;
+  user-select: none;
+}
